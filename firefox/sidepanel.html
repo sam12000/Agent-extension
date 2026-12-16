@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QA Agent</title>
+<style>
+  :root{--red:#e31e24;--violet:#7c3aed;--bg:#f6f6f7;--card:#fff;--txt:#1d1d1d;--mut:#6b6b6b;--bd:#e3e3e6}
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;height:100vh}
+  header{background:var(--hdr,#24234f);color:var(--hdr-tx,#fff);padding:8px 10px;display:flex;align-items:center;gap:6px}
+  header b{flex:1}
+  header .badge{background:#fff3;border-radius:10px;padding:1px 8px;font-size:11px}
+  header button{background:#fff;color:var(--hdr,#24234f);border:0;border-radius:7px;padding:3px 8px;font-weight:700;cursor:pointer}
+  #msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #msgs .sess{display:flex;flex-direction:column;gap:8px}
+  #msgs .sess[hidden]{display:none}
+  .m .fold-head{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  .m.folded{padding:7px 8px 7px 10px;border-left:4px solid var(--accent,#7c3aed);background:linear-gradient(90deg,rgba(99,102,241,.09),var(--card) 55%);transition:box-shadow .15s}
+  .m.folded:hover{box-shadow:0 2px 8px rgba(99,102,241,.25)}
+  .m.folded .fold-head{justify-content:flex-start;cursor:pointer}
+  .fold-btn{margin-left:auto;border:1px solid var(--bd);background:var(--card);width:30px;height:28px;padding:0;border-radius:8px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.1);transition:transform .2s,background .15s}.fold-btn:hover{background:#eef2ff;border-color:var(--accent,#7c3aed)}.fold-btn svg{width:14px;height:14px;display:block}
+  .m.folded .fold-btn{transform:rotate(-90deg);background:var(--accent,#7c3aed);color:#fff;border-color:var(--accent,#7c3aed)}
+  .fold-title{display:none;font-weight:700;font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m.folded .fold-title{display:inline}
+  .m.folded .fold-title::after{content:'  · replié, clic pour déplier';font-weight:400;font-size:11px;opacity:.65}
+  .m.folded .fold-body{display:none}
+  .m:not(.folded) > .fold-body{animation:foldin .2s ease-out}@keyframes foldin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .m{max-width:92%;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-wrap:break-word}
+  .user{align-self:flex-end;background:var(--violet);color:#fff;border-bottom-right-radius:2px}
+  .bot{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-bottom-left-radius:2px}
+  .sys{align-self:center;color:var(--mut);font-size:11.5px;background:none;padding:2px}
+  .err{align-self:stretch;background:#fdecec;border:1px solid #f5b5b5;color:#9b1c1c}
+  .plan{white-space:normal;align-self:stretch;background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--violet)}
+  .plan h3{margin:0 0 6px;font-size:13.5px}
+  .plan ol{margin:0;padding-left:20px}
+  .figma-tgl{border:0;border-radius:6px;font-size:11px;padding:2px 6px;background:#ede9fe;color:#5b21b6;font-weight:700}.figma-tgl.figma-off{background:#e5e7eb;color:#374151}
+  .ihm-pane{border:2px solid;border-radius:10px;padding:0 8px 8px;margin:8px 0;overflow:hidden}.ihm-pane.maq{border-color:#7c3aed;background:rgba(124,58,237,.03)}.ihm-pane.cmp{border-color:#0d9488;background:rgba(13,148,136,.03)}
+  .ihm-band{margin:0 -8px 6px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff}.ihm-pane.maq .ihm-band{background:#7c3aed}.ihm-pane.cmp .ihm-band{background:#0d9488}
+  .trk-pagecur{margin:6px 0;padding:6px 8px;border:2px solid #ea580c;border-radius:8px;background:#fff7ed;font-size:12px}
+  .run-ign{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;padding:6px 9px;border:1px dashed #d97706;border-radius:8px;background:#fffbeb;font-size:12.5px}
+  .trk-retest{margin:8px 0;padding:8px 10px;border-radius:9px;border:2px solid #d97706;background:#fffbeb}.trk-retest.ok{border-color:#16a34a;background:#f0fdf4}.trk-retest.ko{border-color:#dc2626;background:#fef2f2}
+  .trk-edit{margin:8px 0;padding:8px 10px;border:1px dashed var(--bd);border-radius:9px;background:var(--bg)}
+  .cb-wrap{margin:8px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card)}.cb-bar{padding:6px 10px;border-bottom:1px solid var(--bd)}
+  .cb-doc{padding:8px 10px;background:#fff;color:#1f2937;border-radius:0 0 10px 10px;max-height:560px;overflow:auto}.cb-blk{position:relative;border:1px dashed transparent;border-radius:6px;padding:2px 4px;margin:2px 0}.cb-blk:hover,.cb-blk:focus-within{border-color:#94a3b8}
+  .cb-ctl{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:11px;opacity:.55}.cb-blk:hover .cb-ctl,.cb-blk:focus-within .cb-ctl{opacity:1}.cb-ctl button{padding:0 6px;font-size:11px}.cb-body{outline:none;min-height:1em}.cb-body:focus{background:#f8fafc}
+  .trk-bin{color:#dc2626;border-color:#fecaca}.trk-del td{opacity:.45;text-decoration:line-through}.trk-del td:last-child{opacity:1;text-decoration:none}
+  .trk-edtab th,.trk-edtab td{border-bottom:1px solid var(--bd);padding:3px 4px;text-align:left;vertical-align:top}
+  .res-del{border:0;background:transparent;color:#dc2626;cursor:pointer;padding:0 4px;font-size:14px;line-height:1}
+  .run-edit{margin:6px 0;padding:8px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#1f2937}.run-edit textarea{width:100%;font:inherit;font-size:12.5px}.run-edit label{display:block;margin-top:4px}
+  .pl-box{margin:8px 0;border:1px solid var(--bd);border-radius:9px;padding:4px 10px;background:var(--card)}.pl-box>summary{cursor:pointer;padding:3px 0}
+  .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 10px}.pl-grid label{font-size:12px}.pl-grid input,.pl-grid select{width:100%}
+  .run-cur{margin:6px 0 2px;padding:7px 9px;border:2px solid #2563eb;border-radius:9px;background:#eff6ff;color:#0f172a}.run-cur-a{font-weight:700;font-size:13px;margin-top:3px}
+  .run-dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.run-dots i{width:9px;height:9px;border-radius:50%;background:#cbd5e1}.run-dots i.d{background:#16a34a}.run-dots i.c{background:#2563eb;box-shadow:0 0 0 2px #93c5fd;animation:qapulse 1.1s infinite}
+  .run-tl{display:flex;gap:8px;align-items:center;margin-top:4px}.run-tl-bar{flex:1;height:7px;border-radius:5px;background:#e2e8f0;overflow:hidden}.run-tl-bar i{display:block;height:100%;background:#16a34a;transition:width .3s}
+  .plan ol.steps li{position:relative}.plan ol.steps li.pass::after,.plan ol.steps li.fail::after,.plan ol.steps li.skip::after{content:'';position:absolute;left:-4px;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#16a34a}
+  .blockx{margin:6px 0;padding:6px 8px;border-left:4px solid #dc2626;border-radius:6px;background:rgba(220,38,38,.06);font-size:12.5px}
+  .fold-head .mod-reset{margin-left:auto;font-size:17px;line-height:1;min-width:34px;height:30px;padding:0 6px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;color:#dc2626;cursor:pointer}.fold-head .mod-reset:hover{background:#dc2626;color:#fff;border-color:#dc2626}.fold-head .mod-reset + .fold-btn{margin-left:0}
+  .m.mod-flash{animation:modflash 1.6s ease-out}@keyframes modflash{0%{box-shadow:0 0 0 3px #7c3aed}100%{box-shadow:0 0 0 0 rgba(124,58,237,0)}}
+  .pc-acts{display:flex;flex-wrap:wrap;gap:2px;max-width:150px}.pc-acts button{padding:1px 5px;margin:0;font-size:12px}
+  .trk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
+  .trk-t{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;margin:0;border-radius:10px 10px 0 0;border:2px solid var(--bd);border-bottom:0;background:var(--card);color:var(--ink,#222);opacity:.7;cursor:pointer}
+  .trk-t .ic{font-size:20px}.trk-t b{display:block;font-size:13px}.trk-t small{display:block;font-size:10.5px;color:var(--mut);font-weight:400}
+  .trk-t.explo.on{border-color:#2563eb;background:#eff6ff;opacity:1;box-shadow:0 -2px 0 #2563eb inset}.trk-t.cible.on{border-color:#ea580c;background:#fff7ed;opacity:1;box-shadow:0 -2px 0 #ea580c inset}
+  .trk-pane{border:2px solid;border-radius:0 0 10px 10px;padding:0 8px 8px;margin:0 0 6px}.trk-pane.explo{border-color:#2563eb;background:rgba(37,99,235,.03)}.trk-pane.cible{border-color:#ea580c;background:rgba(234,88,12,.03)}
+  .trk-band{margin:0 -8px 6px;padding:5px 10px;font-size:11px;font-weight:800;letter-spacing:.4px;color:#fff}.trk-pane.explo .trk-band{background:#2563eb}.trk-pane.cible .trk-band{background:#ea580c}
+  .plan ol.steps{list-style:none;padding:0;margin:0}
+  .plan ol.steps li{display:flex;gap:8px;align-items:flex-start;margin:5px 0;padding:6px 8px;border:1px solid var(--bd);border-left:4px solid #cbd5e1;border-radius:8px;background:var(--card)}
+  .plan ol.steps li .n{flex:none;width:22px;height:22px;border-radius:50%;background:#e2e8f0;color:#334155;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .plan ol.steps li .sb{flex:1;min-width:0} .plan ol.steps li .sb b{font-weight:600} .plan ol.steps li .pas{font-size:10.5px;font-weight:800;color:#6d28d9;text-transform:uppercase;letter-spacing:.3px;margin-right:2px}
+  .plan ol.steps li small{display:block;color:var(--mut);margin-top:2px}
+  .plan ol.steps li .tags{margin-left:6px} .plan ol.steps li .tag{display:inline-block;font-size:10.5px;padding:0 6px;margin-right:4px;border-radius:9px;background:#eef2ff;color:#3730a3}
+  .plan ol.steps li .why{font-size:11.5px;color:#9b1c1c;margin-top:2px;white-space:pre-wrap} .plan ol.steps li .why:empty{display:none}
+  .plan ol.steps li.run{border-left-color:var(--violet);background:#f5f3ff;box-shadow:0 0 0 2px rgba(124,58,237,.18)} .plan ol.steps li.run .n{background:var(--violet);color:#fff;animation:qapulse 1.1s ease-in-out infinite}
+  .plan ol.steps li.pass{border-left-color:#16a34a;opacity:.82} .plan ol.steps li.pass .n{background:#16a34a;color:#fff}
+  .plan ol.steps li.fail{border-left-color:#dc2626;background:#fef2f2} .plan ol.steps li.fail .n{background:#dc2626;color:#fff}
+  .plan ol.steps li.skip{border-left-color:#94a3b8;opacity:.65} .plan ol.steps li.skip .n{background:#94a3b8;color:#fff}
+  .pg{display:flex;gap:8px;align-items:center;margin:2px 0 6px} .pgbar{flex:1;height:6px;border-radius:4px;background:#e2e8f0;overflow:hidden} .pgbar i{display:block;height:100%;width:0;background:#16a34a;transition:width .3s} .pgtxt{font-size:11.5px;color:var(--mut);white-space:nowrap}
+  @keyframes qapulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .acts button{border:1px solid var(--bd);background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px}
+  .acts button.primary{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:600}
+  .acts button.danger{background:var(--red);border-color:var(--red);color:#fff}
+  .trace{font-family:ui-monospace,monospace;font-size:11px;color:var(--mut)}
+  #dockBar{display:flex;align-items:center;gap:8px;padding:2px 8px;background:var(--card);border-top:1px solid var(--bd);font-size:11.5px;color:#6b6b6b}
+  #dockToggle{border:1px solid var(--bd);background:transparent;color:inherit;border-radius:6px;padding:1px 8px;cursor:pointer;font-size:11.5px}
+  #dockSum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  body.dock-min #dockHint,body.dock-min #tcOpts,body.dock-min #agentBar,body.dock-min #modeBar,body.dock-min .dockopt{display:none!important}
+  footer{border-top:1px solid var(--bd);background:var(--card);padding:8px;display:flex;gap:6px}
+  textarea{flex:1;resize:none;height:64px;border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font:inherit}
+  #send{background:var(--violet);color:#fff;border:0;border-radius:8px;padding:0 12px;font-weight:700;cursor:pointer}
+  #send:disabled{opacity:.5}
+  .mode{flex:1 1 auto;border:1px solid var(--bd);background:#fff;border-radius:8px;padding:4px 6px;font-size:11.5px;cursor:pointer;white-space:nowrap}
+  .mode.on,.mode.act,header button.act{background:#16a34a !important;border-color:#16a34a !important;color:#fff !important;font-weight:600}
+  #agentBar{display:none;align-items:center;gap:6px;padding:4px 10px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:12px;color:#15803d}
+  #agentBar .ic{font-size:16px;line-height:1}
+  #agentBar b{color:#15803d}
+  .ed h3{margin:0 0 4px}.ed .meta,.meta{color:var(--mut);font-size:11.5px}
+  .ed details.story{margin:4px 0}.ed details.story ul{margin:4px 0;padding-left:18px}
+  .warn-t{color:#92400e;font-size:12px;margin:4px 0}
+  .hint-ed{font-size:11.5px;color:var(--mut);margin:8px 0 4px}
+  .ed details.case{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:6px 0;background:#fff}
+  .ed details.case[open]{border-color:var(--violet);box-shadow:0 0 0 2px #7c3aed22}
+  .ed details.case summary{cursor:pointer;list-style:none}.ed details.case summary::-webkit-details-marker{display:none}
+  .ed label{display:block;font-size:11.5px;color:var(--mut);margin-top:6px}
+  .ed label.chk{display:flex;gap:6px;align-items:center;color:var(--txt)}
+  .ed input:not([type=checkbox]),.ed textarea,.ed select{width:100%;font:inherit;font-size:12.5px;color:var(--txt);border:1px solid var(--bd);border-radius:6px;padding:4px 6px;background:#fff;margin-top:2px}
+  .ed textarea{resize:vertical}
+  .ed .row3{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px}
+  .sh{font-weight:600;margin:10px 0 2px}
+  details.steps-box>summary{cursor:pointer;list-style:none}details.steps-box>summary::before{content:'▾ ';color:var(--mut)}details.steps-box:not([open])>summary::before{content:'▸ '}
+  .cases-list{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.cases-list th,.cases-list td{text-align:left;border-bottom:1px solid var(--bd);padding:4px;vertical-align:top}.cases-list tbody tr{cursor:pointer}.cases-list tbody tr:hover,.cases-list tbody tr.on{background:#ede9fe;color:#1d1d1d}
+  .ed ol.steps-ed.cols{display:flex;gap:8px;overflow-x:auto;padding-left:0;list-style:none}.ed ol.steps-ed.cols li{flex:0 0 230px;border:1px solid var(--bd);border-radius:8px;padding:6px}
+  .ed ol.steps-ed{margin:4px 0;padding-left:0;list-style:none}.ed ol.steps-ed li{margin:7px 0;display:grid;grid-template-columns:1fr;gap:3px;border:1px solid var(--bd);border-left:4px solid #7c3aed;border-radius:9px;padding:6px 8px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .ed ol.steps-ed li .sth{display:flex;align-items:center;gap:6px}.ed ol.steps-ed li .sth-sp{flex:1}.ed ol.steps-ed li .stl{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin:2px 0 0}
+  .ed ol.steps-ed li .sbtn button{padding:1px 6px;font-size:11px}
+  .ed .sbtn{display:flex;gap:4px;justify-content:flex-end}.ed .sbtn button{border:1px solid var(--bd);background:#fff;border-radius:5px;padding:0 6px;cursor:pointer;font-size:11px}
+  .st{display:inline-block;border-radius:10px;padding:0 7px;font-size:10.5px;font-weight:700;margin-right:3px}
+  .st.ok{background:#dcfce7;color:#166534}.st.dr{background:#f3f4f6;color:#4b5563}.st.ko{background:#fee2e2;color:#991b1b}
+  table.ihm{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+  table.ihm th,table.ihm td{border:1px solid var(--bd);padding:3px 5px;text-align:left;vertical-align:top;word-break:break-word}
+  #audit.off{opacity:.4;filter:grayscale(1);cursor:not-allowed}
+  #auditLevel:disabled{opacity:.4}
+  li.alert{box-shadow:inset 3px 0 0 #ea580c;background:rgba(234,88,12,.08)}
+  button.lnk{border:0;background:none;color:var(--violet);cursor:pointer;padding:2px 0;font-weight:600}
+  .acts button.big{width:100%;padding:9px;font-size:13px}.acts button:disabled{opacity:.45;cursor:not-allowed}
+  .acts button.danger-l{color:#b91c1c}
+  table.res{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}table.res th,table.res td{border:1px solid var(--bd);padding:3px 5px;text-align:left;vertical-align:top}
+  .ano-row{border-left:3px solid var(--red);padding:4px 8px;margin:6px 0;background:#fff7f7;border-radius:4px}
+  .ano-row button{margin-top:4px;border:1px solid var(--bd);background:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11.5px}
+  .js-form{display:grid;grid-template-columns:1fr 1fr;gap:6px}.js-form .full{grid-column:1/-1}
+  .js-form input,.js-form select,.js-form textarea{width:100%;font:inherit;font-size:12.5px;border:1px solid var(--bd);border-radius:6px;padding:5px 6px;background:#fff}
+  .js-form input[type=checkbox]{width:auto;margin:0}
+  .js-form label.c{display:flex;gap:5px;align-items:center;font-size:12px}
+  .js-res{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .js-item{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;background:#fff}
+  .js-item.sel{border-color:var(--violet);background:#faf5ff}
+  .js-item .top{display:flex;gap:6px;align-items:flex-start}.js-item .top input{margin-top:3px}
+  .js-item .k{font-weight:700;color:var(--violet);text-decoration:none}.js-item .sum{flex:1}
+  .js-item .chip{display:inline-block;border-radius:10px;padding:0 6px;font-size:10.5px;font-weight:600;background:#f3f4f6;margin-right:3px}
+  .chip.cat-new{background:#e5e7eb}.chip.cat-indeterminate{background:#dbeafe;color:#1e40af}.chip.cat-done{background:#dcfce7;color:#166534}
+  .js-prev{margin-top:6px;border-top:1px dashed var(--bd);padding-top:6px;font-size:12px;white-space:pre-wrap;max-height:260px;overflow:auto}
+  .js-bar{position:sticky;bottom:0;background:var(--card);padding-top:6px}
+  .ed .row2{display:grid;grid-template-columns:1fr 110px;gap:4px}
+  .rec-live{max-height:220px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;background:#fafafa;border:1px solid var(--bd);border-radius:6px;padding:6px;margin-top:6px;white-space:pre-wrap}
+  .rec-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:5px;animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+  .mdl{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:5px 0;background:#fff}
+  .mdl .top{display:flex;gap:6px;align-items:flex-start}.mdl .top input{margin-top:3px}
+  .mdl .acts{margin-top:4px}.mdl .acts button{padding:2px 8px;font-size:11.5px}
+  .card-in input[type=file],.card-in textarea{width:100%;font:inherit;font-size:12.5px;margin-top:4px}
+  .card-in textarea{border:1px solid var(--bd);border-radius:6px;padding:5px}
+  .bld label,.susp label{display:block;font-size:11.5px;color:var(--mut);margin-top:6px}.bld input:not([type=checkbox]),.bld select,.susp select{width:100%;margin-top:3px;font:inherit;font-size:12.5px;box-sizing:border-box}
+  .bld [hidden],.susp [hidden]{display:none}
+  .bld [data-bstep] .acts button{padding:5px 8px;font-size:12px}
+  header{flex-wrap:wrap}
+  /* 🧭 En-tête allégé (header-launcher.js) */
+  svg.qi{display:block;flex:none}
+  header button.qi-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0}
+  header button.qi-lbl{display:inline-flex;align-items:center;gap:5px}
+  header button.hl-fam{display:inline-flex;align-items:center;gap:5px}
+  header button.hl-chip{display:inline-flex;align-items:center;gap:4px}
+  header .hl-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--bg);color:var(--accent,#7c3aed);border:1px solid var(--bd)}
+  header .hl-item.on .hl-ic{background:#16a34a;color:#fff;border-color:#16a34a}
+  .dock-opts{padding:2px 8px}.dock-opts summary{cursor:pointer;font-size:12px;color:var(--mut);padding:2px 0}.dock-opts .hint{padding:2px 0 2px 14px!important}.dock-paying summary{color:#b91c1c}.dock-pay{color:#b91c1c}
+  header{position:relative;row-gap:6px}
+  header .hl-row{flex-basis:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(255,255,255,.28)}
+  header b{white-space:nowrap}
+  header > button,header > .hl-more{min-width:30px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px;font-size:14px;line-height:1}
+  header #verTag{margin-right:auto}
+  header button.hl-chip{display:inline-flex;align-items:center;gap:4px}
+  header .hl-chip .hl-x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:10px;background:rgba(255,255,255,.22)}
+  header .hl-chip .hl-x:hover{background:#dc2626}
+  /* Modules ouverts : fond propre et liseré d'accent */
+  #msgs .m[data-mod]:not(.folded){background:var(--modopen,#f7f5ff);border-left:3px solid var(--accent,#7c3aed)}
+  #agentBar{display:none!important}
+  .fold-head .mod-reset + .fold-btn{margin-left:4px}
+  header #verTag{font-size:10px!important}
+  header #agentSel{flex:1 1 auto;min-width:0;max-width:none!important;width:0}
+  header button.hl-fam{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45);padding:4px 9px;border-radius:999px;font-weight:700;font-size:12px}
+  header button.hl-fam[aria-expanded="true"]{background:#fff;color:var(--hdr,#24234f)}
+  header .hl-car{font-size:10px;opacity:.8}
+  header .hl-rec{display:flex;gap:4px;flex-wrap:wrap;flex-basis:100%;order:9;min-width:0}
+  header .hl-rec:empty{display:none}
+  header .hl-rec::before{content:'Ouverts';font-size:11px;opacity:.75;align-self:center;margin-right:2px}
+  header .hl-row > #almBtn{margin-left:auto}
+  header button.hl-chip{background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.6);font-weight:600;font-size:11.5px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  header button.hl-chip:hover,header button.hl-fam:hover{border-style:solid;background:rgba(255,255,255,.28)}
+  header button.hl-more{font-size:16px;line-height:1;padding:2px 9px}
+  header .hl-pop{position:absolute;left:8px;right:8px;top:calc(100% - 4px);z-index:2147483640;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-top:3px solid var(--accent,#7c3aed);border-radius:0 0 12px 12px;box-shadow:0 12px 28px rgba(15,23,42,.22);padding:4px;display:grid;grid-template-columns:1fr;max-height:70vh;overflow:auto}
+  header .hl-pop[hidden]{display:none}
+  header .hl-item{position:relative;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border-left:3px solid transparent}
+  header .hl-item > .hl-btn{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;padding:0;border:0;min-width:0}
+  header .hl-item.on{border-left-color:#16a34a;background:#f0fdf4}
+  header .hl-item.on .hl-txt b::after{content:' · ouvert';font-weight:400;color:#15803d}
+  header .hl-item[hidden]{display:none}
+  header .hl-item:hover,header .hl-item:focus-within{background:var(--bg)}
+  header .hl-item > button,header .hl-item > select{flex:none;min-width:44px;background:var(--bg);color:var(--txt);border:1px solid var(--bd);border-radius:8px;padding:5px 8px;font-weight:700}
+  header .hl-item > button.act{background:#16a34a;color:#fff;border-color:#16a34a}
+  header .hl-txt{display:flex;flex-direction:column;min-width:0;cursor:pointer;flex:1;border-radius:6px}
+  header .hl-txt b{font-size:12.5px}
+  header .hl-txt span{font-size:11.5px;color:var(--mut);line-height:1.3}
+  header :focus-visible{outline:2px solid #fff;outline-offset:2px}
+  header .hl-pop :focus-visible{outline:2px solid var(--violet)}
+  @media (prefers-reduced-motion:no-preference){header .hl-pop:not([hidden]){animation:hlin .14s ease-out}@keyframes hlin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+  @media (max-width:520px){header .badge{display:none}}
+  .scn{border:1px solid var(--bd);border-radius:8px;padding:7px 9px;margin:6px 0;background:#fff}
+  .scn .acts{margin-top:4px}.scn .acts button{padding:2px 8px;font-size:11.5px}
+  .sch-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:8px}
+  .sch-form .full{grid-column:1/-1}.sch-form select,.sch-form input:not([type=checkbox]){width:100%;font:inherit;font-size:12.5px;border:1px solid var(--bd);border-radius:6px;padding:4px}
+  .sch-form label{font-size:11.5px;color:var(--mut)}.sch-form .days{display:flex;gap:6px;flex-wrap:wrap}.sch-form .days label{color:var(--txt);display:flex;gap:2px;align-items:center}
+  .hist{font-size:11.5px;margin-top:4px}.hist div{display:flex;gap:6px;align-items:center;border-top:1px dashed var(--bd);padding:3px 0}
+  #autoBanner{background:#0f3d6e;color:#fff;padding:6px 10px;font-size:12px}
+  .hint{font-size:11px;color:var(--mut);padding:0 10px 6px;background:var(--card)}
+  footer textarea{min-width:0!important;width:auto}
+  footer button{flex:0 0 auto}
+</style>
+<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <header><small id="verTag" title="Version de l’agent installée" style="font-size:11px;opacity:.8;font-weight:400"></small><select id="agentSel" title="Agent actif (squad ou orchestrateur)" style="max-width:150px;border:0;border-radius:6px;font-size:12px;padding:3px;font-weight:600"></select><button id="agentCfg" title="Gérer les agents, sites, comptes et prompts">⚙</button><button id="foldAll" title="Replier / déplier tous les modules affichés">⊟</button><button id="resetMods" title="Supprimer les sessions de tous les modules ouverts (pages retirées, saisies et résultats effacés)">🗑</button><button id="modeE2E" title="Test E2E : parcours de bout en bout, tests choisis par squad">🔗 E2E</button><button id="modeBuild" title="Construire un scénario en direct : une étape à la fois (jouer, valider, corriger, capter ton geste) puis enregistrer">🧱 Construire</button><button id="pinBtn" title="📌 Épingler l’agent à l’onglet actif : il continue d’y travailler même si tu regardes un autre onglet">📌</button><button id="modeTabs" title="Multi-onglets : enregistrer un parcours entre plusieurs onglets (site, boîte yopmail, back-office…), le reproduire et l’enregistrer comme scénario">🪟 Onglets</button><button id="modeVer" title="Comparaison de versions : version repère ↔ version à comparer, ou deux exécutions sur la même URL">🔀 Versions</button><button id="yopBtn" title="Comptes de test yopmail">📧</button><button id="legalAgent" title="Agent juridique : référentiel à cocher, audit IHM + IA de la page, MAJ des règles, test d’une nouvelle règle ; défauts créés dans QA-ALM">⚖️</button><button id="legalUpd" type="button" title="Mise à jour des règles juridiques" style="display:none;border:0;background:#fde68a;border-radius:6px;font-size:12px;padding:2px 6px;cursor:pointer">🔄</button><span class="badge" id="prov" hidden aria-hidden="true"></span><select id="auditLevel" title="Niveau d’audit (⚙ = réglages des Options → Accessibilité)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="">⚙</option><option value="wcag2a">A</option><option value="wcag2aa">AA</option><option value="wcag2aaa">AAA</option><option value="best">AA+</option></select><button id="audit" title="Audit accessibilité axe-core de la page">♿ Audit</button><button id="trackBtn" title="Tracking : constat des traceurs, débogueur en direct (GA4, GTM, Meta…) et comparaison à un plan CSV / Excel">🏷 Tracking</button><button id="ihmBtn" title="Test IHM : valider la page contre sa maquette Figma">🎨 IHM</button><button id="autoBtn" title="Automatisation : scénarios validés à automatiser, import / export Playwright et CI/CD">🤖</button><button id="jtBtn" title="Exécuter des tickets de test Jira (Xray ou non) sans rédaction de cas">🧪</button><button id="scoutBtn" title="Le Loup : agent explorateur en conversation libre (lit une page ou un ticket, propose un plan, exécute après ta validation)">🐺</button><button id="mecaBtn" title="Mécanicien : diagnostic, lecture de la page, anomalie, retours">🔧</button><button id="tagsBtn" title="Pages testées : chaque onglet ouvert ou testé par l’agent, avec les modules qui l’ont testé et leur retour ; repère « 🧪 QA Agent » dans la page">📑</button><button id="cyberBtn" title="Cyber : analyse passive des failles de sécurité (en-têtes, cookies, formulaires, scripts…) selon les normes cochées, sur la page ou en explorant le site ; défauts créés dans QA-ALM après approbation">🛡</button><button id="exploBtn" title="Exploratoire : session de test passive basée sur les normes (ISO 25010, Nielsen, WCAG, SEO, Core Web Vitals), sur la page ou sur un site, sans écrire de test">🔭</button><button id="pageCtlBtn" title="Contrôles par page : assigner à une page des contrôles d’agents (juridique, accessibilité, tracking, IHM, contrôles et tests libres)">🎯 Page</button><button id="skillBtn" hidden title="Apprentissage de l’agent (mode admin) : compétences proposées par les blocages résolus">🎓</button><button id="almBtn" title="Ouvrir QA-ALM (plan, lab, anomalies, import / export)">📋 QA-ALM</button><button type="button" data-figmatgl id="figmaTgl" class="figma-tgl">🎨 Avec Figma</button><select id="speedSel" title="Rythme d’exécution (Options → Vitesse)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="demo">🐢</option><option value="normal">▶</option><option value="rapide">⚡</option></select><button id="stop" hidden>■ Stop</button><button id="searchBtn" title="Loupe : rechercher une information dans le guide ou demander au mécanicien comment fonctionne l’extension">🔍</button><button id="helpBtn" title="Guide d’utilisation">❓</button><button id="sessBtn" title="Sessions : revenir sur une session (une par onglet), l’ouvrir ou la supprimer">🗂</button><button id="reset" title="Nouvelle conversation : vide la session de cet onglet (les autres onglets gardent la leur)">↺</button></header>
+  <div id="msgs"></div>
+  <div id="dockBar"><button id="dockToggle" type="button" aria-expanded="true" aria-controls="modeBar" title="Réduire ou afficher la barre du bas (modes, options d’exécution) pour gagner de la place">▾ Réduire</button><span id="dockSum"></span></div>
+  <div class="hint" id="dockHint">Colle une US, des critères d’acceptation ou un cas de test. Identifiants : écris <code>{{email}}</code> / <code>{{password}}</code> (remplacés localement, jamais envoyés à l’IA). Ctrl+Entrée pour envoyer.</div>
+  <div id="freeChips" class="chips" hidden aria-label="Modèles de demandes"></div>
+  <div id="tcOpts" class="hint" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:4px">
+    <span>⚙ Génération :</span>
+    <select id="tcMode" title="Volume de cas générés (chaque critère d’acceptation reste couvert)" style="font-size:11px;border:1px solid var(--bd);border-radius:6px;padding:1px 3px">
+      <option value="essentiel">Essentiel (3 à 6 cas)</option><option value="standard">Standard (8 à 15)</option><option value="exhaustif">Exhaustif (sans plafond)</option><option value="nombre">Nombre maximum…</option></select>
+    <input id="tcCount" type="number" min="1" max="80" value="10" title="Nombre maximum de cas" style="width:48px;font-size:11px;border:1px solid var(--bd);border-radius:6px;padding:1px 3px">
+    <details style="display:inline-block"><summary id="tcTypesLbl" style="cursor:pointer">tous types</summary>
+      <label><input type="checkbox" data-type="Nominal">Nominal</label> <label><input type="checkbox" data-type="Alternatif">Alternatif</label> <label><input type="checkbox" data-type="Négatif">Négatif</label>
+      <label><input type="checkbox" data-type="Limite">Limite</label> <label><input type="checkbox" data-type="Accessibilité">Accessibilité</label> <label><input type="checkbox" data-type="Non-régression">Non-régression</label></details>
+    <a href="guide.html#generation" target="_blank" title="Aide">?</a>
+  </div>
+  <div id="agentBar" role="status" aria-live="polite"><span class="ic" id="agentBarIcon"></span><span><b id="agentBarName"></b> — <b>agent actif</b> 🟢</span></div>
+  <div id="modeBar" style="display:flex;flex-wrap:wrap;gap:5px;padding:6px 8px 0;background:var(--card);border-top:1px solid var(--bd)"><button id="modeJira" class="mode">🔎 Jira</button><button id="modeTc" class="mode on">📋 Ticket → cas</button><button id="modeLearn" class="mode">🎬 Apprendre</button><button id="modeModels" class="mode">📚 Modèles</button><button id="modeScn" class="mode">🗂 Scénarios</button><button id="modeRun" class="mode">🧪 Libre</button><button id="modePerf" class="mode" title="Mesure de la performance de la page (test exploratoire)">⏱ Performance</button></div>
+  <div id="runDock" hidden></div>
+  <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="envLockRun" style="width:auto" checked> 🔒 Verrouiller l’environnement pendant l’exécution (toute sortie vers un autre environnement est refusée ; requis pour le paiement)</label></div>
+  <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400;color:#b91c1c"><input type="checkbox" id="payRun" style="width:auto"> 💳 Autoriser la validation de la commande et le paiement (carte de test, environnement de recette uniquement — valable pour ce lancement seulement)</label></div>
+  <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="emptyCartRun" style="width:auto"> 🛒 Vider le panier avant cette exécution (désactivé par défaut, valable pour ce lancement seulement)</label></div>
+  <div class="hint dockopt" id="freeChecks" style="padding:2px 8px"><b>🧪 Contrôles à ajouter au plan Libre</b>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="fcCalc" style="width:auto"> 🧮 Vérifier le calcul (sous-total, remises, frais, total recalculés)</label>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="fcCart" style="width:auto"> 🛒 Vérifier le panier (articles, quantités, prix, total)</label>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400">💳 Mode de paiement <select id="fcPay" style="width:auto"><option value="">selon la demande</option><option>Carte bancaire</option><option>PayPal</option><option>Carte cadeau / bon d’achat</option><option>Carte de fidélité</option><option>Paiement en magasin</option><option>Paiement en plusieurs fois</option></select></label>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400">🚚 Mode de livraison <select id="fcShip" style="width:auto"><option value="">selon la demande</option><option>Livraison à domicile</option><option>Drive / retrait en magasin</option><option>Point relais</option><option>Livraison express</option><option>Livraison programmée (créneau)</option></select></label></div>
+  <footer><textarea id="input" placeholder="Ex. : QA-42, QA-43 — ou : project = QA AND sprint in openSprints() AND type = Story — ou colle le texte d’une US"></textarea><button id="send">➤</button></footer>
+  <script src="ui-dialog.js"></script>
+  <script src="llm.js"></script>
+  <script src="expected-detect.js"></script>
+  <script src="bug-html.js"></script>
+  <script src="a11y.js"></script>
+  <script src="a11y-sr.js"></script>
+  <script src="tracking.js"></script>
+  <script src="legal.js"></script>
+  <script src="n8n.js"></script>
+  <script src="memory.js"></script>
+  <script src="authbtn.js"></script>
+<script src="yop.js"></script>
+  <script src="team.js"></script>
+  <script src="agents.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="prompts.js"></script>
+  <script src="figma.js"></script>
+  <script src="jira.js"></script>
+  <script src="jira-mcp.js"></script>
+  <script src="report.js"></script>
+  <script src="results-store.js"></script>
+  <script src="tnr-bundle.js"></script>
+  <script src="testcases.js"></script>
+  <script src="login-prereq.js"></script>
+  <script src="learn.js"></script>
+  <script src="scenarios.js"></script>
+  <script src="replay.js"></script>
+  <script src="sidepanel.js"></script>
+  <script src="legal-card.js"></script>
+  <script src="legal-footer.js"></script>
+  <script src="ac-validate.js"></script>
+  <script src="explorateur.js"></script>
+  <script src="loup-pj.js"></script>
+<script src="loup.js"></script>
+  <script src="a11y-focus.js"></script>
+  <script src="a11y-besoin.js"></script>
+  <script src="a11y-card.js"></script>
+  <script src="opstatus.js"></script>
+  <script src="ihm.js"></script>
+  <script src="pagectl.js"></script>
+  <script src="envlock.js"></script>
+  <script src="safety.js"></script>
+  <script src="rgaa-data.js"></script>
+  <script src="rgaa-full.js"></script>
+  <script src="rgaa.js"></script>
+  <script src="a11y-ticket.js"></script>
+  <script src="automate.js"></script>
+  <script src="jira-exec.js"></script>
+  <script src="ticket-cases.js"></script>
+<script src="exec-pages.js"></script>
+  <script src="freescn.js"></script>
+  <script src="livecase.js"></script>
+  <script src="planedit.js"></script>
+  <script src="sessions.js"></script>
+  <script src="agentupd.js"></script>
+  <script src="resume.js"></script>
+  <script src="build.js"></script>
+  <script src="multitab.js"></script>
+  <script src="pin.js"></script>
+  <script src="signup-explore.js"></script>
+  <script src="e2e.js"></script>
+  <script src="e2e-saved.js"></script>
+  <script src="scn-import.js"></script>
+  <script src="vercmp.js"></script>
+  <script src="vertree.js"></script>
+  <script src="verlearn.js"></script>
+  <script src="pagelock.js"></script>
+  <script src="cyber-norms.js"></script>
+  <script src="cyber.js"></script>
+  <script src="explore.js"></script>
+  <script src="qa-irritants.js"></script>
+  <script src="perf.js"></script>
+  <script src="perf-ui.js"></script>
+  <script src="perf-load.js"></script>
+  <script src="copy-block.js"></script>
+  <script src="ui-custom.js"></script>
+  <script src="blocks-ui.js"></script>
+  <script src="tooltips.js"></script>
+  <script src="tracking-debug.js"></script>
+  <script src="tracking-tickets.js"></script>
+  <script src="tracking-target.js"></script>
+  <script src="learning.js"></script>
+  <script src="next-action.js"></script>
+  <script src="mechanic.js"></script>
+  <script src="playwright.js"></script>
+  <script src="pw-scenarios.js"></script>
+  <script src="pagetag.js"></script>
+  <script src="header-launcher.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

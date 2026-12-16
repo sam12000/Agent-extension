@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+  body{font:13px system-ui,sans-serif;width:300px;margin:0;padding:12px;color:#1d1d1d}
+  h1{font-size:15px;margin:0 0 10px;color:#e31e24}
+  label{display:block;margin:8px 0 2px;font-weight:600}
+  input[type=text],input[type=number]{width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px}
+  .row{display:flex;align-items:center;gap:6px;margin-top:8px}
+  button{margin-top:12px;width:100%;padding:8px;border:0;border-radius:6px;font-weight:700;cursor:pointer}
+  #run{background:#e31e24;color:#fff}
+  #export{background:#eee}
+  #status{margin-top:10px;font-size:12px;white-space:pre-wrap}
+  .stp{display:flex;align-items:center;gap:4px;font-size:12px;margin:3px 0}
+  .stp .lb{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stpbox{border-bottom:1px solid #eee;padding:2px 0}
+  .edit{background:#f8fafc;border-radius:6px;padding:6px;margin:2px 0 6px;display:flex;flex-direction:column;gap:3px}
+  .edit label{font-size:11px;color:#555;margin:4px 0 0}
+  .edit input,.edit select{width:100%;box-sizing:border-box;font-size:12px;padding:4px;border:1px solid #ccc;border-radius:5px}
+  .edit .row{display:flex;gap:4px;margin-top:4px}
+  .steps-numbered .num{font-size:11px;color:#666;min-width:18px}
+  .steps-table-el{width:100%;border-collapse:collapse;font-size:11px}
+  .steps-table-el th,.steps-table-el td{border-bottom:1px solid #eee;padding:3px;text-align:left;vertical-align:top}
+  .steps-table-el .acts{white-space:nowrap}
+  .steps-table-el .acts button{width:auto;margin:0 1px}
+  .steps-cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .steps-cards .stpbox{border:1px solid #ddd;border-radius:8px;padding:4px;background:#fff}
+  .steps-cards .stp{flex-wrap:wrap}
+  .stp .k{font-size:10px;background:#eee;color:#333;border-radius:4px;padding:1px 4px}
+  .stp button,.mini{width:auto;margin:0;padding:2px 6px;font-size:11px;border-radius:4px}
+  .mini{background:#eee}
+  .mut{color:#666;font-size:11px}
+  a{color:#e31e24;font-size:12px}
+</style>
+<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <h1 style="display:flex;align-items:center;gap:8px"><img src="icons/icon48.png" alt="" width="28" height="28" style="border-radius:6px">QA Agent <small id="verPop" style="font-size:11px;font-weight:400;opacity:.7"></small></h1>
+  <button id="chat" style="background:#7c3aed;color:#fff;margin:0 0 6px">💬 Ouvrir le chat de test</button>
+  <button id="pinTab" style="background:#ede9fe;color:#4c1d95;margin:0 0 6px" title="Le panneau de l’agent reste attaché à cet onglet : il continue d’y travailler même si tu changes d’onglet">📌 Épingler l’agent à cet onglet</button>
+  <a href="#" id="guide" style="display:block;margin:0 0 8px;font-size:12px">❓ Guide d’utilisation</a>
+  <a href="#" id="alm" style="display:block;margin:0 0 8px;font-size:12px">📋 QA-ALM (plan, lab, import / export)</a>
+  <hr style="border:0;border-top:1px solid #eee;margin:10px 0">
+  <b>Scénario sauvegardé</b>
+  <label for="scn">Scénario</label>
+  <select id="scn" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px"></select>
+  <label for="scnCase">Cas de test</label>
+  <select id="scnCase" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px"></select>
+  <button id="runScn" style="background:#7c3aed;color:#fff">▶ Lancer dans un nouvel onglet (panneau latéral)</button>
+  <hr style="border:0;border-top:1px solid #eee;margin:10px 0">
+  <b>Parcours smoke prédéfini</b>
+  <label for="baseUrl">URL de base</label>
+  <input id="baseUrl" type="text" value="https://int-www.dev.intermarche.com">
+  <div class="row"><input id="addToCart" type="checkbox" checked><label for="addToCart" style="margin:0;font-weight:400">Ajouter réellement au panier</label></div>
+  <div class="row"><input id="closePopins" type="checkbox" checked><label for="closePopins" style="margin:0;font-weight:400">Fermer les popins bloquantes (et appliquer les consignes « popin »)</label></div>
+  <label for="freeScn">Décris le scénario à tester</label>
+  <textarea id="freeScn" rows="3" placeholder="Ex. : rechercher « lait bio », ouvrir le 1er produit, ajouter au panier, vérifier le mini-panier" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;font:inherit"></textarea>
+  <div style="font-size:11px;color:#666;margin-top:3px">Ce texte est repris dans les paramètres du rapport. Son exécution libre se fait depuis la carte Scénarios du chat.</div>
+  <button id="toPlan" style="background:#7c3aed;color:#fff">🧠 Traduire le scénario en étapes (IA)</button>
+  <div id="planOut" style="font-size:12px;white-space:pre-wrap;margin-top:6px;max-height:120px;overflow:auto"></div>
+  <label>Étapes du parcours</label>
+  <div id="stepsCount" class="mut"></div>
+  <div style="display:flex;gap:4px;align-items:center;margin-top:4px"><span class="mut">Affichage :</span><select id="stView" style="flex:1;font-size:12px;padding:2px"><option value="compact">Compact (ligne)</option><option value="numbered">Numérotée</option><option value="table">Tableau</option><option value="detail">Détaillé (tous les champs)</option><option value="cards">Cartes (grille)</option></select><button class="mini" id="stepsAll" style="background:#eee">▾ Tout déplier</button></div>
+  <div id="steps" style="max-height:220px;overflow:auto;margin-top:4px"></div>
+  <div class="row" style="flex-wrap:wrap">
+    <button class="mini" id="stepsReset" style="margin-top:6px;width:auto">↺ Étapes fixes</button>
+  </div>
+  <div style="border:1px dashed #ccc;border-radius:6px;padding:6px;margin-top:6px">
+    <div class="mut" style="margin-bottom:4px">Ajouter une étape libre</div>
+    <select id="stKind" style="width:100%;padding:4px;border:1px solid #ccc;border-radius:6px">
+      <option value="click">Cliquer sur (texte du bouton ou du lien)</option>
+      <option value="type">Saisir dans (libellé ou placeholder du champ)</option>
+      <option value="expect">Vérifier que le texte est visible</option>
+      <option value="checkBtn">Vérifier un bouton (actif ou désactivé)</option>
+      <option value="checkText">Vérifier un texte (présent ou absent)</option>
+      <option value="locate">Localiser un élément (le repère et le journalise)</option>
+      <option value="setVar">Définir une variable (texte d’un élément)</option>
+      <option value="wait">Attendre (ms)</option>
+      <option value="navigate">Aller à (URL ou chemin)</option>
+    </select>
+    <input id="stCible" type="text" placeholder="Cible (ex. Ajouter au panier)" style="margin-top:4px">
+    <input id="stVal" type="text" placeholder="Valeur (ex. {{email}}, 1500, /panier)" style="margin-top:4px">
+    <input id="stLib" type="text" placeholder="Libellé affiché (facultatif)" style="margin-top:4px">
+    <button class="mini" id="addStep" style="margin-top:6px;width:100%;background:#1d1d1d;color:#fff">➕ Ajouter l’étape</button>
+  </div>
+  <div style="border:1px dashed #ccc;border-radius:6px;padding:6px;margin-top:6px">
+    <div class="mut" style="margin-bottom:4px">Modèles de parcours</div>
+    <select id="tplSel" style="width:100%;padding:4px;border:1px solid #ccc;border-radius:6px"></select>
+    <div class="row" style="margin-top:4px"><button class="mini" id="tplLoad" style="margin:0;width:auto">Charger</button><button class="mini" id="tplDel" style="margin:0;width:auto">Supprimer</button></div>
+    <input id="tplName" type="text" placeholder="Nom du modèle" style="margin-top:6px">
+    <button class="mini" id="tplSave" style="margin-top:4px;width:100%;background:#1d1d1d;color:#fff">💾 Sauvegarder comme modèle</button>
+  </div>
+  <div class="mut" style="margin-top:6px">Pendant l’exécution, le panneau « Smoke Runner » de la page permet ⏸ pause, ⏭ passer l’étape suivante et Stop.</div>
+  <label style="margin-top:8px">Profil de connexion</label>
+  <select id="loginProf" style="width:100%;padding:4px;border:1px solid #ccc;border-radius:6px"></select>
+  <label style="display:flex;gap:6px;align-items:center;font-weight:400;margin-top:6px"><input id="emptyCartRun" type="checkbox" style="width:auto"> 🛒 Vider le panier avant ce lancement (désactivé par défaut)</label>
+  <button id="run">▶ Lancer les étapes cochées dans l’onglet actif</button>
+  <label for="fmt">Format des résultats</label>
+  <select id="fmt" style="width:100%;padding:6px;border:1px solid #ccc;border-radius:6px">
+    <option value="html">Page HTML (résultats + retours par page)</option>
+    <option value="md">Markdown (synthèse et fiches anomalies)</option>
+    <option value="csv">CSV (une ligne par page)</option>
+    <option value="json">JSON (exécution brute)</option>
+  </select>
+  <button id="export" style="background:#eee">⬇ Exporter les résultats</button>
+  <div id="status"></div>
+  <p><a href="#" id="opts">Identifiants du compte test…</a></p>
+  <script src="team.js"></script>
+  <script src="scenario.js"></script>
+  <script src="report.js"></script>
+  <script src="smoke-report.js"></script>
+  <script src="popup.js"></script>
+  <script src="llm.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="prompts.js"></script>
+  <script src="bug-html.js"></script>
+<script src="mechanic.js"></script>
+  <script src="popup-fold.js"></script>
+  <script src="ui-custom.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

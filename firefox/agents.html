@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QA Agent — Agents des squads</title>
+<style>
+  :root{--red:#e31e24;--violet:#7c3aed;--ink:#1d1d1d;--mut:#6b6b6b;--bd:#e3e3e6;--bg:#f6f6f7}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--red);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;flex:1}
+  header button{background:#fff;color:var(--red);border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
+  main{display:grid;grid-template-columns:280px 1fr;gap:16px;max-width:1200px;margin:16px auto;padding:0 16px}
+  @media (max-width:800px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px 16px}
+  .list button.ag{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:7px 8px;cursor:pointer;font:inherit}
+  .list button.ag:hover{background:#f6f3ff}.list button.ag.on{background:#f3e8ff;border-color:var(--violet);font-weight:600}
+  .list .ico{font-size:18px;width:24px;text-align:center}
+  .list .sep{font-size:11px;color:var(--mut);text-transform:uppercase;margin:10px 4px 4px;letter-spacing:.04em}
+  label{display:block;font-size:12.5px;color:var(--mut);margin-top:10px}
+  input,textarea,select{width:100%;font:inherit;font-size:13.5px;color:var(--ink);border:1px solid var(--bd);border-radius:6px;padding:7px 8px;background:#fff;margin-top:3px}
+  textarea{resize:vertical}
+  .row{display:grid;grid-template-columns:70px 1fr 200px;gap:10px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.chips label{display:flex;gap:5px;align-items:center;margin:0;color:var(--ink)}
+  .chips input{width:auto;margin:0}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .acts button{border:1px solid var(--bd);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer;font-weight:600}
+  .acts button.primary{background:var(--violet);border-color:var(--violet);color:#fff}
+  .acts button.danger{color:#b91c1c}
+  h2{font-size:16px;margin:0 0 4px}
+  .mut{color:var(--mut);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border-bottom:1px solid var(--bd);padding:5px 4px;text-align:left;font-size:13px;vertical-align:top}
+  td input{margin:0}
+  details{margin-top:16px}summary{cursor:pointer;font-weight:600}
+  #toast{position:fixed;bottom:16px;right:16px;background:#1d1d1d;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s}
+  #toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 Agents des squads — QA Agent</h1>
+  <a href="guide.html#agents" target="_blank" style="margin-right:8px">❓ Aide</a><button id="export">⬇ Exporter la config</button>
+  <button id="importBtn">⬆ Importer</button><input id="import" type="file" accept=".json,application/json" hidden>
+  <button id="reset">↺ Valeurs d’origine</button>
+</header>
+<main>
+  <nav class="card list" id="list"></nav>
+  <section>
+    <div class="card" id="form"></div>
+
+    <details class="card" id="sitesBox" open><summary>🌐 Sites (front, back-office…) et comptes de test</summary>
+      <p class="mut">Un site = une application testable (URL de départ + compte utilisé). Les étapes d’un cas peuvent changer de site : l’orchestrateur enchaîne ainsi le front client et le back-office de préparation.</p>
+      <table id="sites"><tr><th style="width:90px">Id</th><th>Libellé</th><th>URL de départ</th><th style="width:110px">Compte</th><th></th></tr></table>
+      <div class="acts"><button id="addSite">+ Site</button></div>
+      <h2 style="margin-top:16px">Comptes de test</h2>
+      <p class="mut">Utilisés via {{email:id}} / {{password:id}} — remplacés localement au moment de la saisie, jamais envoyés à l’IA.</p>
+      <table id="accounts"><tr><th style="width:90px">Id</th><th>Libellé</th><th>E-mail / identifiant</th><th>Mot de passe</th><th></th></tr></table>
+      <div class="acts"><button id="addAcc">+ Compte</button><button id="addCli" title="Ajoute un compte client de test ({{email:client}})">+ Client</button><button id="addPro" title="Ajoute un compte professionnel de test ({{email:pro}})">+ Professionnel</button><button id="addYop">📧 + Compte yopmail généré</button></div>
+    </details>
+
+    <details class="card" open><summary>📚 Ressources d’apprentissage du site</summary>
+      <p class="mut">Importe des fichiers qui décrivent les mécanismes et fonctions du site à tester (parcours, règles métier, libellés, messages d’erreur). L’agent les lit pour concevoir, exécuter, diagnostiquer et traduire le scénario du parcours Smoke.</p>
+      <div id="knowBox"></div>
+    </details>
+
+    <details class="card" open><summary>🧩 Fonctions à apprendre (connexion, calcul, logique de test, exploratoire)</summary>
+      <p class="mut">Décris les fonctions du site que l’agent doit comprendre. Chaque type a des instructions d’apprentissage et d’exécution, lues à la conception des cas et au pilotage du navigateur. Ajoute une fiche par fonction : règles et exemples chiffrés sont les plus utiles.</p>
+      <div id="funcBox"></div>
+    </details>
+
+    <details class="card"><summary>🧪 Prompts de base (mode expert)</summary>
+      <p class="mut">Ces prompts s’appliquent à tous les agents ; les consignes propres à chaque squad s’y ajoutent. Laisse vide pour utiliser la version d’origine.</p>
+      <div class="acts"><button id="pEdit">✏️ Modifier</button><button id="pSave" class="primary" disabled>💾 Sauvegarder</button><button id="pCancel" disabled>Annuler</button></div>
+      <label>Prompt de conception des cas de test</label>
+      <textarea id="pDesign" rows="12" readonly></textarea>
+      <label>Prompt d’exécution (pilotage du navigateur)</label>
+      <textarea id="pExec" rows="12" readonly></textarea>
+      <div class="acts"><button id="pReset">Revenir aux prompts d’origine</button></div>
+      <div id="pMsg" class="mut" style="font-size:12px"></div>
+    </details>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="authbtn.js"></script>
+<script src="yop.js"></script>
+<script src="team.js"></script>
+<script src="agents.js"></script>
+<script src="e2e.js"></script>
+<script src="legal.js"></script>
+<script src="prompts.js"></script>
+<script src="testcases.js"></script>
+<script src="knowledge.js"></script>
+<script src="agents-page.js"></script>
+<script src="llm.js"></script>
+<script src="bug-html.js"></script>
+<script src="mechanic.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

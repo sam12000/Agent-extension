@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QA Agent — Options</title>
+<style>
+  body{font:14px system-ui,sans-serif;max-width:460px;margin:32px auto;padding:0 16px;color:#1d1d1d}
+  h2{color:#e31e24;margin-top:28px}
+  h2.fold-h{cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:6px}
+  h2.fold-h:hover{background:#fdf2f2}
+  h2.fold-h::after{content:"▾";font-size:18px;color:#9ca3af;transition:transform .15s}
+  h2.fold-h.closed::after{transform:rotate(-90deg)}
+  h2.fold-h:focus-visible{outline:2px solid #7c3aed;outline-offset:2px}
+  .fold-bar{display:flex;gap:8px;margin:18px 0 0}
+  .fold-bar button{background:#fff;color:#1d1d1d;border:1px solid #ccc;padding:4px 10px;font-size:12.5px}
+  label{display:block;margin:12px 0 4px;font-weight:600}
+  input,select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:6px}
+  button{margin-top:20px;padding:9px 18px;background:#e31e24;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer}
+  p,small{color:#666;font-size:12px}
+  .infobtn{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:50%;width:22px;height:22px;padding:0;margin:0 0 0 6px;font-size:13px;line-height:20px;cursor:pointer;vertical-align:middle;font-weight:600}
+  .infopanel{border:1px solid rgba(37,99,235,.35);background:rgba(37,99,235,.07);border-radius:8px;padding:6px 12px;margin:6px 0;font-size:13px}
+  .infopanel p{margin:2px 0 8px}
+  .icrow{display:grid;grid-template-columns:34px 1fr 70px auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(127,127,127,.15)}
+  .icrow .icprev{display:flex;align-items:center;justify-content:center;font-size:22px;width:30px;height:30px}
+  .icrow .icprev img{width:28px;height:28px;object-fit:contain;border-radius:4px}
+  .icrow input[type=text]{width:100%;text-align:center;margin:0}
+  .icrow button{margin:0;width:auto}
+  .grp{border:1px solid #eee;border-radius:8px;padding:4px 12px 12px;margin-top:8px}
+  /* 🔄 MAJ des agents et skills : même présentation que les autres sections des Options */
+  #auBox h3{display:none}
+  #auBox .sh{font-weight:700;margin:14px 0 4px;font-size:14px;border-top:1px solid #eee;padding-top:10px}
+  #auBox .sh:first-of-type{border-top:0;padding-top:0}
+  #auBox .meta{color:#6b6b6b;font-size:12.5px;margin:4px 0}
+  #auBox .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  #auBox .acts button,#auBox button{margin-top:0;width:auto;padding:7px 14px;font-size:13px}
+  #auBox button:not(.primary){background:#fff;color:#1d1d1d;border:1px solid #ccc}
+  #auBox .mdl{border:1px solid #eee;border-radius:8px;padding:8px 10px;margin:6px 0}
+  #auBox input[type=checkbox],#auBox input[type=radio]{width:auto;margin:0 4px 0 0;vertical-align:middle}
+  #auBox label{font-weight:600}
+  #auBox .meta label{display:inline;font-weight:400;margin:0 10px 0 0}
+</style>
+<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body class="opt-page">
+  <p style="margin:0 0 -8px"><a href="guide.html" target="_blank">❓ Guide d’utilisation</a></p>
+  <h2 id="mesmodules">🧩 Mes modules affichés</h2>
+  <div class="grp" id="myModBox"><small>Chargement…</small></div>
+
+  <h2>Modèle d’IA (chat de test)</h2>
+  <label for="provider">Fournisseur</label>
+  <select id="provider">
+    <option value="anthropic">Anthropic Claude</option>
+    <option value="gemini">Google Gemini</option>
+    <option value="openai">OpenAI (ChatGPT)</option>
+    <option value="mistral">Mistral AI</option>
+    <option value="custom">Autre service compatible OpenAI (Azure, OpenRouter, Ollama…)</option>
+  </select>
+  <div class="grp">
+    <label for="anthropicKey">Clé API Anthropic</label>
+    <input id="anthropicKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <label for="anthropicModel">Modèle Claude</label>
+    <input id="anthropicModel" type="text">
+    <small>Clé : console.anthropic.com → API Keys (facturation à l’usage).</small>
+  </div>
+  <div class="grp">
+    <label for="geminiKey">Clé API Gemini</label>
+    <input id="geminiKey" type="password" autocomplete="off" placeholder="AIza…">
+    <label for="geminiModel">Modèle Gemini</label>
+    <input id="geminiModel" type="text">
+    <small>Clé : aistudio.google.com → Get API key (l’abonnement Gemini Pro grand public ne fournit pas de clé API).</small>
+  </div>
+  <div class="grp" data-prov="openai">
+    <label for="openaiKey">Clé API OpenAI</label>
+    <input id="openaiKey" type="password" autocomplete="off" placeholder="sk-…">
+    <label for="openaiModel">Modèle OpenAI</label>
+    <input id="openaiModel" type="text" placeholder="gpt-5-mini">
+    <small>Clé : platform.openai.com → API keys (facturation à l’usage ; l’abonnement ChatGPT Plus ne fournit pas de clé API). Le modèle doit accepter les images pour la comparaison Figma et l’analyse de vidéo.</small>
+  </div>
+  <div class="grp" data-prov="mistral">
+    <label for="mistralKey">Clé API Mistral</label>
+    <input id="mistralKey" type="password" autocomplete="off">
+    <label for="mistralModel">Modèle Mistral</label>
+    <input id="mistralModel" type="text" placeholder="mistral-medium-latest">
+    <small>Clé : console.mistral.ai → API Keys. Hébergement européen.</small>
+  </div>
+  <div class="grp" data-prov="custom">
+    <label for="customBaseUrl">URL de base (API « chat completions »)</label>
+    <input id="customBaseUrl" type="text" placeholder="https://openrouter.ai/api/v1 · http://localhost:11434/v1 · https://<ressource>.openai.azure.com/openai/deployments/<déploiement>">
+    <label for="customAuth">Authentification</label>
+    <select id="customAuth"><option value="bearer">Clé en en-tête Authorization: Bearer (OpenRouter, passerelle…)</option><option value="api-key">Clé en en-tête api-key (Azure OpenAI)</option><option value="none">Aucune (modèle local : Ollama, LM Studio)</option></select>
+    <label for="customKey">Clé API</label>
+    <input id="customKey" type="password" autocomplete="off">
+    <label for="customModel">Modèle</label>
+    <input id="customModel" type="text" placeholder="ex. openai/gpt-5-mini, llama3.2-vision, nom du déploiement Azure">
+    <label for="customQuery">Paramètres d’URL (facultatif)</label>
+    <input id="customQuery" type="text" placeholder="api-version=2024-10-21 (Azure)">
+    <small>Ollama : lancer avec <code>OLLAMA_ORIGINS=chrome-extension://*</code> pour autoriser l’extension. Un modèle local est gratuit mais en général plus lent et moins fiable pour piloter le site.</small>
+  </div>
+
+  <h2 data-module="prompts">🧠 Prompts de l’IA</h2>
+  <div class="grp">
+    <div style="font-size:13px;color:var(--mut);margin-bottom:10px">Tu peux modifier chaque consigne envoyée à l’IA. Une zone vide utilise la version d’origine de l’extension. Les modifications sont enregistrées automatiquement dans ce navigateur.</div>
+    <div id="promptsBox"></div>
+    <div id="promptsOk" style="font-size:13px;color:var(--mut)"></div>
+  </div>
+  <h2>🎨 Apparence</h2>
+  <div class="grp">
+    <label for="uiTheme">Thème de l’extension</label>
+    <select id="uiTheme"><option value="auto">Automatique (suit le système)</option><option value="light">Clair</option><option value="dark">Sombre</option></select>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">Préférence propre à ce navigateur : elle s’applique au panneau, au popup, aux Options et au guide.</div>
+  </div>
+  <h2 id="icones">🎭 Icônes des modules</h2>
+  <div class="grp"><div style="font-size:13px;color:var(--mut);margin:6px 0">Choisis un emoji ou importe une image pour le logo QA Agent et pour chaque module. Les changements sont enregistrés tout de suite et s’appliquent au panneau, au popup, aux Options et à la barre d’outils.</div><div id="iconsBox"></div></div>
+  <h2 id="tracking">🏷 Tracking</h2>
+  <div class="card">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="trkEnabled" type="checkbox" style="width:auto" checked> Activer l’agent tracking (constat de la page et tickets tagués)</label>
+    <label for="trkLabels">Labels Jira des tickets de tracking (séparés par des virgules)</label>
+    <input id="trkLabels" type="text" value="tracking, tagging, analytics">
+    <small>Lecture seule dans Jira. Le constat (traceurs, consentement, requêtes de mesure) est calculé dans la page, sans appel à l’IA.</small>
+  </div>
+  <h2 id="a11y" data-module="a11y">♿ Accessibilité</h2>
+  <div class="grp">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="a11yEnabled" type="checkbox" style="width:auto" checked> Activer les tests d’accessibilité (audits et cas d’accessibilité)</label>
+    <label for="a11yTool">Outil d’audit</label>
+    <select id="a11yTool"><option value="axe">axe-core — moteur WCAG embarqué (hors ligne)</option></select>
+    <small>D’autres moteurs (Pa11y, Lighthouse) demandent un serveur ou un workflow n8n : non inclus dans cette version.</small>
+  </div>
+  <div class="grp">
+    <div style="display:flex;gap:8px"><div style="flex:1"><label for="a11yVersion">Version WCAG</label><select id="a11yVersion"><option value="2.0">2.0</option><option value="2.1">2.1</option><option value="2.2">2.2</option></select></div>
+    <div style="flex:1"><label for="a11yLevel">Niveau</label><select id="a11yLevel"><option value="A">A</option><option value="AA">AA (RGAA)</option><option value="AAA">AAA</option></select></div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="a11yBest" type="checkbox" style="width:auto"> Ajouter les bonnes pratiques axe-core (hors WCAG)</label>
+    <label>Thèmes contrôlés <small>(aucun coché = tous)</small></label>
+    <div><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.color" style="width:auto">Couleurs et contrastes</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.text-alternatives" style="width:auto">Alternatives textuelles</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.forms" style="width:auto">Formulaires et libellés</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.aria" style="width:auto">ARIA</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.name-role-value" style="width:auto">Noms, rôles, états</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.structure" style="width:auto">Structure (titres, landmarks)</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.semantics" style="width:auto">Sémantique</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.keyboard" style="width:auto">Clavier et focus</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.language" style="width:auto">Langue</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.tables" style="width:auto">Tableaux</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.time-and-media" style="width:auto">Médias et animations</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.sensory-and-visual-cues" style="width:auto">Indices sensoriels</label><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin:2px 10px 2px 0;width:auto"><input type="checkbox" data-a11ycat="cat.parsing" style="width:auto">Code HTML</label></div>
+    <label for="a11yImpact">Créer une anomalie à partir de l’impact</label>
+    <select id="a11yImpact"><option value="critical">Critique</option><option value="serious">Grave (recommandé)</option><option value="moderate">Modéré</option><option value="minor">Mineur (tout)</option></select>
+    <label for="a11yExclude">Zones exclues (sélecteurs CSS séparés par des virgules)</label>
+    <input id="a11yExclude" type="text" placeholder="#onetrust-banner-sdk, .cookie-banner, iframe[title*=chat]">
+    <label for="a11yAuto">Audit automatique pendant l’exécution</label>
+    <select id="a11yAuto"><option value="off">Non : seulement les étapes d’accessibilité des cas</option><option value="page">À l’arrivée sur chaque nouvelle page</option></select>
+    <label for="a11yDesign">Cas d’accessibilité générés</label>
+    <select id="a11yDesign"><option value="auto">Au moins un cas sur les écrans principaux</option><option value="chaque-ecran">Un audit sur chaque écran du parcours</option><option value="aucun">Aucun cas dédié</option></select>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="a11yIncomplete" type="checkbox" style="width:auto" checked> Afficher les points « à vérifier manuellement »</label>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input id="a11yKeyboard" type="checkbox" style="width:auto" checked> <span>⌨ <b>Navigation au clavier</b> du site testé : ordre de tabulation simulé, focus visible, éléments cliquables non atteignables, focus hors écran, dialogues bloquants.</span></label>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input id="a11yReader" type="checkbox" style="width:auto" checked> <span>🔊 <b>Parcours lecteur d’écran / lecteur vocal</b> du site testé : restitution de ce qu’annonce un lecteur (rôle, nom, état) avec écoute vocale, contrôle des libellés génériques, noms identiques, alternatives d’images, boutons-icônes, zones d’annonce.</span></label>
+    <small>Ces contrôles s’ajoutent à l’audit axe-core sur la page entière. Ils simulent le focus par script (sans frappe réelle) et ne remplacent pas un test avec NVDA, JAWS ou VoiceOver.</small>
+    <small>Les audits automatiques détectent une partie seulement des problèmes : lecteur d’écran et navigation clavier complète restent à tester à la main. <a href="guide.html#accessibilite" target="_blank">Aide</a></small>
+  </div>
+
+  <h2 id="juridique" data-module="juridique">⚖️ Juridique e-commerce</h2>
+  <div class="grp">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="legalEnabled" type="checkbox" style="width:auto" checked> Activer l’audit juridique des pages e-commerce</label>
+    <label>Points du référentiel contrôlés</label>
+    <div id="legalRefs"></div>
+    <label for="legalMin">Créer un constat à partir de la gravité</label>
+    <select id="legalMin"><option value="Mineure">Mineure (tout)</option><option value="Majeure">Majeure (recommandé)</option><option value="Critique">Critique seulement</option></select>
+    <label for="legalAuto">Audit automatique pendant l’exécution</label>
+    <select id="legalAuto"><option value="off">Non : seulement à la demande ci-dessous</option><option value="page">À l’arrivée sur chaque nouvelle page</option></select>
+    <label for="legalCustom">Règles ajoutées par l’équipe juridique (une par ligne)</label>
+    <textarea id="legalCustom" rows="3" placeholder="Ex. : le lien « Médiateur » doit figurer dans le pied de page de chaque écran"></textarea>
+    <div class="row" style="margin-top:6px"><button id="legalRun" type="button" style="background:#7c3aed">⚖️ Auditer l’onglet actif</button></div>
+    <div id="legalOut" class="meta" style="margin-top:6px"></div>
+    <h3 style="margin:14px 0 4px;font-size:14px">🔄 Abrogations : mise à jour des règles</h3>
+    <div id="abrogBox"></div>
+    <small>Aide à la recette : l’audit lit le texte visible de la page et s’appuie sur le modèle d’IA configuré. Les références citées doivent être validées par ton équipe juridique ; ce n’est pas un avis juridique.</small>
+  </div>
+
+  <h2 id="profils" data-module="profils">👤 Profils de connexion : client, professionnel · e-mail, Google, Apple</h2>
+  <div class="grp">
+    <small>Crée un profil par type de compte (un <b>type de compte</b> : <b>Client</b>, <b>Professionnel</b> (e-mail et mot de passe), <b>Google</b> ou <b>Apple</b>. Chaque type a sa propre section. Le Smoke utilise le profil choisi dans son panneau ; le profil par défaut s’applique sinon.</small>
+    <small>Chaque profil définit le mode (e-mail + mot de passe, Google ou Apple), la page de connexion et, pour l’e-mail, l’identifiant et le mot de passe. Tu peux en ajouter plusieurs par mode ; le Smoke utilise le profil choisi dans le panneau (sinon le profil par défaut). Google et Apple : l’extension clique le bouton puis attend ta connexion ; elle ne saisit jamais d’identifiants chez ces fournisseurs.</small>
+    <div id="lpList" style="margin-top:6px"></div>
+    <div class="grp" style="margin-top:6px">
+      <label>Nouveau profil</label>
+      <select id="lpType" title="Type de compte"><option value="client">Client (e-mail et mot de passe)</option><option value="professionnel">Professionnel (e-mail et mot de passe)</option><option value="google">Google</option><option value="apple">Apple</option></select>
+      <input id="lpLabel" placeholder="nom du profil (ex. Client fidèle)">
+      <input id="lpPage" type="url" placeholder="page de connexion (https://…/connexion)">
+      <input id="lpEmail" type="text" placeholder="e-mail (mode e-mail)">
+      <input id="lpPass" type="password" placeholder="mot de passe (mode e-mail)" autocomplete="new-password">
+      <button id="lpAdd" type="button">➕ Ajouter le profil</button>
+    </div>
+    <label for="lpDefault" style="margin-top:6px">Profil par défaut du Smoke</label>
+    <select id="lpDefault" style="width:100%"></select>
+    <div id="lpMsg" class="meta"></div>
+  </div>
+
+  <h2 data-module="vitesse">⚡ Exécution des tests (vitesse, délais, cas en erreur)</h2>
+  <div class="grp">
+    <label for="speed">Rythme</label>
+    <select id="speed"><option value="demo">🐢 Démo — surlignage et pauses (présentation)</option><option value="normal">Normal</option><option value="rapide">⚡ Rapide — sans pauses ni surlignage</option></select>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="replay" type="checkbox" style="width:auto" checked> Rejouer sans IA les étapes déjà réussies (l’IA ne reprend la main que si la page a changé)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="batch" type="checkbox" style="width:auto" checked> Actions groupées : l’IA peut enchaîner plusieurs actions par appel</label>
+    <h3 style="margin:14px 0 4px;font-size:15px">Cas en erreur</h3>
+    <label for="stepPolicy">Après une étape en échec, dans un cas</label>
+    <select id="stepPolicy"><option value="stop">Arrêter le cas : les étapes suivantes sont BLOQUÉES</option><option value="continue">Passer à l’étape suivante (par défaut) : l’étape non exécutée est signalée par une alerte, le cas reste en échec</option></select>
+    <label for="casePolicy">Après un cas en échec, dans une campagne</label>
+    <select id="casePolicy"><option value="continue">Passer au cas suivant : seuls les cas qui en dépendent sont BLOQUÉS (par défaut)</option><option value="stop">Arrêter la campagne au premier cas en échec</option></select>
+    <h3 style="margin:14px 0 4px;font-size:15px">Page de connexion</h3>
+    <p class="mut" style="font-size:12px;margin:4px 0">La page de connexion est repérée par son champ e-mail et son champ mot de passe (ou l’e-mail seul puis le mot de passe, en deux étapes), avec le bouton dont le libellé est défini dans « 🔘 Libellés des boutons » ci-dessous. Aucune saisie n’est refusée.</p>
+    <div class="grp" style="margin-top:6px">
+      <label for="loginFindTimeout">Délai de recherche du formulaire après chaque clic sur un compte (secondes)</label>
+      <input id="loginFindTimeout" type="number" min="2" max="30" value="6" style="width:90px">
+      <label for="loginMaxOpen">Nombre max d’ouvertures de compte avant d’arrêter (par passe)</label>
+      <input id="loginMaxOpen" type="number" min="1" max="6" value="3" style="width:90px">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="loginFooter" type="checkbox" style="width:auto" checked> Chercher aussi un lien « Mon compte » dans le pied de page</label>
+      <label for="loginNotes">Consignes libres pour la connexion (lues par l’agent et le Smoke)</label>
+      <textarea id="loginNotes" rows="3" placeholder="Ex. : le compte client est dans le menu « Mon espace » ; ignorer le bloc « Rejoignez le club »"></textarea>
+      <div style="margin-top:8px;font-weight:600;font-size:13px">Règles supplémentaires de connexion</div>
+      <small>Ajoute, modifie ou supprime tes propres règles (ex. « Bouton Connexion : ignorer le bouton du header »). Elles sont lues par l’agent et le Smoke en plus des réglages ci-dessus.</small>
+      <div id="guardExtraList" style="margin-top:6px"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="gxName" placeholder="nom (ex. Bouton compte)" style="flex:1;min-width:130px"><input id="gxValue" placeholder="consigne" style="flex:2;min-width:200px"><button id="gxAdd" type="button">➕ Ajouter la règle</button></div>
+    </div>
+    <p class="mut" style="font-size:12px;margin:4px 0">Si la page de connexion n’est pas trouvée, l’agent essaie une seule fois chaque alternative (lien direct, rechargement, attente) puis s’arrête en indiquant les boutons et champs vus sur la page.</p>
+    <h3 style="margin:14px 0 4px;font-size:15px">🔐 Connexion pendant l’exécution</h3>
+    <div class="grp">
+      <label for="loginWaitSec">Délai d’attente de la connexion Google / Apple (secondes)</label>
+      <input id="loginWaitSec" type="number" min="30" max="600" value="180" style="width:110px">
+    </div>
+    <h4 style="margin:12px 0 4px;font-size:14px">🔘 Libellés des boutons de connexion et de création de compte</h4>
+    <small>Saisis le nom exact des boutons du site, pour chaque type de compte. Les agents (exécution, conception des cas, création de compte yopmail) et le Smoke Runner cherchent ces libellés en priorité. Laisse vide pour utiliser le libellé par défaut ; les champs de validation vides reprennent le libellé du bouton d’accès.</small>
+    <div id="authBtnBox" style="margin-top:6px"></div>
+    <h3 style="margin:14px 0 4px;font-size:15px">🛠 Mode admin</h3>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="adminLearn" type="checkbox" style="width:auto"> Mode apprentissage : chaque blocage résolu par l’agent ou le Smoke est proposé comme compétence (🎓 Apprentissage, à valider)</label>
+    <small>Désactivé par défaut. Une compétence n’est appliquée par l’agent qu’après validation dans 🎓 ; le bouton « Relire » rejoue les cas avec les compétences validées.</small>
+    <h3 style="margin:14px 0 4px;font-size:15px">🧾 Données d’exécution</h3>
+    <div style="font-size:12px;opacity:.75;margin-bottom:6px">Valeurs utilisables dans les étapes des cas : écris <code>{{data.nom}}</code> (ex. <code>{{data.user}}</code>). Les champs 🔒 sont masqués et jamais envoyés en clair à l’IA.</div>
+    <h4 style="margin:10px 0 4px;font-size:14px">Options d’exécution</h4>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="clearBefore" type="checkbox" style="width:auto" checked> Vider le champ avant chaque saisie (activé par défaut ; décoché = la saisie s’ajoute à la valeur existante)</label>
+    <div class="grp" style="margin-top:6px">
+      <label for="actionDelay">Pause entre deux actions (ms)</label>
+      <input id="actionDelay" type="number" min="0" max="5000" step="50" value="0" style="width:110px">
+      <label for="typeDelay">Vitesse de saisie (ms par caractère, 0 = rapide)</label>
+      <input id="typeDelay" type="number" min="0" max="500" step="5" value="0" style="width:110px">
+      <label for="stepRetries">Reprises automatiques d’une étape en échec (Smoke)</label>
+      <select id="stepRetries"><option value="0">Aucune (par défaut)</option><option value="1">1 reprise</option><option value="2">2 reprises</option></select>
+    </div>
+    <div id="execData" style="margin-top:6px"></div>
+    <div style="margin-top:10px;font-size:12px;font-weight:600">➕ Ajouter une variable</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">
+      <input id="evName" placeholder="nom (ex. code_panier)" style="flex:1;min-width:120px">
+      <input id="evValue" placeholder="valeur" style="flex:1;min-width:120px">
+      <label style="display:flex;gap:4px;align-items:center;font-weight:400"><input id="evSecret" type="checkbox" style="width:auto"> 🔒</label>
+      <button id="evAdd" type="button">Ajouter</button>
+    </div>
+    <h3 style="margin:14px 0 4px;font-size:15px">⏱ Délais et attentes (secondes)</h3>
+    <label for="tmElement">Attente d’un élément à l’écran</label>
+    <input id="tmElement" type="number" min="1" max="600" step="1" style="width:120px">
+    <label for="tmPage">Attente que la page soit prête après une action</label>
+    <input id="tmPage" type="number" min="1" max="600" step="1" style="width:120px">
+    <label for="tmReply">Attente de la réponse de la page à l’agent</label>
+    <input id="tmReply" type="number" min="1" max="600" step="1" style="width:120px">
+    <label for="tmLlm">Attente de la réponse du modèle IA</label>
+    <input id="tmLlm" type="number" min="1" max="900" step="1" style="width:120px">
+    <h3 style="margin-top:14px">🛡 Sécurité de l’IA</h3>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="aiGuardOn" type="checkbox" checked style="width:auto"> Interdire les fonctions IA sur les hôtes de production (aucune page ni capture envoyée au fournisseur)</label>
+    <label for="aiProdHosts">Hôtes de production (un par ligne)</label>
+    <textarea id="aiProdHosts" rows="3" placeholder="www.intermarche.com&#10;*.exemple-prod.fr"></textarea>
+    <div style="font-size:12px;color:var(--mut)">« www.site.fr » = cet hôte seulement ; « *.site.fr » = tous ses sous-domaines. Un environnement nommé PROD dans la page Agents est ajouté automatiquement. Les contrôles passifs (accessibilité, cyber, exploratoire, tracking) restent possibles sur PROD ; seule l’IA est coupée.</div>
+    <label for="aiRunCap">Plafond d’appels IA par exécution (0 = illimité)</label>
+    <input id="aiRunCap" type="number" min="0" max="2000" step="10" style="width:120px">
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">Valeurs par défaut : 10 s, 25 s, 30 s, 90 s. Augmenter ces délais ralentit les échecs réels mais évite les faux échecs sur un site lent.</div>
+    <label for="execProvider">Modèle d’IA pour l’exécution pas à pas</label>
+    <select id="execProvider"><option value="">Le même que pour la conception</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI (ChatGPT)</option><option value="mistral">Mistral AI</option><option value="custom">Service compatible OpenAI</option></select>
+    <label for="execModel">Modèle d’exécution</label>
+    <input id="execModel" type="text" placeholder="ex. claude-haiku-5-5, gemini-2.5-flash-lite, gpt-5-nano">
+    <small>La conception des cas demande un modèle puissant ; l’exécution (choisir où cliquer, vérifier un texte) se contente d’un modèle rapide et moins cher. La clé utilisée est celle du fournisseur choisi ci-dessus.</small>
+  </div>
+
+  <h2 id="jira" data-module="jira">Jira — lecture des US (🔒 lecture seule)</h2>
+  <div class="grp">
+    <label for="jiraSite">Site Jira</label>
+    <input id="jiraSite" type="text" placeholder="monentreprise.atlassian.net">
+    <label for="jiraAuth">Connexion</label>
+    <select id="jiraAuth">
+      <option value="session">Ma session Jira ouverte dans Chrome (aucun secret à saisir)</option>
+      <option value="token">E-mail + jeton API Atlassian (Jira Cloud)</option>
+      <option value="pat">Jeton personnel PAT (Jira Data Center / Server)</option>
+      <option value="mcp">Serveur MCP Atlassian + clé API</option>
+    </select>
+    <div id="jiraMcpBox" hidden>
+      <label for="jiraMcpUrl">Adresse du serveur MCP (https)</label><input id="jiraMcpUrl" type="text" placeholder="https://mcp.atlassian.com/v1/mcp">
+      <label for="jiraMcpAuth">Type de clé</label>
+      <select id="jiraMcpAuth"><option value="bearer">Clé API / jeton porteur (Bearer) — clé de compte de service ou jeton</option><option value="basic">E-mail + jeton API (Basic)</option></select>
+      <small>La clé se saisit ci-dessous (champ « Jeton API / clé »). Lecture seule : seuls les outils MCP de lecture (get / search / list) sont appelés, tout outil de création ou modification est refusé. Un administrateur Atlassian doit autoriser les clés API pour le serveur MCP. Fonctions limitées en MCP : ticket, recherche JQL, projets, profil (pas de pièces jointes, champs ni Xray).</small>
+      <button id="jiraMcpTest" type="button" style="background:#0369a1;margin-top:6px">🔌 Tester le serveur MCP (liste des outils)</button>
+    </div>
+    <div id="jiraTokenBox">
+      <label for="jiraEmail">E-mail Atlassian <small>(Cloud, ou MCP en mode Basic)</small></label><input id="jiraEmail" type="email" autocomplete="off">
+      <label for="jiraToken">Jeton API / clé / PAT</label><input id="jiraToken" type="password" autocomplete="off" placeholder="id.atlassian.com → Sécurité → jeton API (scope read:jira-work)">
+    </div>
+    <label>Projets à tester (périmètre de lecture)</label>
+    <div class="row" style="margin-top:0"><button id="jiraLoadProj" type="button" style="width:auto;margin-top:0;background:#eee;color:#1d1d1d">↻ Charger les projets</button><button id="jiraProjNone" type="button" style="width:auto;margin-top:0;background:#eee;color:#1d1d1d">☐ Tout désélectionner</button><button id="jiraProjAll" type="button" style="width:auto;margin-top:0;background:#eee;color:#1d1d1d">☑ Tout sélectionner</button></div>
+    <div id="jiraProject" style="max-height:220px;overflow:auto;border:1px solid var(--bd,#ddd);border-radius:6px;padding:6px;margin-top:6px"><small>Aucun projet : l’agent n’est pas limité. Clique sur « Charger les projets ».</small></div>
+    <small>Si au moins un projet est choisi, l’extension ne lit que les tickets de ces projets (recherche, US, bugs liés) ; les autres projets sont refusés. Les modifications sont enregistrées dès que tu coches ou décoches un projet. Aucun projet coché = aucune limite.</small>
+    <button id="jiraTest" type="button" style="background:#0369a1;margin-top:12px">🔌 Tester l’accès Jira</button>
+    <div id="jiraOk" style="margin-top:6px;font-size:13px"></div>
+    <small>L’extension n’envoie que des requêtes de <b>lecture</b> (GET) vers une liste blanche d’URL : ticket, recherche JQL, liste des champs, profil. Aucune création, modification ni commentaire n’est possible.</small>
+  </div>
+
+  <h2 data-module="figma">🎨 Figma — maquettes IHM et wording (🔒 lecture seule)</h2>
+  <div class="grp">
+    <label for="figmaTeam">Équipe Figma (identifiant)</label>
+    <input id="figmaTeam" type="text" inputmode="numeric" placeholder="ex. 1234567890 — dans l’URL : figma.com/files/team/<ID>/…">
+    <label for="figmaEmail">Identifiant Figma (e-mail de ton compte, nominatif)</label>
+    <input id="figmaEmail" type="email" autocomplete="off" placeholder="prenom.nom@entreprise.com">
+    <label for="figmaToken">Jeton d’accès personnel Figma (ton propre jeton)</label>
+    <input id="figmaToken" type="password" autocomplete="off" placeholder="figd_… (Figma → Settings → Security → Personal access tokens)">
+    <small>L’API Figma n’accepte pas le mot de passe : chaque personne se connecte avec son identifiant et son propre jeton. Le test vérifie que le jeton appartient bien à cet identifiant. Crée le jeton avec le seul scope <b>File content : Read-only</b>. L’extension n’utilise que des lectures (GET) : structure des écrans, textes, rendu PNG. Les liens figma.com sont détectés dans la description, les critères et les commentaires des US.</small>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="figmaVisual" type="checkbox" style="width:auto" checked> Comparaison visuelle par l’IA (maquette + capture envoyées au modèle d’IA ci-dessus)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="figmaCoherence" type="checkbox" style="width:auto" checked> 🧭 Synthèse de cohérence des parcours E2E (wording, données, ruptures entre écrans)</label>
+    <label for="figmaPrecision">Degré de précision de la comparaison de design (couleurs, polices, tailles)</label>
+    <select id="figmaPrecision"><option value="souple">Souple — écarts visibles au premier coup d’œil</option><option value="standard">Standard — teinte, police, taille ±2 px</option><option value="eleve">Élevée — nuances proches, ±1 px</option><option value="strict">Stricte — pixel perfect</option></select>
+    <small>Appliqué par l’IA et en contrôle local : un écart de couleur ou de taille sous le seuil du degré choisi n’est pas remonté.</small>
+    <label style="margin-top:10px">Détails pris en compte par l’agent IHM</label>
+    <div id="figmaDetails" style="line-height:1.9"></div>
+    <small>Coche ce que la comparaison doit contrôler (couleurs, polices, icônes, wording, montants et prix, images, badges…). Modifiable à chaque comparaison dans le module 🎨 IHM.</small>
+    <label for="figmaDetailNotes">Points d’attention supplémentaires (facultatif)</label>
+    <textarea id="figmaDetailNotes" rows="2" placeholder="Ex. : vérifier le prix au kg sous chaque produit, l’icône caddie du header, le texte « Ajouter au panier »"></textarea>
+    <small>Sans jeton, le wording reste contrôlé à partir des textes de maquette déjà enregistrés dans les cas de test.</small>
+    <button id="figmaTest" type="button" style="background:#0369a1;margin-top:12px">🔌 Tester l’accès Figma</button>
+    <button id="figmaBrowse" type="button" style="background:#0369a1;margin-top:12px">📂 Parcourir les fichiers de l’équipe</button>
+    <div id="figmaOk" style="margin-top:6px;font-size:13px"></div>
+    <div id="figmaFiles" style="margin-top:6px;font-size:13px"></div>
+  </div>
+
+  <h2 data-module="n8n">Automatisation n8n (optionnel)</h2>
+  <div class="grp">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="n8nPoll" type="checkbox" style="width:auto"> 🔁 n8n déclenche mes scénarios (planning géré dans n8n, interrogé chaque minute)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="n8nResults" type="checkbox" style="width:auto"> 📤 Envoyer chaque résultat à n8n (diffusion e-mail / Teams / Slack)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="n8nInbox" type="checkbox" style="width:auto"> 📥 Me prévenir des US prêtes pour la recette (toutes les 15 min)</label>
+    <label for="n8nMail">📧 Mon e-mail : je reçois mes résultats (rapport HTML en pièce jointe) et les alertes d'erreur</label>
+    <input id="n8nMail" type="email" placeholder="prenom.nom@exemple.fr" autocomplete="email">
+    <small>Nécessite le workflow « QA Agent – Automatisation » importé et activé dans n8n. Tout reste aussi disponible à la demande dans le panneau (🗂 Scénarios, 🔎 Jira, résultats).</small>
+  </div>
+  <div class="grp">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="n8nEnabled" type="checkbox" style="width:auto"> Utiliser n8n pour concevoir les plans</label>
+    <label for="n8nUrl">URL de n8n</label>
+    <input id="n8nUrl" type="text" placeholder="http://localhost:5678 ou https://monespace.app.n8n.cloud">
+    <label for="n8nToken">Jeton (en-tête X-QA-Token)</label>
+    <input id="n8nToken" type="password" autocomplete="off" placeholder="même valeur que la credential « QA Agent – jeton extension »">
+    <small>🔒 Jira est uniquement consulté (lecture) : aucune création, modification ni commentaire. Les anomalies se créent à la main depuis le rapport téléchargé.<br>L’exécution pas à pas reste pilotée par le modèle ci-dessus (Claude ou Gemini) ; n8n fournit le plan à partir de Jira ; il ne stocke rien.</small>
+  </div>
+
+  <h2 data-module="depot">💾 Dépôt local des résultats</h2>
+  <div class="grp">
+    <div id="repoInfo" style="margin:8px 0;font-size:13px">…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="repoPick" type="button" style="background:#0369a1;margin-top:0">📁 Choisir le dossier…</button>
+      <button id="repoGrant" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc;margin-top:0" hidden>🔓 Autoriser l’accès</button>
+      <button id="repoForget" type="button" style="background:#fff;color:#b91c1c;border:1px solid #f5b5b5;margin-top:0" hidden>Oublier ce dossier</button>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="repoAuto" type="checkbox" style="width:auto" checked> Enregistrer automatiquement chaque campagne (sinon : bouton 💾 Dépôt local sous les résultats)</label>
+    <small>Chaque campagne crée <code>AAAA-MM-JJ/HHhMM-scénario/</code> avec rapport.html, resultats.csv, anomalies.csv et campagne.json ; <code>historique.csv</code> (Excel) et <code>index.html</code> (tableau de bord) sont mis à jour à la racine. Le dossier peut être un dépôt Git ou un dossier partagé (OneDrive, SharePoint, réseau). Chrome peut redemander l’accès après un redémarrage : un clic sur 💾 suffit ; en attendant, les exécutions programmées restent téléchargées dans Téléchargements/QA-Agent.</small>
+  </div>
+
+  <h2 data-module="memory">Mémoire des tests (apprentissage)</h2>
+  <div class="grp">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="memEnabled" type="checkbox" style="width:auto" checked> Mémoriser mes exécutions dans ce navigateur</label>
+    <small>Aucune base de données ni serveur : un résumé de chaque exécution (étapes, verdict, locators fiables, erreurs — sans capture ni identifiant) est gardé dans le stockage local de l’extension, 150 exécutions max. Les plus proches de ta demande sont jointes au plan pour en tirer des conseils. Décoche pour ne rien conserver.</small>
+    <div id="memInfo" style="margin-top:8px;font-size:13px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="memExport" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬇ Exporter (.json)</button>
+      <button id="memImportBtn" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬆ Importer</button>
+      <button id="memClear" type="button" style="background:#fff;color:#b91c1c;border:1px solid #f5b5b5">🗑 Effacer la mémoire</button>
+      <input id="memImport" type="file" accept="application/json,.json" hidden>
+    </div>
+  </div>
+
+  <div class="grp">
+    <h3 style="margin:0 0 4px;font-size:15px">🧭 Repérage du site (architecture)</h3>
+    <div class="mut" style="font-size:13px">L’alimentation de l’apprentissage (relevé de l’arborescence, comparaison, ajout ou import à la main, liste des repérages) se fait maintenant dans le module <b>🔀 Versions › 🧠 4. Apprentissage (alimentation)</b>. Les repérages déjà enregistrés sont conservés et toujours lus par l’agent.</div>
+  </div>
+
+  <h2>Périmètre de navigation de l’agent</h2>
+  <label for="domains">Domaines autorisés</label>
+  <input id="domains" type="hidden">
+  <div id="domChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="domNew" placeholder="ex. intermarche.com ou *.exemple.fr" style="flex:1;min-width:200px"><button id="domAdd" type="button">➕ Ajouter le domaine</button></div>
+  <small id="domMsg"></small>
+  <h3 style="margin:12px 0 2px;font-size:14px">🌍 Environnements de navigation</h3>
+  <small>Coche les environnements utilisés automatiquement par les exécutions ; ● = environnement de départ des cas. INT est le domaine par défaut (non supprimable). Renseigne l’URL de HML et PPR, ou ajoute d’autres environnements.</small>
+  <div id="navScope" style="margin-top:6px"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="nsLabel" placeholder="nom (ex. QUALIF)" style="flex:1;min-width:110px"><input id="nsUrl" placeholder="https://…" style="flex:2;min-width:200px"><button id="nsAdd" type="button">➕ Ajouter</button></div>
+  <small>Séparés par des virgules. Sous-domaines inclus (intermarche.com couvre int-www.dev.intermarche.com). Ajoute ici le domaine de la page de connexion s’il est différent. « * » = tous les sites.</small>
+
+  <h2 data-module="smoke-models">🔍 Vérifications, affichage et modèles (Smoke et agents)</h2>
+  <h3 style="margin:10px 0 4px;font-size:15px">Vérifications d’exécution</h3>
+  <small>Réglages des étapes « Vérifier un bouton », « Vérifier un texte », « Localiser » et « Définir une variable » du Smoke.</small>
+  <div class="grp" style="margin-top:6px">
+    <label for="chkTimeout">Délai de recherche d’un élément à vérifier (secondes)</label>
+    <input id="chkTimeout" type="number" min="1" max="60" value="8" style="width:90px">
+    <label for="chkMatch">Correspondance du texte cherché</label>
+    <select id="chkMatch"><option value="contient">Le texte contient la cible (par défaut)</option><option value="exact">Texte exact</option></select>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="chkHighlight" type="checkbox" style="width:auto" checked> Mettre en évidence l’élément pendant la vérification</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="chkLocateLog" type="checkbox" style="width:auto" checked> Journaliser la balise, l’id et le texte de l’élément localisé</label>
+  </div>
+  <h3 style="margin:10px 0 4px;font-size:15px">Affichage par défaut du Smoke</h3>
+  <select id="smokeView" style="width:100%">
+    <option value="compact">Compact (une ligne par étape)</option>
+    <option value="numbered">Numérotée</option>
+    <option value="table">Tableau</option>
+    <option value="detail">Détaillé (tous les champs ouverts)</option>
+    <option value="cards">Cartes (grille)</option>
+  </select>
+  <h3 style="margin:10px 0 4px;font-size:15px">Modèles : import et export (Smoke et agents)</h3>
+  <small>Export en JSON (ré-importable), Markdown ou HTML (lecture). Import : fichier JSON exporté par cette page. Aucun identifiant, mot de passe ni jeton n’est inclus.</small>
+  <div class="grp" style="margin-top:6px">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="mdlSmoke" type="checkbox" style="width:auto" checked> Inclure le parcours Smoke et ses modèles</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="mdlAgents" type="checkbox" style="width:auto" checked> Inclure les agents, sites et prompts de base</label>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+    <button id="mdlJson" type="button">⬇ JSON</button>
+    <button id="mdlMd" type="button">⬇ Markdown</button>
+    <button id="mdlHtml" type="button">⬇ HTML</button>
+    <button id="mdlImport" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬆ Importer un JSON</button>
+    <input id="mdlFile" type="file" accept="application/json,.json" hidden>
+  </div>
+  <div id="mdlMsg" style="margin-top:6px;font-size:12px"></div>
+
+  <h2 data-module="agents">🤖 Agents, sites et comptes</h2>
+  <p>Agents par squad, orchestrateur E2E, sites (front, back-office…), comptes de test par site et prompts modifiables : <a href="agents.html" target="_blank">ouvrir la gestion des agents →</a></p>
+
+  <h2 id="majagents">🔄 MAJ des agents et skills</h2>
+  <div class="grp" id="auBox"><small>Chargement…</small></div>
+
+  <h2 id="team">👥 Équipe et droits d’administration</h2>
+  <div class="grp" id="teamBox"></div>
+
+  <h2>Compte de test (environnement INT)</h2>
+  <p>Remplace <code>{{email}}</code> et <code>{{password}}</code> au moment de la saisie : ils ne sont jamais envoyés à l’IA. N’utilise pas d’identifiants de production.</p>
+  <label for="email">E-mail</label><input id="email" type="email" autocomplete="off">
+  <label for="password">Mot de passe</label><input id="password" type="password" autocomplete="new-password">
+
+  <hr style="margin:22px 0 6px;border:0;border-top:2px solid #e3e3e6">
+  <div id="globalBar" style="position:sticky;bottom:0;background:#fff;border:1px solid #e3e3e6;border-radius:10px;padding:10px 14px;margin:10px 0;box-shadow:0 -2px 8px rgba(0,0,0,.08)">
+    <h2 style="margin:0 0 4px;font-size:16px">💾 Enregistrement et test global</h2>
+    <p style="margin:0 0 8px;font-size:12px;color:#6b6b6b">Ces boutons s’appliquent à TOUTE la page (modèle d’IA, clés, agents, compte de test…), pas seulement au compte de test ci-dessus. Tout est stocké uniquement dans le stockage local de l’extension, sur ce navigateur.</p>
+    <button id="save">Enregistrer tous les paramètres</button>
+    <button id="test" style="background:#7c3aed">🔌 Tester la connexion IA</button>
+    <div id="ok" style="margin-top:10px;font-size:13px;white-space:pre-wrap"></div>
+  </div>
+  <script src="llm.js"></script>
+  <script src="n8n.js"></script>
+  <script src="memory.js"></script>
+  <script src="a11y.js"></script>
+  <script src="tracking.js"></script>
+  <script src="legal.js"></script>
+  <script src="team.js"></script>
+  <script src="agents.js"></script>
+<script src="authbtn.js"></script>
+  <script src="figma.js"></script>
+  <script src="jira.js"></script>
+  <script src="jira-mcp.js"></script>
+  <script src="report.js"></script>
+  <script src="results-store.js"></script>
+  <script src="prompts.js"></script>
+  <script src="models-io.js"></script>
+  <script src="module-info.js"></script>
+  <script src="ui-custom.js"></script>
+  <script src="options.js"></script>
+  <script src="llm-models.js"></script>
+  <script src="options-colors.js"></script>
+  <script src="agentupd.js"></script>
+  <script src="options-majagents.js"></script>
+  <script src="opstatus.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="bug-html.js"></script>
+<script src="mechanic.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

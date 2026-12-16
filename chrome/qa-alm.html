@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QA-ALM — QA Agent</title>
+<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; font-size: 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--mut); font-size: 12px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { background: var(--card); color: var(--ink); border: 1px solid var(--bd); }
+  .tabs button.on { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+  .layout { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 14px; }
+  .layout > .box { min-width: 0; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .row input { min-width: 0; flex: 1 1 160px; }
+  .tree .node > span { overflow-wrap: anywhere; min-width: 0; }
+  .tree .node { min-width: 0; }
+  .box { border: 1px solid var(--bd); border-radius: 10px; padding: 10px; background: var(--card); overflow-x: auto; }
+  .tree { font-size: 13px; }
+  .tree .node { padding: 4px 6px; border-radius: 6px; cursor: pointer; display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+  .tree .node:hover { background: var(--bg); }
+  .tree .node.sel { background: #ede9fe; color: #1d1d1d; }
+  .tree .lvl1 { padding-left: 14px; } .tree .lvl2 { padding-left: 28px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--bd); color: var(--mut); white-space: nowrap; }
+  .st-PASS { color: #15803d; font-weight: 700; } .st-FAIL { color: #b91c1c; font-weight: 700; }
+  .st-BLOQUÉ { color: #b45309; font-weight: 700; } .st-NON { color: var(--mut); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; border-bottom: 1px solid var(--bd); padding: 6px; vertical-align: top; }
+  textarea, input, select { width: 100%; box-sizing: border-box; margin-top: 4px; }
+  textarea { min-height: 70px; font-family: inherit; }
+  .inline input, .inline select { width: auto; margin: 0; }
+  button { cursor: pointer; border-radius: 8px; padding: 6px 10px; border: 0; background: #0369a1; color: #fff; font-size: 13px; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--bd); }
+  button.ok { background: #15803d; } button.ko { background: #b91c1c; } button.warn { background: #b45309; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+  .msg { font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  .hide { display: none !important; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  .fmt { border: 1px solid var(--bd); border-radius: 8px; padding: 8px; margin: 6px 0; }
+  .fmt b { display: block; margin-bottom: 4px; }
+  .o-qa { color: #6d28d9; border-color: #6d28d9; } .o-agent { color: #0369a1; border-color: #0369a1; }
+  .o-imp { color: #b45309; border-color: #b45309; } .o-pw { color: #15803d; border-color: #15803d; }
+  .steps-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+  .steps-tbl th, .steps-tbl td { border: 1px solid var(--bd); padding: 6px; vertical-align: top; }
+  .cols-view { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .cols-view .col { flex: 0 0 210px; border: 1px solid var(--bd); border-radius: 8px; padding: 8px; background: var(--bg); }
+  #setCases label { display: flex !important; width: 100%; box-sizing: border-box; align-items: flex-start; }
+  #setCases input[type=checkbox] { width: auto; margin: 3px 0 0; flex: 0 0 auto; }
+  #viewLab { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); }
+  @media (max-width: 1100px) { #viewLab { grid-template-columns: minmax(0, 1fr); } }
+  #viewLab table select, #viewLab table input { width: 100%; min-width: 96px; max-width: 100%; }
+  #viewLab table td { overflow-wrap: anywhere; }
+  .blk { border-left: 4px solid #b91c1c; padding: 6px 8px; margin: 6px 0; background: var(--bg); border-radius: 6px; }
+
+  /* ---- Habillage QA-ALM (3.106) ---- */
+  body { background: var(--bg); padding: 0 0 24px; }
+  #almMain, #almGate { padding: 0 18px; }
+  .alm-hd { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 18px; margin-bottom: 14px; color: #fff;
+    background: linear-gradient(120deg, #4c1d95, #7c3aed 55%, #0369a1); box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .alm-brand { display: flex; align-items: center; gap: 10px; }
+  .alm-logo { font-size: 26px; background: rgba(255,255,255,.15); border-radius: 10px; padding: 4px 8px; }
+  .alm-title { font-size: 19px; font-weight: 800; letter-spacing: .3px; }
+  .alm-tag { font-size: 11px; opacity: .85; }
+  .alm-proj { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .alm-proj select { width: auto; margin: 0; border-radius: 8px; border: 0; padding: 5px 8px; font-weight: 700; color: #4c1d95; background: #fff; }
+  .alm-kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .alm-kpi { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 4px 10px; min-width: 74px; text-align: center; }
+  .alm-kpi b { display: block; font-size: 17px; line-height: 1.1; } .alm-kpi span { font-size: 10.5px; opacity: .9; }
+  .alm-intro { margin: 0 0 10px; }
+  .alm-figma { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); font-weight: 700; } .alm-figma.figma-off { background: rgba(0,0,0,.25); }
+  .alm-gate { max-width: 640px; margin: 40px auto; text-align: center; background: var(--card); border: 1px solid var(--bd); border-radius: 14px; padding: 26px; box-shadow: 0 4px 18px rgba(0,0,0,.08); }
+  .alm-gate h2 { margin: 6px 0 8px; font-size: 18px; }
+  .tabs { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 5px; gap: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.05); position: sticky; top: 64px; z-index: 15; }
+  .tabs button { border: 0 !important; background: transparent; color: var(--ink); font-weight: 600; border-radius: 9px; padding: 7px 12px; }
+  .tabs button:hover { background: var(--bg); }
+  .tabs button.on { background: #7c3aed; color: #fff; box-shadow: 0 2px 6px rgba(124,58,237,.35); }
+  .box { border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  .box h2, .box h3 { margin-top: 0; }
+  th { background: var(--bg); font-size: 12px; text-transform: uppercase; letter-spacing: .3px; color: var(--mut); }
+  tr:hover td { background: rgba(124,58,237,.04); }
+  button { transition: filter .15s, transform .05s; } button:hover { filter: brightness(1.08); } button:active { transform: translateY(1px); }
+  input, select, textarea { border: 1px solid var(--bd); border-radius: 8px; padding: 6px 8px; background: var(--card); color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #a78bfa; outline-offset: 0; border-color: #7c3aed; }
+</style>
+</head>
+<body>
+<header class="alm-hd">
+  <div class="alm-brand"><span class="alm-logo">📋</span><div><div class="alm-title">QA-ALM</div><div class="alm-tag">Plan · Lab · Anomalies · Couverture</div></div></div>
+  <label class="alm-proj hide">Données<select id="almProj" title="Données d’anciens projets rangés (aucune autorisation requise)"></select></label>
+  <button type="button" data-figmatgl class="alm-figma">🎨 Avec Figma</button>
+  <div class="alm-kpis" id="almKpis"></div>
+</header>
+<div id="almGate" class="alm-gate hide"></div>
+<div id="almMain">
+<div class="sub alm-intro">Gestion des tests façon HP ALM : plan (dossiers, exigences, cas), lab (jeux, passages, statuts), anomalies, couverture, import et export (JSON, CSV, Excel, Gherkin, Playwright). Tout reste dans ce navigateur.</div>
+
+<div class="tabs">
+  <button id="tabPlan" class="on" type="button">Plan de test</button>
+  <button id="tabLab" class="ghost" type="button">Lab <span id="blkCount"></span></button>
+  <button id="tabAno" class="ghost" type="button">Anomalies</button>
+  <button id="tabCov" class="ghost" type="button">Couverture</button>
+  <button id="tabIO" class="ghost" type="button">Import / Export</button>
+  <button id="tabJira" class="ghost" type="button">🔗 Jira</button>
+  <button id="tabPw" class="ghost" type="button">🎭 Playwright</button>
+  <button id="tabE2E" class="ghost" type="button">🔗 Construction E2E</button>
+</div>
+<div id="inbox" class="box hide" style="margin-bottom:10px">
+  <b>📥 Cas reçus de l’agent</b> <span id="inboxMsg" class="meta"></span>
+  <div class="row" style="margin-top:6px">
+    <select id="inboxFolder" title="Dossier de destination"></select>
+    <input id="inboxNew" type="text" placeholder="ou nouveau dossier">
+    <button id="inboxImport" type="button">📥 Importer</button>
+    <button id="inboxClear" class="ko" type="button">Vider la boîte</button>
+  </div>
+</div>
+
+<!-- JIRA (lecture seule) -->
+<section id="viewJira" class="hide">
+  <div class="box">
+    <h3 style="margin:0 0 6px">🔗 Jira — lecture seule</h3>
+    <div id="jiraStat" class="meta" style="margin-bottom:8px"></div>
+    <div class="row">
+      <button id="jiraCheck" class="ghost" type="button">Tester la connexion</button>
+    </div>
+    <label for="jiraQ">Clés (QA-42, QA-43) ou requête JQL</label>
+    <div class="row">
+      <select id="jiraProject" title="Projet Jira"><option value="">Tous les projets</option></select>
+      <select id="jiraStatus" title="Statut"><option value="">Tous statuts</option><option value="open">Non terminés</option><option value="todo">À faire</option><option value="progress">En cours</option><option value="done">Terminés</option></select>
+      <select id="jiraFav" title="Tes filtres favoris Jira"><option value="">Mes filtres favoris…</option></select>
+      <label class="inline" style="font-size:13px"><input type="checkbox" id="jiraSprint"> Sprint en cours</label>
+      <label class="inline" style="font-size:13px"><input type="checkbox" id="jiraMine"> Assignés à moi</label>
+    </div>
+    <details><summary class="meta">JQL avancée</summary><textarea id="jiraJql" rows="2" placeholder="project = QA AND labels = panier ORDER BY rank"></textarea></details>
+    <div class="row">
+      <input id="jiraQ" type="text" placeholder="QA-42, QA-43  ou  project = QA AND sprint in openSprints()" style="flex:1">
+      <select id="jiraSquad" title="Squad : applique le filtre Jira de l’agent"><option value="">Toutes les squads</option></select>
+      <select id="jiraType"><option value="">Tous types</option><option value="story">US</option><option value="bug">Bugs</option><option value="epic">Epics</option><option value="test">Tests (Xray)</option></select>
+      <button id="jiraSearch" type="button">🔎 Rechercher</button>
+    </div>
+    <div id="jiraMsg" class="msg"></div>
+    <table>
+      <thead><tr><th>Clé</th><th>Résumé</th><th>Type</th><th>Statut Jira</th><th>Assigné</th><th>Action</th></tr></thead>
+      <tbody id="jiraBody"></tbody>
+    </table>
+    <div class="row" style="margin-top:10px">
+      <button id="jiraSync" class="ghost" type="button">🔄 Actualiser le statut des anomalies liées</button>
+    </div>
+    <p class="meta">Les US deviennent des exigences (description et critères de la fiche). Les bugs deviennent des anomalies liées à la clé Jira. Aucune écriture dans Jira.</p>
+  </div>
+</section>
+
+<!-- PLAN -->
+<section id="viewPlan" class="layout">
+  <div class="box">
+    <div class="row">
+      <button id="addFolder" class="ghost" type="button">+ Dossier</button>
+      <button id="addReq" class="ghost" type="button">+ Exigence</button>
+      <button id="importSuite" class="ghost" type="button">⇩ Jeu de l’agent</button>
+    </div>
+    <div class="row">
+      <button id="renSec" class="ghost" type="button">✏ Renommer</button>
+      <button id="cpCopy" class="ghost" type="button">⧉ Copier</button>
+      <button id="cpCut" class="ghost" type="button">✂ Couper</button>
+      <button id="cpPaste" class="ghost" type="button">📌 Coller ici</button>
+    </div>
+    <div id="cpMsg" class="msg sub"></div>
+    <div class="row"><label for="squadFilterPlan" class="sub" style="margin:0">Squad</label><select id="squadFilterPlan" style="width:auto;flex:1"></select></div>
+    <div id="tree" class="tree"></div>
+  </div>
+  <div class="box">
+    <div id="planEmpty" class="sub">Sélectionne un dossier, une exigence ou un cas dans l’arborescence.</div>
+    <div id="folderDetail" class="hide">
+      <h3 id="fTitle" style="margin:0 0 6px"></h3>
+      <label for="fName">Renommer le dossier</label>
+      <div class="row"><input id="fName" type="text"><button id="saveFolder" class="ghost" type="button">Renommer</button><button id="delFolder" class="ko" type="button">Supprimer le dossier</button></div>
+      <div class="row"><button id="genFolder" class="ok" type="button">✨ Générer les cas de toutes les exigences du dossier</button></div>
+      <div id="fMsg" class="msg"></div>
+      <table><tbody id="folderReqs"></tbody></table>
+    </div>
+    <div id="reqDetail" class="hide">
+      <h3 id="rTitle" style="margin:0 0 6px"></h3>
+      <div class="grid2">
+        <div><label for="rKey">Identifiant (Jira / ALM)</label><input id="rKey" type="text" placeholder="QA-42"></div>
+        <div><label for="rSum">Titre</label><input id="rSum" type="text"></div>
+      </div>
+      <label for="reqText">Texte de l’exigence (US, critères d’acceptation, règles)</label>
+      <textarea id="reqText" rows="6"></textarea>
+      <div class="row">
+        <button id="saveReq" type="button">💾 Enregistrer</button>
+        <button id="genCases" class="ok" type="button">✨ Générer les cas avec l’agent</button>
+        <button id="addCase" class="ghost" type="button">+ Cas manuel</button>
+        <button id="delReq" class="ko" type="button">Supprimer l’exigence</button>
+      </div>
+      <div id="genMsg" class="msg"></div>
+      <table>
+        <thead><tr><th>ID</th><th>Cas</th><th>Origine</th><th>Priorité</th><th>Responsable</th><th>Étapes</th><th>Dernier statut</th></tr></thead>
+        <tbody id="casesBody"></tbody>
+      </table>
+    </div>
+    <div id="caseDetail" class="hide">
+      <h3 style="margin:0 0 6px">Cas <span id="cId"></span> <span id="cOrigin" class="tag"></span></h3>
+      <div id="cSource" class="sub"></div>
+      <div id="cUpdates" class="blk" style="font-size:12.5px"></div>
+      <div class="row"><span class="sub">Affichage des étapes :</span><button id="viewRows" class="ghost" type="button">▤ Lignes</button><button id="viewCols" class="ghost" type="button">▥ Colonnes</button></div>
+      <div id="stepView"></div>
+      <label for="cTitle">Titre</label><input id="cTitle" type="text">
+      <div class="grid2">
+        <div><label for="cPrio">Priorité</label><select id="cPrio"><option>P1</option><option>P2</option><option>P3</option></select></div>
+        <div><label for="cType">Type</label><select id="cType"><option>Nominal</option><option>Alternatif</option><option>Négatif</option><option>Limite</option><option>Accessibilité</option><option>Non-régression</option></select></div>
+        <div><label for="cOwner">Responsable</label><input id="cOwner" type="text"></div>
+        <div><label for="cAuto">Automatisable</label><select id="cAuto"><option value="true">Oui</option><option value="false">Non (manuel)</option></select></div>
+        <div><label for="cSquad">Squad</label><select id="cSquad"></select></div>
+      </div>
+      <label for="cPre">Préconditions</label><textarea id="cPre" rows="2"></textarea>
+      <label for="cData">Données de test (saisies par le testeur)</label><textarea id="cData" rows="3" placeholder="produit: Pommes Gala 1 kg&#10;montant: 12,50 €"></textarea><div class="sub">Une valeur par ligne « nom : valeur ». Dans les étapes, écris {{nom}} (ex. {{produit}}, {{montant}}) : la valeur est remplacée à chaque rejeu.</div>
+      <label for="cUrl">URL de départ</label><input id="cUrl" type="text">
+      <label for="cSteps">Étapes (une par ligne : action | résultat attendu ; utilise {{nom}} pour les variables)</label>
+      <textarea id="cSteps" rows="7" placeholder="Ouvrir la fiche | La fiche s’affiche"></textarea>
+      <div class="row">
+        <button id="saveCase" type="button">💾 Enregistrer le cas</button>
+        <button id="cpCaseVar" class="ghost" type="button" title="Transforme les valeurs entre « » des étapes en variables du cas">🔤 Valeurs « » → variables</button>
+        <button id="delCase" class="ko" type="button">Supprimer le cas</button>
+      </div>
+      <div id="caseMsg" class="msg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LAB -->
+<section id="viewLab" class="hide layout">
+  <div class="box">
+    <div class="row"><label for="squadFilterLab" class="sub" style="margin:0">Squad</label><select id="squadFilterLab" style="width:auto;flex:1"></select></div>
+    <label for="setSel">Jeu de tests</label>
+    <select id="setSel"></select>
+    <div class="row">
+      <button id="newSet" class="ghost" type="button">+ Nouveau jeu</button>
+      <button id="delSet" class="ko" type="button">Supprimer le jeu</button>
+    </div>
+    <div class="sub">Coche les cas du jeu.</div>
+    <div id="setCases"></div>
+    <div class="row">
+      <button id="sendAgent" class="warn" type="button">▶ Envoyer le jeu à l’agent</button>
+    </div>
+    <div id="sendMsg" class="msg sub"></div>
+  </div>
+  <div class="box">
+    <h3 style="margin:0 0 6px">⛔ Cas à débloquer ou à corriger</h3>
+    <div id="blockBox" class="sub">Aucun blocage. Les cas en échec ou bloqués pendant l’exécution apparaissent ici.</div>
+    <div class="row">
+      <button id="closeRun" class="ok" type="button">📸 Enregistrer le passage</button>
+      <span class="sub">Fige les statuts du jeu dans l’historique (un passage = une exécution).</span>
+    </div>
+    <table>
+      <thead><tr><th>Cas</th><th>Statut</th><th>Commentaire</th><th>Dernier passage</th></tr></thead>
+      <tbody id="labBody"></tbody>
+    </table>
+    <h3 style="margin:14px 0 4px">Historique des passages</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Jeu</th><th>PASS</th><th>FAIL</th><th>BLOQUÉ</th><th>Non exécuté</th><th></th></tr></thead>
+      <tbody id="runsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ANOMALIES -->
+<section id="viewAno" class="hide box">
+  <div class="grid2">
+    <div><label for="aTitle">Titre de l’anomalie</label><input id="aTitle" type="text"></div>
+    <div><label for="aSev">Gravité</label><select id="aSev"><option>Bloquante</option><option>Majeure</option><option>Mineure</option><option>Cosmétique</option></select></div>
+    <div><label for="aCase">Cas lié</label><select id="aCase"></select></div>
+    <div><label for="aJira">Clé Jira (facultatif)</label><input id="aJira" type="text" placeholder="QA-77"></div>
+    <div><label for="aStatus">Statut</label><select id="aStatus"><option>Ouverte</option><option>En correction</option><option>Corrigée</option><option>Fermée</option></select></div>
+  </div>
+  <label for="aDesc">Description et reproduction</label>
+  <textarea id="aDesc" rows="3"></textarea>
+  <div class="row"><button id="addAno" type="button">+ Ajouter l’anomalie</button><button id="csvAno" class="ghost" type="button">⬇ CSV (import Jira)</button><button id="htmlAno" class="ghost" type="button" title="Toutes les anomalies en HTML : fiches, captures et tableaux globaux des pages">⬇ HTML (toutes)</button></div>
+  <div id="anoMsg" class="msg"></div>
+  <table><thead><tr><th>ID</th><th>Titre</th><th>Gravité</th><th>Statut</th><th>Cas</th><th>Jira</th><th></th></tr></thead><tbody id="anoBody"></tbody></table>
+</section>
+
+<!-- COUVERTURE -->
+<section id="viewCov" class="hide box">
+  <p class="sub">Couverture par exigence, d’après le dernier statut connu de chaque cas.</p>
+  <table><thead><tr><th>Exigence</th><th>Cas</th><th>PASS</th><th>FAIL</th><th>BLOQUÉ</th><th>Non exécuté</th><th>% PASS</th></tr></thead><tbody id="covBody"></tbody></table>
+  <div id="covSum" class="msg"></div>
+</section>
+
+<!-- PLAYWRIGHT -->
+<section id="viewPw" class="hide layout">
+  <div class="box">
+    <h3 style="margin:0 0 6px">Exporter pour Playwright</h3>
+    <label for="pwSet">Périmètre</label>
+    <select id="pwSet"></select>
+    <div class="row">
+      <button id="pwSpec" type="button">⬇ Tests générés (.spec.ts)</button>
+      <button id="pwRes" class="ghost" type="button">⬇ Résultats (format Playwright)</button>
+    </div>
+    <div class="sub">Le fichier contient un test par cas, groupé par exigence. Les locators sont à compléter (TODO) ; les tests importés depuis le site (Playwright) gardent leur code.</div>
+    <div id="pwMsg" class="msg"></div>
+  </div>
+  <div class="box">
+    <h3 style="margin:0 0 6px">Importer des tests externes</h3>
+    <div class="sub">Fichiers .spec.ts / .test.ts / .js écrits avec <code>test(...)</code> et <code>test.describe(...)</code>. Chaque test devient un cas d’origine « Playwright ».</div>
+    <input id="pwFile" type="file" accept=".ts,.js,.tsx,.jsx,.txt">
+    <div class="row"><button id="pwImport" type="button">⇪ Importer les tests</button></div>
+    <div id="pwImpMsg" class="msg"></div>
+  </div>
+</section>
+
+<!-- IMPORT / EXPORT -->
+<section id="viewIO" class="hide layout">
+  <div class="box">
+    <h3 style="margin:0 0 6px">Exporter</h3>
+    <label for="expSet">Périmètre</label>
+    <select id="expSet"></select>
+    <div class="fmt"><b>Données</b>
+      <div class="row">
+        <button id="expJson" type="button">QA-ALM JSON (complet, réimportable)</button>
+        <button id="expCsv" class="ghost" type="button">CSV (import HP ALM)</button>
+        <button id="expXls" class="ghost" type="button">Excel (.xls)</button>
+        <button id="expFeat" class="ghost" type="button">Gherkin (.feature)</button>
+      </div>
+    </div>
+    <div class="fmt"><b>Automatisation Playwright</b>
+      <div class="row">
+        <button id="expSpec" class="ghost" type="button">Spec Playwright (.spec.ts, à compléter)</button>
+        <button id="expResJson" class="ghost" type="button">Résultats JSON (format Playwright)</button>
+        <button id="expTnr" class="ghost" type="button">Paquet TNR (zip)</button>
+      </div>
+    </div>
+    <div id="expMsg" class="msg"></div>
+  </div>
+  <div class="box">
+    <h3 style="margin:0 0 6px">Importer</h3>
+    <div class="sub">Formats acceptés : QA-ALM JSON, CSV (export QA-ALM ou HP ALM), Gherkin (.feature), jeu de l’agent (JSON).</div>
+    <input id="impFile" type="file" accept=".json,.csv,.feature,.txt">
+    <div class="row"><button id="impGo" type="button">⇪ Importer dans un nouveau dossier</button></div>
+    <div id="impMsg" class="msg"></div>
+  </div>
+</section>
+
+<!-- CONSTRUCTION E2E -->
+<div id="viewE2E" class="hide">
+  <div class="layout">
+    <div class="box">
+      <h3 style="margin-top:0">🔗 Parcours E2E</h3>
+      <div class="sub">Un parcours bout en bout enchaîne des blocs (cas) de plusieurs squads, exécutés à la suite dans le même onglet.</div>
+      <div id="e2eList"></div>
+      <div class="row"><button id="e2eNew" type="button">➕ Nouveau parcours</button><button id="e2eImp" class="ghost" type="button" title="Fichier de scénarios exporté du panneau (🗂 Scénarios) ou de QA-ALM : chaque scénario devient un parcours">⬆ Importer des scénarios</button><button id="e2eExpAll" class="ghost" type="button" title="Tous les parcours, au format des scénarios (réimportables dans 🗂 Scénarios du panneau)">⬇ Exporter tous</button><input type="file" id="e2eImpFile" accept=".json" hidden></div>
+      <div class="msg" id="e2eIoMsg"></div>
+    </div>
+    <div class="box" id="e2eEdit"><div class="sub">Crée ou ouvre un parcours.</div></div>
+  </div>
+</div>
+</div><!-- /almMain -->
+<script src="llm.js"></script>
+<script src="expected-detect.js"></script>
+<script src="prompts.js"></script>
+<script src="testcases.js"></script>
+<script src="scenarios.js"></script>
+<script src="tnr-bundle.js"></script>
+<script src="jira.js"></script>
+  <script src="jira-mcp.js"></script>
+<script src="agents.js"></script>
+<script src="knowledge.js"></script>
+<script src="a11y.js"></script>
+<script src="authbtn.js"></script>
+<script src="yop.js"></script>
+<script src="learn.js"></script>
+<script src="bug-html.js"></script>
+<script src="qa-alm.js"></script>
+<script src="qa-alm-e2e.js"></script>
+<script src="qa-irritants.js"></script>
+<script src="cyber-norms.js"></script>
+<script src="next-action.js"></script>
+<script src="mechanic.js"></script>
+<script src="opstatus.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

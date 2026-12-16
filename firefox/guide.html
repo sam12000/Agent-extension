@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guide d’utilisation — QA Agent</title>
+<style>
+:root{--red:#e31e24;--violet:#7c3aed;--ink:#1d1d1d;--mut:#6b6b6b;--bd:#e3e3e6;--bg:#f6f6f7;--card:#fff;--code:#f3f0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#ececec;--mut:#a3a3a3;--bd:#3a3a3e;--bg:#18181b;--card:#222226;--code:#2e2640}}
+:root[data-theme=dark]{--ink:#ececec;--mut:#a3a3a3;--bd:#3a3a3e;--bg:#18181b;--card:#222226;--code:#2e2640}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:17px}header input{flex:1;min-width:200px;max-width:420px;border:0;border-radius:8px;padding:7px 10px;font-size:14px}
+header a{color:#fff;font-size:13px}
+.wrap{display:grid;grid-template-columns:250px 1fr;max-width:1180px;margin:0 auto;gap:24px;padding:20px}
+nav{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;font-size:13.5px}
+nav a{display:block;color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}nav a:hover,nav a.on{background:var(--code)}
+nav .grp{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;margin:12px 8px 2px}
+main section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 22px;margin-bottom:16px}
+main section.hide{display:none}
+/* Sections dépliables : on clique le titre ; le corps se replie */
+.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;border-radius:8px;margin:-4px -6px 0;padding:4px 6px}
+.fold:hover{background:var(--code)}
+.fold .car{display:inline-block;width:16px;color:var(--violet);transition:transform .15s;font-size:15px}
+section.closed .car{transform:rotate(-90deg)}
+section.closed .sbody{display:none}
+section.closed{padding-bottom:12px}
+.fold:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.tools{display:flex;gap:6px;align-items:center}
+.tools button,.back{background:#fff;color:var(--red);border:0;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:13px;text-decoration:none}
+.back{font-size:18px;line-height:1;padding:4px 10px}
+.ver{font-size:12px;opacity:.85;font-weight:400}
+.maj{border:1px solid var(--bd);border-radius:10px;margin:8px 0;padding:0 12px}
+.maj summary{cursor:pointer;padding:8px 0;font-weight:700}
+.maj[open]{padding-bottom:8px}
+.maj .date{color:var(--mut);font-weight:400;font-size:13px;margin-left:6px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}h3{font-size:15.5px;margin:16px 0 6px}
+p{margin:6px 0}.lead{color:var(--mut)}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}th,td{border:1px solid var(--bd);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--code)}
+code,kbd{background:var(--code);border-radius:4px;padding:1px 5px;font-size:13px}
+ol,ul{padding-left:22px;margin:6px 0}li{margin:3px 0}
+.tip{border-left:4px solid var(--violet);background:var(--code);padding:8px 12px;border-radius:6px;margin:10px 0}
+.warn{border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);padding:8px 12px;border-radius:6px;margin:10px 0}
+.steps{counter-reset:s}.steps>li{list-style:none;position:relative;padding-left:34px;margin:8px 0}
+.steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--violet);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.chk li{list-style:none;margin-left:-20px}.chk input{margin-right:8px}
+mark{background:#fde68a;color:#1d1d1d}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}}
+@media print{header,nav{display:none}.wrap{display:block}main section{break-inside:avoid;border:0}}
+</style>
+<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header><button class="back" id="back" type="button" title="Retour à la page précédente" aria-label="Retour">←</button><b>🤖 QA Agent — Guide d’utilisation <small id="ver" class="ver"></small></b><input id="q" type="search" placeholder="Rechercher dans le guide (ex. yopmail, rejeu, contraste)…" aria-label="Rechercher dans le guide"><a href="options.html">⚙ Options</a><a href="#" id="print">🖨 Imprimer / PDF</a><span class="tools"><button type="button" id="foldAll" title="Déplier ou replier toutes les sections">⇕ Tout déplier</button></span></header>
+<div class="wrap">
+<nav id="toc" aria-label="Sommaire">
+  <div class="grp">Démarrer</div>
+  <a href="#schema">🗺 Schéma de l’outil</a><a href="#premiers-pas">Premiers pas (checklist)</a><a href="#exploratoire">🔭 Exploratoire</a><a href="#rgaa">♿ RGAA 106</a><a href="#automatisation">🤖 Automatisation</a><a href="#ticket-test">🧪 Tickets de test</a><a href="#prod">🚨 Production</a><a href="#pas-en-cours">Pas en cours d’exécution</a><a href="#entete">🧭 En-tête et mes modules</a><a href="#playwright">🎭 Playwright</a><a href="#pages-testees">📑 Pages testées</a><a href="#cyber">🛡 Cyber</a><a href="#qa-intelligent">QA intelligent, oracle</a><a href="#un-module">Une page par module, action suivante</a><a href="#installation">Installation et navigateurs</a><a href="#configuration">Configuration</a><a href="#interface">Le panneau</a>
+  <div class="grp">Concevoir</div>
+  <a href="#jira">Lire Jira</a><a href="#generation">Génération des cas</a><a href="#editer">Éditer, valider, enchaîner</a><a href="#figma">Maquettes Figma</a>
+  <div class="grp">Exécuter</div>
+  <a href="#executer">Exécuter et lire les résultats</a><a href="#vitesse">Vitesse d’exécution</a><a href="#accessibilite">Accessibilité</a><a href="#tracking">Tracking (exploratoire / ciblé)</a><a href="#juridique">Agent juridique</a><a href="#versions">Versions (référence / comparaison)</a><a href="#controles-page">Contrôles par page</a><a href="#qa-alm">QA-ALM : projets, modules, E2E</a><a href="#bugs-html">Bugs en version HTML</a><a href="#figma-mode">Avec ou sans Figma</a><a href="#performance">Performance</a><a href="#pas">Numéro des pas</a><a href="#construire">Construire un scénario</a><a href="#agents">Agents et parcours E2E</a><a href="#ihm-copie">🎨 IHM : page copiée</a>
+<a href="#libre-compris">🧪 Mode libre : compréhension</a>
+<a href="#yopmail">Comptes yopmail et création de compte</a><a href="#arret">Arrêter, corriger, relancer</a><a href="#sessions">Sessions</a><a href="#epingler">Épingler l’agent</a>
+  <div class="grp">Industrialiser</div>
+  <a href="#apprendre">Apprendre par démonstration</a><a href="#scenarios">Scénarios, rejeu, programmation</a><a href="#n8n">n8n et exécution sans Chrome</a><a href="#depot">Dépôt local</a><a href="#equipe">Mode équipe</a><a href="#modeles-ia">Modèles d’IA</a><a href="#maj-agents">MAJ des agents et skills</a><a href="#mecanicien">Mécanicien 🔧</a>
+  <div class="grp">Nouveautés</div>
+  <a href="#maj">Mises à jour par version</a><a href="#lancer">Lancer un scénario ou un cas précis</a><a href="#notifications">Notifications e-mail</a><a href="#modules">Modules visibles (admin)</a>
+  <div class="grp">Référence</div>
+  <a href="#limites">Limites</a><a href="#depannage">Dépannage</a><a href="#raccourcis">Commandes et raccourcis</a>
+</nav>
+<main id="content">
+
+<section id="schema">
+  <h2>🗺 Schéma de l’outil</h2>
+  <p class="lead">Le parcours complet en un coup d’œil : ce que l’outil lit, comment il conçoit, exécute et contrôle, et ce qu’il livre. Tout est stocké dans ton navigateur ; Jira et Figma ne sont jamais modifiés.</p>
+  <svg viewBox="0 0 920 560" role="img" aria-label="Schéma de l’outil : sources, cinq étapes (comprendre, concevoir, exécuter, contrôler, livrer), dossier local de scénarios et sorties" style="width:100%;height:auto;font:13px system-ui,sans-serif">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker></defs>
+    <g fill="none" stroke="var(--bd)" stroke-width="1.4">
+      <rect x="10" y="10" width="900" height="82" rx="10" fill="var(--code)"/><rect x="10" y="108" width="900" height="214" rx="10"/><rect x="10" y="338" width="900" height="82" rx="10" fill="var(--code)"/><rect x="10" y="436" width="900" height="114" rx="10"/>
+    </g>
+    <g fill="var(--mut)" font-size="11.5" font-weight="600"><text x="22" y="28">SOURCES (lecture seule)</text><text x="22" y="126">PARCOURS DE TEST</text><text x="22" y="356">DOSSIER LOCAL (stockage du navigateur)</text><text x="22" y="454">LIVRABLES</text></g>
+    <g fill="var(--card)" stroke="#7c3aed" stroke-width="1.5">
+      <rect x="30" y="38" width="200" height="44" rx="8"/><rect x="250" y="38" width="200" height="44" rx="8"/><rect x="470" y="38" width="200" height="44" rx="8"/><rect x="690" y="38" width="200" height="44" rx="8"/>
+    </g>
+    <g fill="var(--ink)" text-anchor="middle"><text x="130" y="57">🔎 Jira</text><text x="130" y="73" font-size="11" fill="var(--mut)">tickets, liens, sprint — GET only</text>
+      <text x="350" y="57">🎨 Figma</text><text x="350" y="73" font-size="11" fill="var(--mut)">maquettes, wording</text>
+      <text x="570" y="57">🌐 Site de recette</text><text x="570" y="73" font-size="11" fill="var(--mut)">pages, arborescence, comptes de test</text>
+      <text x="790" y="57">🎬 Démonstration</text><text x="790" y="73" font-size="11" fill="var(--mut)">parcours enregistré par toi</text></g>
+    <g fill="var(--card)" stroke="#2563eb" stroke-width="1.6">
+      <rect x="24" y="140" width="162" height="170" rx="10"/><rect x="204" y="140" width="162" height="170" rx="10" stroke="#059669"/><rect x="384" y="140" width="162" height="170" rx="10" stroke="#d97706"/><rect x="564" y="140" width="162" height="170" rx="10" stroke="#db2777"/><rect x="744" y="140" width="152" height="170" rx="10" stroke="#0891b2"/>
+    </g>
+    <g fill="var(--ink)" font-weight="700" text-anchor="middle"><text x="105" y="162" fill="#2563eb">① Comprendre</text><text x="285" y="162" fill="#059669">② Concevoir</text><text x="465" y="162" fill="#d97706">③ Exécuter</text><text x="645" y="162" fill="#db2777">④ Contrôler</text><text x="820" y="162" fill="#0891b2">⑤ Livrer</text></g>
+    <g fill="var(--ink)" font-size="11.5">
+      <text x="36" y="184">🧠 Apprentissage</text><text x="36" y="202">🔭 Exploratoire</text><text x="36" y="220">🗺 Arborescence du site</text><text x="36" y="238">🔀 Versions</text><text x="36" y="256">ℹ Compréhension</text><text x="36" y="274" fill="var(--mut)">du ticket confirmée</text>
+      <text x="216" y="184">📋 Ticket → cas</text><text x="216" y="202">📚 Modèles</text><text x="216" y="220">🗂 Scénarios</text><text x="216" y="238">🧩 Construire depuis</text><text x="216" y="256" fill="var(--mut)">des cas enregistrés</text><text x="216" y="274">🧪 Libre / 🎬 Apprendre</text>
+      <text x="396" y="184">🤖 Agent IA (1ère fois)</text><text x="396" y="202">⚡ Rejeu sans IA</text><text x="396" y="220">🔗 E2E : squads +</text><text x="396" y="238" fill="var(--mut)">scénarios, prérequis</text><text x="396" y="256">✅ Étape prouvée =</text><text x="396" y="274" fill="var(--mut)">conclue, rien ajouté</text>
+      <text x="576" y="184">♿ RGAA / WCAG</text><text x="576" y="202">🎫 Ticket accessibilité</text><text x="576" y="220">⚖ Juridique</text><text x="576" y="238">🏷 Tracking</text><text x="576" y="256">🎨 IHM / Figma</text><text x="576" y="274">📸 Preuves par étape</text>
+      <text x="756" y="184">📊 Rapports HTML/CSV</text><text x="756" y="202">🐞 Anomalies (brouillon)</text><text x="756" y="220">🎭 Playwright CI/CD</text><text x="756" y="238">🗄 QA-ALM, n8n</text><text x="756" y="256">📁 Dépôt local</text></g>
+    <g stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#ar)"><path d="M186 225H202"/><path d="M366 225H382"/><path d="M546 225H562"/><path d="M726 225H742"/>
+      <path d="M130 82V138"/><path d="M350 82V104Q350 124 285 124V138" /><path d="M570 82V104Q570 124 465 124V138"/><path d="M790 82V104Q790 124 285 124" stroke-dasharray="4 4"/></g>
+    <g fill="var(--card)" stroke="var(--bd)" stroke-width="1.3"><rect x="30" y="366" width="200" height="44" rx="8"/><rect x="250" y="366" width="200" height="44" rx="8"/><rect x="470" y="366" width="200" height="44" rx="8"/><rect x="690" y="366" width="200" height="44" rx="8"/></g>
+    <g fill="var(--ink)" text-anchor="middle"><text x="130" y="385">📼 Scénarios enregistrés</text><text x="130" y="401" font-size="11" fill="var(--mut)">cas + rejeu, versions</text>
+      <text x="350" y="385">⭐ Prérequis</text><text x="350" y="401" font-size="11" fill="var(--mut)">connexion, panier… joués une fois</text>
+      <text x="570" y="385">🔗 Parcours E2E</text><text x="570" y="401" font-size="11" fill="var(--mut)">squads + enregistrés, ordre choisi</text>
+      <text x="790" y="385">💾 Sauvegarde / import</text><text x="790" y="401" font-size="11" fill="var(--mut)">JSON, .spec.ts (aller-retour)</text></g>
+    <g stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#ar)" marker-start="url(#ar)"><path d="M230 388H248"/><path d="M450 388H468"/><path d="M670 388H688"/></g>
+    <g stroke="#7c3aed" stroke-width="1.8" fill="none" stroke-dasharray="5 4" marker-end="url(#ar)"><path d="M285 310V364"/><path d="M465 310V364"/></g>
+    <g fill="var(--card)" stroke="#e31e24" stroke-width="1.4"><rect x="30" y="472" width="200" height="60" rx="8"/><rect x="250" y="472" width="200" height="60" rx="8"/><rect x="470" y="472" width="200" height="60" rx="8"/><rect x="690" y="472" width="200" height="60" rx="8"/></g>
+    <g fill="var(--ink)" text-anchor="middle"><text x="130" y="497">📊 Rapport par cas</text><text x="130" y="515" font-size="11" fill="var(--mut)">preuve par étape, avant/après</text>
+      <text x="350" y="497">🐞 Fiches anomalie</text><text x="350" y="515" font-size="11" fill="var(--mut)">à créer à la main (Jira non écrit)</text>
+      <text x="570" y="497">🎭 Projet Playwright</text><text x="570" y="515" font-size="11" fill="var(--mut)">GitHub Actions + GitLab, JUnit/JSON</text>
+      <text x="790" y="497">📁 Dépôt / n8n</text><text x="790" y="515" font-size="11" fill="var(--mut)">dossier local, déclenchement</text></g>
+    <g stroke="#e31e24" stroke-width="2" fill="none" marker-end="url(#ar)"><path d="M130 410V470"/><path d="M820 312V340Q820 345 800 345H600" stroke-dasharray="3 3"/><path d="M570 410V470"/></g>
+  </svg>
+  <ul>
+    <li><b>Jira et Figma</b> sont lus seulement : l’extension n’écrit jamais dans Jira.</li>
+    <li><b>Une étape déjà prouvée</b> (assertion réussie) est conclue sans rappeler l’IA : rien n’est rejoué, aucune vérification n’est ajoutée.</li>
+    <li><b>Pages à tester</b> : avant un ticket de test, tu valides les pages, frames et conditions détectés ; à chaque cas l’agent vérifie la page (sinon il la cherche ou te demande de t’y placer), et l’onglet peut être 📌 épinglé.</li>
+    <li><b>Automatisation Playwright</b> : ① importer → ② qualifier (à automatiser ou non) → ③ transformer en Playwright → ④ exporter / transférer dans le dépôt de la CI → ⑤ supprimer.</li>
+    <li><b>Les scénarios enregistrés</b> servent de briques : prérequis, étapes d’un parcours E2E (dans une squad, à la position choisie), ou export Playwright pour la CI/CD.</li>
+    <li><b>Une étape ou une action supprimée</b> n’est plus enregistrée, ni dans le scénario, ni dans le rejeu, ni dans l’export.</li>
+  </ul>
+</section>
+
+
+<section id="premiers-pas">
+  <h1>Bienvenue dans QA Agent</h1>
+  <p class="lead">L’extension transforme une US Jira en cas de test, les exécute sous tes yeux sur le site de recette et produit rapports et fiches d’anomalie. Jira et Figma sont uniquement consultés ; aucune base de données ; les mots de passe ne sont jamais envoyés à l’IA.</p>
+  <h3>Checklist de démarrage (10 minutes)</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" data-k="c1"> Ouvrir <a href="options.html">⚙ Options</a> → choisir le modèle d’IA, coller la clé API, cliquer sur <b>🔌 Tester la connexion IA</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c2"> Options → Jira : site (ex. mousquetaires.atlassian.net) puis <b>🔌 Tester l’accès Jira</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c3"> Options → Compte de test : e-mail et mot de passe du compte de <b>recette</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c4"> Ouvrir le site de recette dans un onglet, puis l’icône de l’extension → <b>💬 Ouvrir le chat de test</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c5"> Onglet 📋 Ticket → cas : coller une clé Jira (ex. <code>COL-11520</code>) et envoyer.</label></li>
+    <li><label><input type="checkbox" data-k="c6"> Relire, <b>✅ Tout valider</b>, puis <b>▶ Exécuter</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c7"> Télécharger le rapport HTML et copier une fiche d’anomalie dans Jira.</label></li>
+  </ul>
+  <div class="tip">Ta progression est mémorisée dans ce navigateur. Facultatif ensuite : Figma, n8n, dépôt local, mode équipe.</div>
+</section>
+
+<section id="installation">
+  <h2>Installation et navigateurs</h2>
+  <table><tr><th>Navigateur</th><th>Paquet</th><th>Installation</th><th>Panneau</th></tr>
+  <tr><td>Chrome, Edge, Brave, Vivaldi</td><td>QA-Agent-extension.zip</td><td><code>chrome://extensions</code> (ou <code>edge://extensions</code>) → Mode développeur → <b>Charger l’extension non empaquetée</b> → dossier contenant <code>manifest.json</code></td><td>Panneau latéral</td></tr>
+  <tr><td>Firefox 128+</td><td>QA-Agent-firefox.zip</td><td><code>about:debugging</code> → Ce Firefox → <b>Charger un module complémentaire temporaire</b> → <code>manifest.json</code> (temporaire jusqu’au redémarrage ; installation durable : paquet signé par Mozilla, voir l’administratrice)</td><td>Barre latérale</td></tr>
+  <tr><td>Opera</td><td>QA-Agent-extension.zip</td><td>Comme Chrome (<code>opera://extensions</code>)</td><td>Fenêtre à côté du site</td></tr>
+  <tr><td>Safari (Mac)</td><td>à convertir</td><td><code>xcrun safari-web-extension-converter</code> sur le dossier, puis compilation dans Xcode (compte développeur Apple)</td><td>Fenêtre à côté du site</td></tr></table>
+  <p><b>Selon le navigateur</b> : sur Firefox et Safari, le <a href="#depot">dépôt local</a> n’est pas disponible (les résultats restent téléchargeables). Si le navigateur n’a pas accordé l’accès aux sites, le panneau affiche un bouton <b>Autoriser l’accès aux sites</b>.</p>
+  <p><b>Mettre à jour</b> : remplacer le dossier puis cliquer sur ↻ Recharger. Scénarios, modèles et réglages sont conservés tant que l’extension n’est pas supprimée.</p>
+</section>
+
+<section id="configuration">
+  <h2>Configuration (page Options)</h2>
+  <table><tr><th>Section</th><th>À renseigner</th></tr>
+  <tr><td>Modèle d’IA</td><td>Claude, Gemini, OpenAI (ChatGPT), Mistral ou service compatible OpenAI ; clé API ; modèle. Voir <a href="#modeles-ia">Modèles d’IA</a>.</td></tr>
+  <tr><td>Jira</td><td>Site + session Chrome ou jeton API (scope <code>read:jira-work</code>).</td></tr>
+  <tr><td>Figma</td><td>Jeton personnel « File content : Read-only ».</td></tr>
+  <tr><td>♿ Accessibilité</td><td>Référentiel, thèmes, seuil d’anomalie, exclusions, audit automatique. Voir <a href="#accessibilite">Accessibilité</a>.</td></tr>
+  <tr><td>⚡ Vitesse</td><td>Rythme, rejeu sans IA, actions groupées, modèle d’exécution.</td></tr>
+  <tr><td>n8n, Dépôt local, Équipe</td><td>Facultatifs.</td></tr>
+  <tr><td>Domaines autorisés</td><td>Sites où l’agent peut naviguer (sous-domaines inclus).</td></tr>
+  <tr><td>Compte de test</td><td>Compte client de recette, utilisé via <code>{{email}}</code> / <code>{{password}}</code>.</td></tr>
+  <tr><td>🔄 MAJ des agents et skills</td><td>Mises à jour des agents depuis Internet ou Jira, et extraction de skills depuis Jira. Voir <a href="#maj-agents">MAJ des agents et skills</a>.</td></tr></table>
+</section>
+
+<section id="interface">
+  <h2>Le panneau</h2>
+  <table><tr><th>En-tête</th><th>Rôle</th></tr>
+  <tr><td>Liste des agents · ⚙</td><td>Agent actif (squad ou orchestrateur E2E) · page Agents</td></tr>
+  <tr><td>📧</td><td>Comptes yopmail</td></tr>
+  <tr><td>⚙ / A / AA / AAA / AA+ · ♿ Audit</td><td>Audit d’accessibilité de la page (⚙ = réglages des Options)</td></tr>
+  <tr><td>🏷 Tracking</td><td>Tracking exploratoire (débogueur façon Analytics Debugger) ou ciblé (ticket / capture de l’attendu). Voir <a href="#tracking">Tracking</a>.</td></tr>
+  <tr><td>⚖️</td><td>Page du module juridique : référentiel à cocher, audit, MAJ des règles, test d’une nouvelle règle. Voir <a href="#juridique">Agent juridique</a>.</td></tr>
+  <tr><td>🔀 Versions</td><td>Version de référence puis version de comparaison. Voir <a href="#versions">Versions</a>.</td></tr>
+  <tr><td>🎯 Page</td><td>Contrôles par page : juridique, accessibilité, pied de page, tracking, IHM, contrôles et tests libres sur une page donnée. Voir <a href="#controles-page">Contrôles par page</a>.</td></tr>
+  <tr><td>🧱 Construire</td><td>Construire un scénario étape par étape, à partir de rien, d’un scénario, d’un test, d’un texte libre, d’un enregistrement live ou d’une vidéo. Voir <a href="#construire">Construire un scénario</a>.</td></tr>
+  <tr><td>🐢 / ▶ / ⚡</td><td>Rythme d’exécution</td></tr>
+  <tr><td>🗂</td><td>Sessions : une conversation par onglet ; déplie ou replie la liste des sessions (mise à jour en direct) et clique sur une session pour revenir sur sa page. Voir <a href="#sessions">Sessions</a>.</td></tr>
+  <tr><td>❓ · ■ Stop · ↺</td><td>Ce guide · arrêter (voir <a href="#arret">Arrêter, corriger, relancer</a>) · nouvelle conversation</td></tr>
+  <tr><td>Bandeau orange clignotant</td><td>Opération en cours, en gras : « ✍ L’IA rédige les tests… », « 🧠 L’IA lit la capture de l’attendu… ». Pendant une exécution : « ▶ Exécution en cours — étape 2/5 », <b>barre de progression</b> avec le pourcentage, le cas en cours (ex. Cas 2/4) et les étapes ✅ / ❌. Il disparaît à la fin.</td></tr>
+  <tr><td>📌</td><td>Épingler l’agent à un onglet. Voir <a href="#epingler">Épingler l’agent</a>.</td></tr>
+  <tr><td>🔧 (bord droit)</td><td>Mécanicien : diagnostic, lecture de la page, déclaration d’anomalie. Voir <a href="#mecanicien">Mécanicien</a>.</td></tr></table>
+  <table><tr><th>Onglet</th><th>Usage</th></tr>
+  <tr><td>🔎 Jira</td><td>Rechercher des tickets</td></tr><tr><td>📋 Ticket → cas</td><td>Concevoir des cas (barre ⚙ Génération)</td></tr>
+  <tr><td>🎬 Apprendre · 📚 Modèles</td><td>Démonstrations et cas appris</td></tr><tr><td>🗂 Scénarios</td><td>Rejouer, programmer</td></tr><tr><td>🧪 Libre</td><td>Test décrit en langage naturel</td></tr></table>
+</section>
+
+<section id="jira">
+  <h2>Lire Jira (lecture seule)</h2>
+  <p>Dans 📋 Ticket → cas, saisis une clé (<code>COL-11520</code>), plusieurs clés, un <b>lien Jira copié</b>, une JQL (10 US max) ou le texte d’une US. L’extension lit la description, les critères d’acceptation, les sous-tâches, les tickets et bugs liés, les commentaires et les liens Figma.</p>
+  <p>L’onglet 🔎 Jira propose mots-clés, projet, type, statut, sprint, « assignés à moi », filtres favoris et JQL avancée. Une clé ou un lien seul est lu directement, sans appliquer les filtres.</p>
+</section>
+
+<section id="generation">
+  <h2>Génération des cas : volume et types</h2>
+  <p>La barre <b>⚙ Génération</b> (sous les messages, onglet 📋) règle ce que l’IA produit. <b>Dans tous les cas, chaque critère d’acceptation reste couvert</b> : quand le volume est limité, l’IA regroupe des critères plutôt que d’en laisser un sans cas.</p>
+  <table><tr><th>Volume</th><th>Résultat</th><th>Quand l’utiliser</th></tr>
+  <tr><td>Essentiel</td><td>3 à 6 cas : nominal + négatifs à risque</td><td>Smoke, revue rapide</td></tr>
+  <tr><td>Standard</td><td>8 à 15 cas</td><td>Recette courante (par défaut)</td></tr>
+  <tr><td>Exhaustif</td><td>Sans plafond : partitions, limites, combinaisons, transitions, messages d’erreur</td><td>Fonction critique (paiement, créneau)</td></tr>
+  <tr><td>Nombre maximum</td><td>Jamais plus de N cas ; priorité : critères, P1, négatifs, limites ; le reste est listé « non retenu »</td><td>Budget de recette contraint</td></tr></table>
+  <p><b>Types</b> : coche les types voulus (nominal, alternatif, négatif, limite, accessibilité, non-régression).</p>
+  <p><b>➕ Compléter (exhaustif)</b> dans l’éditeur : ajoute uniquement les cas manquants, sans toucher aux cas existants. Après chaque génération, un bilan indique le nombre de cas, les critères couverts et la répartition par type.</p>
+  <p>Tu peux aussi ajuster en langage naturel : « ajoute des cas négatifs sur le code postal ».</p>
+</section>
+
+<section id="editer">
+  <h2>Éditer, valider, enchaîner</h2>
+  <ol class="steps"><li>Ouvre un cas, corrige titre, priorité, étapes (action → résultat attendu).</li><li><b>Automatisable</b> décoché = cas manuel, jamais joué par l’agent.</li><li><b>Enchaînement</b> : « Suite de TC-… » = le cas reprend là où le précédent s’arrête, sans refaire connexion ni recherche.</li><li><b>✅ Valider</b> (ou ✅ Tout valider). Toute modification repasse le cas en brouillon.</li></ol>
+  <p>Le bouton <b>▶ Exécuter</b> compte les cas validés <i>et</i> automatisables ; le message en dessous explique s’il est grisé et liste les prérequis ajoutés automatiquement. Si un prérequis échoue, ses suites sont marquées ⛔ bloquées.</p>
+  <p>Exports : Excel (CSV), Gherkin, dossier HTML (matrice de couverture), JSON. 💾 Sauvegarder comme scénario pour rejouer et programmer.</p>
+</section>
+
+<section id="figma">
+  <h2>Maquettes Figma (IHM et wording)</h2>
+  <p>Avec un jeton Figma, les liens <code>figma.com/design|file|proto</code> des US sont lus. L’IA reprend les libellés exacts et ajoute des étapes « Contrôler l’IHM et le wording de l’écran… » rattachées aux écrans F1, F2…</p>
+  <p>À l’exécution : <b>wording</b> comparé sans IA (identique / casse / proche / absent, score en %) et <b>visuel</b> comparé par l’IA (écarts bloquant / majeur / mineur). Échec si wording &lt; 70 % ou écart majeur ; le parcours continue. Pour les E2E : storyboard et synthèse de cohérence dans le rapport.</p>
+  <div class="tip"><b>🎨 IHM</b> (bouton du bandeau) : la page montre la <b>page testée</b>, puis <b>1. Validation par la maquette Figma</b> (lien ou clé Jira, comparaison visuelle facultative) et <b>2. Comparaison du design</b> (images glissées ou collées, données de la maquette, précision, détails à comparer).
+  <br><b>🔎 Trouver la page de la maquette (agent)</b> : depuis une page du site (l’accueil par exemple) et le lien Figma de l’écran, l’agent lit les liens du site, l’IA choisit les pages candidates, chacune est ouverte et comparée aux textes de la maquette ; la plus ressemblante reste ouverte (tableau des candidates avec le % de textes retrouvés). Lecture seule : navigation sans clic ni saisie.
+  <br><b>🧩 Image Figma ↔ page du site</b> (partie 2) : colle le lien Figma d’un écran puis 🧩 Importer l’image Figma : son rendu rejoint les images de la maquette ; indique au besoin la <b>page du site à comparer</b> (adresse ou chemin) : elle est ouverte avant la comparaison, sinon la page de l’onglet actif est utilisée.
+  <br><b>Constats et bugs</b> (les deux comparaisons) : tableau des écarts (gravité, élément, maquette, page, constat), 📍 localisation, 🐞 bug par écart ou bugs cochés, 📋 copie pour Jira, CSV. <b>🖼 Images à l’appui</b> : maquette et capture de la page affichées (clic = agrandir) et jointes à chaque bug côte à côte (maquette à gauche, page à droite) ; ⬇ Bug HTML avec le tableau global.</div>
+  <div class="tip"><b>Module 🎨 IHM</b> : deux sections bien séparées par la couleur — <b>1 · Validation par la maquette Figma</b> (violet : textes, libellés, éléments et aspect de l’écran, depuis le fichier Figma ou la US) et <b>2 · Comparaison du design</b> (vert : couleurs, polices, tailles depuis des images ou des données, résultat dans la section).</div>
+</section>
+
+<section id="executer">
+  <h2>Exécuter et lire les résultats</h2>
+  <p>Garde l’onglet du site visible. Les actions sensibles (payer, valider une commande) demandent confirmation ; un CAPTCHA met le test en pause (« Action humaine requise »).</p>
+  <table><tr><th>Bouton</th><th>Contenu</th></tr>
+  <tr><td>⬇ Rapport HTML</td><td>Synthèse, déroulé, captures, fiches « 📋 Copier pour Jira », vision globale E2E</td></tr>
+  <tr><td>⬇ CSV résultats / anomalies · ⬇ JSON</td><td>Pour Excel et les outils</td></tr>
+  <tr><td>📤 n8n · 💾 Dépôt local</td><td>Diffusion · enregistrement dans un dossier</td></tr></table>
+  <p>Types d’anomalies : Fonctionnelle, Accessibilité, Wording, IHM, Cohérence parcours. Gravité suggérée « à qualifier ». Vérifie les bugs déjà connus listés dans le rapport avant de créer.</p>
+  <h3>Modifier le pas en pause ; réduire la barre d’exécution</h3>
+  <ul><li>En <b>⏸ pause</b>, la barre d’exécution affiche le <b>pas en cours</b> (action et résultat attendu) prêt à modifier : <b>✅ Valider et rejouer ce pas</b> enregistre la modification dans le test et rejoue le pas. <b>✏ Modifier ce pas</b> pendant l’exécution met en pause et ouvre cet éditeur.</li>
+  <li><b>▾ Réduire</b> ramène la barre à une ligne (cas, pas en cours, ⏸ Pause, ⏹ Stop) ; <b>▴</b> la rouvre. Le choix est mémorisé ; en pause, la barre s’agrandit pour montrer le pas à modifier, puis se réduit à la reprise.</li></ul>
+  <h3>Ignorer une action (pause ou arrêt)</h3>
+  <ul><li>En pause, la barre d’exécution affiche <b>la prochaine action de l’agent</b> et le bouton <b>🚫 Ignorer cette action</b> : à la reprise, l’action n’est pas jouée et l’agent en propose une autre pour le même pas.</li>
+  <li>Sur une exécution arrêtée, <b>⏭ Ignorer l’action arrêtée et continuer</b> reprend au pas suivant.</li></ul>
+  <h3>Attendus détectés dans les tickets</h3>
+  <p>Pour tous les modules (conception des cas, bug à reproduire, QA-ALM, tracking), l’attendu est cherché dans : rubriques « Résultat attendu », « Comportement souhaité », « Critères d’acceptation », « DoD », « Règles de gestion » ; Gherkin « Alors / Et » ; tableaux avec une colonne attendu ; phrases d’exigence (« doit », « s’affiche ») ; blocs <code>dataLayer.push({ … })</code> sur plusieurs lignes pour le tracking. Le panneau indique « 🎯 n attendu(s) détecté(s) ».</p>
+</section>
+
+<section id="vitesse">
+  <h2>Vitesse d’exécution</h2>
+  <table><tr><th>Levier</th><th>Effet</th></tr>
+  <tr><td>Rythme 🐢 / ▶ / ⚡</td><td>Démo (surlignage, pauses) · Normal · Rapide (sans pauses, saisie instantanée)</td></tr>
+  <tr><td>Actions groupées</td><td>Plusieurs actions par appel IA</td></tr>
+  <tr><td>Rejeu sans IA</td><td>Une étape déjà réussie est rejouée directement ; l’IA reprend seulement si la page a changé</td></tr>
+  <tr><td>Modèle d’exécution</td><td>Modèle rapide pour piloter, modèle puissant pour concevoir</td></tr></table>
+  <p>Chaque cas affiche sa durée, ses appels IA et les étapes rejouées sans IA.</p>
+</section>
+
+<section id="accessibilite">
+  <h2>Accessibilité (axe-core)</h2>
+  <div class="tip"><b>♿ Audit</b> ouvre d’abord la page de l’audit : la <b>page diagnostiquée</b> (titre et adresse) et <b>tout le paramétrage</b> dans une section pliable dont le titre résume les réglages (outil, version WCAG, niveau, bonnes pratiques, thèmes, seuil d’anomalie, zones exclues, points à vérifier, clavier, lecteur d’écran). Vérifie-les puis <b>✅ Valider et lancer le diagnostic</b> ; 💾 garde ces réglages par défaut.</div>
+  <p>Réglages dans <a href="options.html#a11y">Options → ♿ Accessibilité</a> (verrouillables en mode équipe) :</p>
+  <table><tr><th>Réglage</th><th>Choix</th></tr>
+  <tr><td>Référentiel</td><td>WCAG 2.0 / 2.1 / 2.2 × niveau A / AA / AAA, + bonnes pratiques</td></tr>
+  <tr><td>Thèmes</td><td>Contrastes, alternatives textuelles, formulaires, ARIA, noms et rôles, structure, clavier, langue, tableaux, médias… (aucun coché = tous)</td></tr>
+  <tr><td>Seuil d’anomalie</td><td>Critique / grave (recommandé) / modéré / mineur</td></tr>
+  <tr><td>Zones exclues</td><td>Sélecteurs CSS ignorés (bandeau cookies, chat…)</td></tr>
+  <tr><td>Audit automatique</td><td>Non, ou à l’arrivée sur chaque nouvelle page pendant l’exécution</td></tr>
+  <tr><td>Cas générés</td><td>Au moins un cas, un audit par écran, ou aucun</td></tr></table>
+  <p>Le bouton ♿ Audit de l’en-tête applique ces réglages (⚙) ou un niveau ponctuel. L’export Playwright reprend exactement le même référentiel, les mêmes thèmes, exclusions et seuil.</p>
+  <h3>⌨ Clavier et 🔊 lecteur d’écran du site testé</h3>
+  <p>Deux cases d’<a href="options.html#a11y">Options → ♿ Accessibilité</a>, actives par défaut, complètent axe-core sur la page entière :</p>
+  <table><tr><th>Contrôle</th><th>Ce qui est vérifié</th></tr>
+  <tr><td>⌨ Navigation au clavier</td><td>Ordre de tabulation simulé (focus par script, sans frappe réelle), focus visible, éléments cliquables (onclick, rôle) non atteignables, focus hors écran, dialogue sans bouton atteignable, ordre qui saute en arrière, lien d’évitement.</td></tr>
+  <tr><td>🔊 Lecteur d’écran / vocal</td><td>Restitution dans l’ordre de lecture (rôle, nom, état : « bouton, Ajouter au panier », « champ de saisie email, Email (obligatoire) »), avec <b>Écouter</b> (voix du navigateur, vitesse réglable, clic sur une ligne pour reprendre de là). Contrôle des libellés génériques (« en savoir plus »), noms identiques, alternatives d’images (nom de fichier), boutons réduits à un symbole, ordre CSS inversé, absence de zone d’annonce (role=status / alert).</td></tr></table>
+  <p>Les constats apparaissent comme ceux d’axe-core (localisation 📍, bug, rapport Markdown, résumé pour l’IA). Si des thèmes sont cochés, le clavier suit le thème « Clavier et focus » et le lecteur d’écran les thèmes alternatives, noms/rôles, structure ou ARIA.</p>
+  <p><b>Comprendre les constats du lecteur d’écran.</b> Dans « 🔊 Restitution lecteur d’écran », chaque annonce signalée ⚠ a un lien <b>ℹ Pourquoi c’est non conforme ?</b> : ce que vit l’utilisateur du lecteur, le critère WCAG concerné (numéro et nom) et comment corriger. L’ouvrir ne lance pas l’écoute.</p>
+  <p><b>🧩 Constats par zone — un bug par zone.</b> Sous la restitution, les défauts sont regroupés par <b>zone</b> : l’annonce du lecteur qui contient les éléments en échec (un lien, un bouton, une image…), sinon la région de page la plus proche (navigation, formulaire, zone principale). Tous les constats sont pris en compte (axe-core, ⌨ clavier, 🔊 lecteur). Quand une zone présente <b>plusieurs types de défauts</b> (ex. lien sans nom + image sans alternative), <b>🐞 Créer le bug de cette zone</b> crée <b>un seul ticket</b> qui les remonte tous, chacun avec son explication et sa correction. 🐞 Créer les bugs crée un bug par zone, 📍 Localiser montre la zone sur la page, et ⬇ Bug HTML donne la version HTML avec le tableau global. Le rapport Markdown reprend aussi les constats par zone.</p>
+  <h3>📊 Tableau global et affichage dans la page</h3>
+  <p>Sous chaque audit, le <b>tableau global</b> réunit tous les constats (axe-core, ⌨ clavier, 🔊 lecteur d’écran) avec leur type, impact, critère WCAG et nombre de localisations ; boutons <b>CSV (Excel)</b> et <b>Markdown</b>, et 📍 pour localiser les éléments d’une ligne. Le rapport d’exécution en contient un seul pour toutes les pages auditées.</p>
+  <p><b>🌐 Tableau global sur la page</b> affiche dans la page testée un panneau récapitulatif et tous les repères numérotés (⌨ pointillés longs, 🔊 pointillés courts, trait plein pour axe-core), filtrables par type ; un clic sur une ligne ou un repère donne le détail, ✕ efface tout. Dans la restitution lecteur d’écran, <b>Suivre sur la page</b> entoure l’élément lu pendant l’écoute.</p>
+  <div class="warn">Ce sont des simulations à partir du code de la page : un test réel avec NVDA, JAWS ou VoiceOver et une tabulation à la main restent nécessaires (pièges clavier, annonces dynamiques, voix réelle).</div>
+</section>
+
+<section id="tracking">
+  <h2>Tracking (🏷) : exploratoire et ciblé</h2>
+  <p class="lead">Lecture seule : l’extension lit ce que la page envoie (dataLayer, appels gtag, requêtes vers GA4, GTM, Meta, TikTok, Adobe…). Rien n’est modifié sur le site ni dans Jira.</p>
+  <p>La page du module a deux onglets bien séparés : <b>🔎 Exploratoire</b> (cadre et bandeau <b>bleus</b> « MODE EXPLORATOIRE ») et <b>🎯 Ciblé</b> (cadre et bandeau <b>orange</b> « MODE CIBLÉ ») ; en mode ciblé, seuls les <b>événements demandés</b> (et la page demandée si le ticket en précise une) sont comparés, affichés et gardés en preuve, avec sa propre capture <b>⏺ Capturer</b> : les traceurs cochés et le filtre de l’exploratoire ne s’appliquent pas. <b>🔄 Réinitialiser la session</b> vide la capture, arrête le débogueur, efface le filtre et la demande ciblée en cours pour repartir sur une nouvelle session (les résultats enregistrés restent) ; l’onglet exploratoire est découpé en sections : 1. Constat de la page, 2. Traceurs à tester, 3. Débogueur en direct, 4. Comparer à un plan.</p>
+  <h3>🔎 Tracking exploratoire</h3>
+  <ol class="steps"><li>Coche les <b>traceurs à tester</b> ; 📄 <b>Constat de la page</b> liste les traceurs chargés, le gestionnaire de consentement et les cookies.</li>
+  <li><b>▶ Démarrer</b> le débogueur, puis navigue ou fais l’action (ajout au panier…). Les envois apparaissent en direct, <b>groupés par page</b>, avec un badge coloré par traceur (GA4, GTM, Meta…).</li>
+  <li><b>Clique sur un envoi</b> : sa fiche s’ouvre comme dans Analytics Debugger — <b>📋 Paramètres</b> classés (événement, utilisateur, page et session, e-commerce avec le tableau des articles), <b>🧾 Brut (JSON)</b>, <b>🔗 Requête</b> décodée, <b>🧱 dataLayer</b>. 📋 Copier met l’envoi dans le presse-papiers.</li>
+  <li>Le champ <b>🔍 Filtrer</b> réduit la liste (ex. <code>add_to_cart</code>, <code>currency=EUR</code>, <code>/panier</code>) ; ⬇ JSON exporte ce qui est affiché, <b>⬇ Rapport HTML</b> l’exporte en vue Analytics Debugger (groupé par page, paramètres classés, articles). Un plan CSV / Excel peut aussi être comparé à la capture.</li></ol>
+  <h3>🎯 Tracking ciblé (ticket Jira ou capture de l’attendu)</h3>
+  <div class="tip"><b>📄 Page ciblée</b> : la page affichée dans l’onglet (titre et adresse) est rappelée en direct dans la section 2. Juste avant ⏺ Capturer ou ▶ Exécuter, une confirmation indique que le tracking sera fait sur cette page ; « Non, je change de page » annule le lancement.</div>
+  <div class="tip"><b>🎯 Traceurs à tester</b> (section 2 de l’onglet ciblé) : coche les traceurs à tester (GA4, GTM, Meta, TikTok…), indépendamment des cases de l’exploratoire ; le choix est enregistré aussitôt. Seuls les envois de ces traceurs sont exécutés, comparés et gardés en preuve ; un événement attendu sur un traceur décoché est marqué <b>« Non testé »</b> et sort du total. Un événement sans traceur précisé est comparé aux seuls traceurs cochés.</div>
+  <p><b>📜 Dernières demandes ciblées</b> (en haut de l’onglet) : chaque demande exécutée ou comparée y reste, avec son résultat et sa décision ; <b>↻ Recharger</b> la remet dans le formulaire, <b>📄 Comparatif</b> rouvre le comparatif avec ses preuves. La demande en cours est conservée à la fermeture de la carte, et la carte Tracking rouvre le dernier onglet utilisé ; 🆕 Nouvelle demande vide le formulaire.</p>
+  <ol class="steps"><li><b>L’attendu</b> : charge un ticket (clé, lien ou 📋 Tickets de la squad — sprint en cours) et/ou colle une <b>capture d’écran</b> du plan de taggage (Ctrl+V ou fichier) puis 🧠 <b>Lire l’attendu</b>. Relis la liste des événements : ✕ pour retirer, ➕ pour ajouter.</li>
+  <li><b>▶ Exécuter (agent tracking)</b> : l’agent joue le parcours sur l’onglet actif (ex. ajoute un produit au panier) et vérifie chaque envoi. Sinon, <b>🔍 Comparer avec la capture en cours</b> compare à ce que tu as déjà capturé.</li>
+  <li><b>Comparatif attendu ↔ exécution</b> : pour chaque événement, ce qui était demandé, l’envoi réellement capturé <b>en vue Analytics Debugger</b> (badge du traceur, paramètres classés, articles e-commerce, brut ; paramètres attendus surlignés), les écarts et la <b>capture d’écran</b> de la page. « 🐞 Tous les envois capturés » liste tout ce qui est parti pendant le test ; le rapport de preuve et le procès-verbal reprennent ces mêmes vues.</li>
+  <li><b>Décision</b> : <b>✅ Valider le ticket</b> (si tout est conforme) télécharge un procès-verbal à joindre au ticket ; <b>🐞 Créer un bug</b> l’enregistre dans QA-ALM avec la référence du ticket et les preuves ; <b>⬇ Rapport de preuve</b> à tout moment.</li></ol>
+  <div class="tip">Un cas de test qui parle de tracking (dataLayer, GA4, pixel, événement de mesure…) déclenche aussi l’agent tracking pendant n’importe quelle exécution, avec un tableau de résultats en fin de cas.</div>
+  <h3>Ticket non validé : vérification du bug et rapport modifiable</h3>
+  <ul><li>Quand un ticket a déjà un bug ouvert (créé lors d’un test précédent), le re-test affiche <b>🔁 Vérification du bug ANO-…</b> : <b>✅ Valider la correction</b> passe l’anomalie QA-ALM en « Corrigée », <b>❌ Bug non validé</b> la rouvre ; dans les deux cas le rapport est régénéré avec l’historique des vérifications.</li>
+  <li><b>✏ Valider / modifier les constats</b> (avant de valider le ticket) : pour chaque constat, ✔ le valider, corriger l’événement, le statut ou l’écart, ajouter une note, ou 🗑 le supprimer du rapport. <b>Colonnes du rapport</b> : afficher ou masquer, renommer, ajouter une colonne libre (ex. « Avis PO ») et la remplir, ou la supprimer. <b>💾 Appliquer</b> met à jour le comparatif et les boutons ✅ Valider / 🐞 Bug ; les rapports, PV et bugs suivants reprennent les modifications.</li>
+  <li><b>📋 Rapport à copier-coller</b> : rapport en blocs modifiables (titre, verdict, commentaire, tableau avec captures, attendu, pied). Clique dans un bloc pour écrire, ↑ ↓ pour le déplacer, 🗑 pour le retirer, puis <b>📋 Copier</b> : colle-le dans Jira, Confluence, un e-mail ou Word, avec tableaux, couleurs et images. Si une application ne garde pas les images, utilise ⬇ HTML.</li>
+  <li><b>🖼 Attendu en image</b> : si le ticket a des images jointes (plan de taggage en capture, maquette annotée), <b>🖼 Lire l’attendu dans les images du ticket</b> les fait lire par l’IA (4 au plus) ; seuls les événements écrits sont repris, avec la source « image du ticket ». Quand le ticket n’a d’attendu qu’en image, la lecture se lance seule au chargement. Le résultat est mémorisé pour le ticket.</li></ul>
+</section>
+
+<section id="juridique">
+  <h2>Agent juridique (⚖️)</h2>
+  <p>⚖️ ouvre la page du module : les réglages sont enregistrés aussitôt (les mêmes que dans Options → ⚖️ Juridique e-commerce). Tout se règle depuis cette page : l’agent ne renvoie plus vers les Options.</p>
+  <ul><li><b>📚 Référentiel contrôlé</b> : coche ou décoche chaque règle (mentions légales, CGV, rétractation, bouton de commande, prix, cookies, RGPD…), la gravité minimale, le contrôle automatique et les règles de l’équipe.</li>
+  <li><b>▶ Auditer la page</b> : contrôle IHM + audit IA ; les défauts sont proposés puis créés dans QA-ALM seulement après ton approbation.</li>
+  <li><b>🔗 Pages / parcours à contrôler</b> (sous chaque référentiel) : des adresses (une par ligne, « /cgv » ou complète) et/ou un <b>parcours</b> (scénario sauvegardé). <b>🔗 Contrôler les pages et parcours liés</b> ouvre chaque page avec les seules règles qui la citent, puis rejoue chaque parcours avec le contrôle juridique à chaque nouvelle page ; défauts proposés page par page.</li>
+  <li>La page du module est séparée en deux : <b>1 · Règles du référentiel</b> (violet : référentiel coché, pages et parcours liés, MAJ des règles) et <b>2 · Règles et tests libres</b> (vert : règles de l’équipe, test d’une nouvelle règle, parcours décrit). <b>🧭 Tester un parcours juridiquement</b> : choisis un scénario sauvegardé ou décris le parcours (une étape par ligne, ex. « Ajouter le premier produit au panier », ou une adresse par ligne). Le parcours est exécuté et chaque nouvelle page traversée passe le contrôle juridique des règles cochées ; jamais de paiement ni de validation de commande. Le test des liens du pied de page n’est plus sur cette page : il reste dans <a href="#controles-page">🎯 Page</a>.</li>
+  <li><b>🔄 MAJ des règles</b> : signale une règle abrogée ou modifiée, puis 🔄 Appliquer la mise à jour. <b>🌐 Chercher des mises à jour</b> lance la recherche <b>dans la page</b> (pages de référence https et/ou Jira, pour l’agent juridique) : coche les propositions puis applique ; le référentiel et les règles de l’équipe se mettent à jour aussitôt.</li>
+  <li><b>🧪 Tester une nouvelle règle</b> : écris-la (et sa référence), 🧪 Tester sur la page → respectée ou écarts avec preuve ; ➕ Ajouter aux règles de l’équipe si elle est utile ; 🐞 pour proposer les défauts.</li></ul>
+  <div class="warn">Ce n’est pas un avis juridique : les constats sont à faire valider par l’équipe juridique.</div>
+</section>
+
+<section id="versions">
+  <h2>Versions (🔀) : référence puis comparaison</h2>
+  <ol class="steps"><li><b>⭐ Version de référence</b> — choisis la source du parcours : 📚 scénario existant, 🧪 <b>depuis un test</b> (cas validés de l’éditeur, prérequis inclus), ✍ génération libre par texte (l’IA génère directement les cas, sans poser de question : les hypothèses sont écrites dans les préconditions), ⏺ <b>enregistrement live</b> (⏺ Démarrer, fais le parcours, ⏹ Arrêter, 🧠 Générer le test) ou 🎥 <b>génération libre par vidéo</b>. Pour la génération libre, relis les cas dans l’éditeur puis <b>💾 Sauvegarder comme scénario</b> : il est sélectionné automatiquement.</li>
+  <li><b>▶ Exécuter et définir comme référence</b> : l’état de la page est capturé après chaque étape. Si les cas générés ne sont pas encore validés, l’extension propose de les valider pour la référence (sinon rien ne serait joué).</li>
+  <li><b>🔍 Version de comparaison</b> — après la nouvelle version du site : coche les réglages (boutons, wording, design system, images, liens, structure) puis 🔍 Lancer. Chaque étape est comparée à la référence ; ⬇ CSV et 🐞 bugs cochés vers QA-ALM.</li></ol>
+  <div class="tip"><b>🌳 3. Comparaison de profondeur (arborescence)</b> : indique le site A (référence) et le site B (comparé, ex. recette et production), choisis la profondeur <b>1</b> (<code>domaine/chemin1</code>) ou <b>2</b> (<code>domaine/chemin1/chemin2</code>) et le nombre de pages lues au plus, puis 🌳 Comparer. Le tableau donne, par rubrique, le nombre de pages de A et de B, l’écart et le statut (Identique, Écart, Rubrique absente, Nouvelle rubrique), avec le détail des pages différentes et ⬇ CSV. <b>Site A en domaine/chemin1</b> (ex. <code>https://www.site.fr/produits</code>) : A est la référence, donc seules les pages qui partent de <code>/produits</code> sont lues et comparées, la profondeur se compte à partir de ce chemin, et si B n’est qu’un domaine il est lu depuis le même chemin. <b>⭐ Garder A comme référence</b> : ensuite, site B vide = comparaison du site A d’aujourd’hui à cette référence (avant / après une livraison). Lecture seule : aucune action sur le site, liens du même domaine.</div>
+</section>
+
+<section id="controles-page">
+  <h2>Contrôles par page (🎯 Page)</h2>
+  <p>Assigne à une <b>page précise</b> un ensemble de contrôles de plusieurs agents, pour faire un focus sur cette page. Une règle de page = une page + les contrôles choisis.</p>
+  <ul><li><b>Page</b> : adresse complète, chemin contenu dans l’adresse (« /panier ») ou motif avec * (« /produit/* »).</li>
+  <li><b>⚖️ Juridique</b> : les règles du référentiel à contrôler sur cette page, plus une <b>règle libre</b> propre à la page.</li>
+  <li><b>♿ Accessibilité</b> (audit complet), <b>🦶 Liens du pied de page</b>, <b>🏷 Tracking</b> (événements attendus, ex. view_cart), <b>🎨 IHM</b> (lien Figma de l’écran).</li>
+  <li><b>✍ Contrôles libres</b> : une phrase par ligne (« le bouton Valider mon panier est visible sans défiler ») ; l’IA vérifie chacune sur le texte et la capture de la page → OK, KO ou à vérifier, avec preuve ; 🐞 bug par écart (capture et tableau global joints).</li>
+  <li><b>🧪 Tests libres</b> : parcours à tester depuis cette page ; l’IA rédige les cas dans l’éditeur, à valider puis exécuter.</li></ul>
+  <p><b>📋 Constats de la page</b> : à la fin du lancement, les constats de tous les contrôles (juridique, pied de page, tracking, contrôles libres) sont réunis dans un seul tableau, avec une colonne <b>État</b>. Pour chaque constat :</p>
+  <ol class="steps"><li><b>📍</b> le voir sur la page (surlignage avec son libellé) ;</li><li><b>🔁 Rejouer</b> le contrôle pour confirmer : « confirmé au rejeu » ou « non reproduit » (🔁 Rejouer les constats cochés pour tous) ;</li><li><b>🎯 Choisir la localisation</b> : clique sur la page l’élément concerné ; il est indiqué dans le bug (texte et sélecteur) et la capture jointe l’encadre en rouge ;</li><li><b>✅ Valider</b> le constat (ou <b>✖</b> le rejeter si c’est un faux positif) ;</li><li><b>🐞</b> créer le bug — possible seulement après validation. <b>🐞 Créer les bugs des constats validés</b> les crée tous, puis ⬇ HTML (capture et tableau global).</li></ol>
+  <p>📋 Copier pour Jira et ⬇ CSV (avec l’état, le rejeu, la localisation et le bug) restent disponibles. Les constats « à vérifier » sont décochés par défaut. L’accessibilité et l’IHM gardent en plus leur propre résultat détaillé.</p>
+  <p><b>▶ Lancer sur la page</b> ouvre la page si besoin (adresse ou chemin) puis fait tous les contrôles : un tableau récapitulatif (contrôle, résultat, détail) et le résultat détaillé de chaque agent. Avec <b>⚡ automatique</b>, les contrôles se déclenchent quand une exécution arrive sur une page qui correspond (une fois par page et par lancement, sans les tests libres ni l’IHM). Le module se masque comme les autres (🎯 Contrôles par page).</p>
+  <div class="tip">Le formulaire d’une règle est séparé en deux : <b>1 · Règles de la page</b> (violet : contrôles prêts à l’emploi des modules) et <b>2 · Contrôles et tests libres</b> (vert : écrits librement, vérifiés ou rédigés par l’IA). <b>🔒 Blocage de la page</b> (paramètre de la règle) : <b>Profondeur 1</b> = l’exécution reste sous <code>domaine/chemin1</code> de la page (ex. <code>/produits/…</code>) ; <b>Profondeur 2</b> = sous <code>domaine/chemin1/chemin2</code> (ex. <code>/produits/lait/…</code>). <b>Page uniquement</b> = figé sur la page en cours, sans aucune profondeur (même chemin exact ; seuls les paramètres et l’ancre peuvent changer). Posé au lancement de la règle, il s’applique aux contrôles et aux tests libres : une navigation hors chemin est refusée, un clic qui fait sortir ramène sur la page, et l’agent reçoit la consigne de rester sur la page. <b>🔓 Lever le blocage</b> (message du fil) ou 🗑 Supprimer la session du module le retire.</div>
+</section>
+
+<section id="qa-alm">
+  <h2>QA-ALM : accès libre, modules et construction E2E</h2>
+  <p><b>Accès.</b> QA-ALM s’ouvre sans condition : plus de liaison avec un projet autorisé et plus de rubrique QA-ALM dans les Options. Tous ses modules sont affichés (Plan, Lab, Anomalies, Couverture, Import / Export, Jira, Playwright, Construction E2E). Si d’anciennes données de projets avaient été rangées, le sélecteur « Données » de l’en-tête permet de les consulter, sans autorisation.</p>
+  <p><b>🔗 Construction E2E.</b> Compose un parcours bout en bout fait de <b>blocs</b> de plusieurs squads. Options de création d’un bloc : 📋 cas du plan (recherche), 🗂 scénario sauvegardé, ✍ génération libre par texte (l’IA rédige le bloc à la suite du précédent), 🔗 ticket Jira, ✏ saisie (« action => résultat attendu »). Choisis la squad du bloc, réordonne (↑ ↓), modifie (✏) ou retire (✕). <b>▶ Exécuter dans l’agent</b> envoie le parcours au panneau comme un seul cas enchaîné (blocs balisés, même onglet) ; <b>💾 Enregistrer dans le plan</b> le range dans le dossier « Parcours E2E » pour le Lab. <b>Import / export</b> : <b>⬇ Exporter en scénario</b> (un parcours) ou <b>⬇ Exporter tous</b> produisent un fichier au format des scénarios, réimportable ici ou dans 🗂 Scénarios du panneau ; <b>⬆ Importer des scénarios</b> accepte un export du panneau (chaque cas devient un bloc) ou un export E2E (blocs et squads d’origine ; un parcours de même nom est mis à jour) ; <b>🗂 Enregistrer dans les Scénarios du panneau</b> ajoute le parcours aux scénarios, rejouable et programmable. L’enregistrement live et la vidéo restent dans le panneau (🧱 Construire), d’où le scénario sauvegardé peut être repris.</p>
+  <p>L’en-tête affiche les indicateurs du projet : cas, exigences, jeux, taux de réussite des cas exécutés, anomalies ouvertes. Les bugs créés depuis le panneau vont dans le projet ouvert.</p>
+</section>
+
+<section id="bugs-html">
+  <h2>Bugs en version HTML (♿ accessibilité, 🏷 tracking, 🎨 IHM)</h2>
+  <p>Chaque bug créé depuis l’audit d’accessibilité, le tracking ciblé ou le test IHM a sa <b>version HTML</b> : un bouton <b>⬇ Bug HTML</b> apparaît à côté du bouton de création. Après « 🐞 Créer tous les bugs », <b>⬇ n bug(s) en HTML + tableau global</b> regroupe tous les bugs dans un seul fichier.</p>
+  <ul><li>Le fichier contient la <b>fiche du bug</b> (gravité, page, date, étapes, attendu / obtenu, preuves, capture d’écran) puis le <b>tableau global de la page</b> : tous les constats d’accessibilité, tous les écarts IHM, ou le comparatif tracking avec tous les envois capturés (vue Analytics Debugger).</li>
+  <li>Le tableau global est enregistré avec le bug dans QA-ALM (une seule fois par audit) : onglet Anomalies, <b>⬇ HTML</b> sur chaque anomalie, ou <b>⬇ HTML (toutes)</b>.</li>
+  <li>Le fichier s’ouvre dans n’importe quel navigateur et se joint tel quel à un ticket Jira.</li></ul>
+</section>
+
+<section id="figma-mode">
+  <h2>Tester avec ou sans Figma</h2>
+  <p>Le bouton <b>🎨 Avec Figma / 🚫 Sans Figma</b> est présent dans l’en-tête du panneau, dans QA-ALM et dans les modules de test (éditeur de cas, 🧱 Construire, 🔀 Versions, 🔗 E2E, 🗂 Scénarios, 🎯 Page). C’est un seul réglage : le changer à un endroit le change partout.</p>
+  <ul><li><b>Avec Figma</b> (par défaut) : la génération peut ajouter des contrôles de maquette et l’exécution compare les écrans liés à Figma.</li>
+  <li><b>Sans Figma</b> : la génération n’écrit aucune étape de maquette ni lien Figma, l’exécution ignore les contrôles Figma des étapes (marqués « non exécuté : test sans Figma ») et le contrôle 🎨 IHM des règles de page est sauté. Seul le fonctionnel est testé.</li></ul>
+</section>
+
+<section id="performance">
+  <h2>Performance (⏱) : paramétrage de la mesure</h2>
+  <p>Dans la carte ⏱, <b>⚙ Paramétrage de la mesure</b> (enregistré aussitôt, utilisé par chaque mesure et par le suivi automatique) :</p>
+  <ul><li><b>Métriques suivies</b> : LCP, FCP, TTFB, CLS, INP, TBT, poids, requêtes — seules les cochées sont affichées, lues et proposées en bug.</li>
+  <li><b>Seuils</b> par métrique : 🟢 bon jusqu’à / 🔴 mauvais au-delà de (valeurs Google par défaut) ; la lecture indique « seuils de l’équipe » quand ils sont modifiés.</li>
+  <li><b>Passages par mesure</b> (1, 2, 3 ou 5) : la page est rechargée entre deux passages et chaque métrique prend la <b>valeur médiane</b> (« médiane de n » dans le tableau).</li>
+  <li><b>Attente après chargement</b> (ms) avant de mesurer, et « Mesurer à froid (sans cache) par défaut ».</li>
+  <li><b>Filtre du suivi automatique</b> : ne mesurer que les pages dont l’adresse contient un des textes indiqués (ex. « /produit, /panier »).</li>
+  <li><b>↺ Valeurs par défaut</b> remet tout aux réglages d’origine.</li></ul>
+  <h3>🏋 Test de charge (à la JMeter)</h3>
+  <p>La mesure ci-dessus regarde <b>une page dans le navigateur</b> (Web Vitals). Le test de charge, lui, envoie des <b>requêtes HTTP GET en parallèle</b> au serveur, comme JMeter : les deux ne font pas la même chose, il n’y a donc pas de doublon.</p>
+  <ul><li><b>Requêtes HTTP</b> : une adresse par ligne (la page ouverte par défaut). Seuls les domaines autorisés (Options → Domaines) sont acceptés.</li>
+  <li><b>Groupe d’utilisateurs</b> : utilisateurs <b>au départ</b> et utilisateurs <b>max</b> (20 au plus : mode fumée), atteints pendant la montée en charge ; arrêt après N itérations ou après une durée.</li>
+  <li><b>Vitesse</b> : 🐢 Lente (3 s ± 1 s entre deux requêtes), 🚶 Normale (1 s ± 0,3 s), 🏃 Rapide (0,3 s ± 0,1 s), ⚡ Maximale (sans pause) ou ⚙ Personnalisée (temps de réflexion ± variation). <b>Débit max</b> : plafond de requêtes par seconde, tous utilisateurs confondus (0 = sans limite). Au-delà de 20 utilisateurs, le navigateur limite les connexions simultanées par site : la charge réelle peut être plus faible.</li>
+  <li>Au plus <b>8 requêtes partent en même temps</b> : les autres utilisateurs virtuels attendent leur tour, et le temps de réponse est mesuré à l’envoi réel.</li>
+  <li><b>Mode fumée uniquement</b> : 20 utilisateurs et 2 000 requêtes au plus, <b>sans cookies</b>, et tir <b>refusé</b> sur les hôtes de production (Options → Sécurité de l’IA), yopmail et les protections anti-bot. Pour une vraie charge, utiliser <b>k6</b> (référence de l’équipe) sur un injecteur dédié ; le plan <b>.jmx</b> reste exportable.</li>
+  <li><b>Assertions</b> : codes HTTP acceptés (ex. 200-399), temps de réponse maximal, texte attendu dans la réponse. Une requête qui ne les respecte pas compte comme une erreur.</li>
+  <li>Une confirmation indique le nombre de requêtes avant le lancement (2 000 au plus) ; ⏹ Arrêter coupe aussitôt.</li>
+  <li><b>Résultats</b> : rapport agrégé par adresse et TOTAL (échantillons, moyenne, médiane, 90 / 95 / 99 %, min, max, % d’erreur, débit par seconde, Ko/s), graphe du temps de réponse et des utilisateurs actifs, détail des erreurs.</li>
+  <li><b>Exports</b> : résultats JTL (CSV lisible par JMeter), plan <b>.jmx</b> équivalent à rejouer dans JMeter (<code>jmeter -n -t qa-agent-charge.jmx -Jusers=50</code>), rapport HTML.</li></ul>
+  <p class="meta">À réserver à la recette : la charge part du navigateur de la testeuse, avec ses cookies ; elle ne remplace pas un tir JMeter ou k6 depuis un injecteur dédié.</p>
+</section>
+
+<section id="pas">
+  <h2>Numéro des pas de test</h2>
+  <p>Dans tous les modules, chaque étape d’un test porte son numéro de pas : badge <b>Pas 1, Pas 2…</b> dans l’éditeur de cas (carte par étape avec « Action » et « Résultat attendu », boutons ↑ ↓ 🗑 ; la numérotation suit les déplacements), dans 🧱 Construire (badge coloré selon l’état : à jouer, en cours, validé, en échec, sauté), dans la carte d’exécution, dans les aperçus E2E, dans QA-ALM (colonne « Pas » et vue en colonnes, parcours E2E) et dans le rapport HTML des cas.</p>
+</section>
+
+<section id="construire">
+  <h2>Construire un scénario (🧱)</h2>
+  <p>Le constructeur joue un scénario <b>une étape à la fois</b> sur le site : ▶ Jouer, ✔ Valider, corriger et ↻ Rejouer, ⏭ Sauter ou ⏺ Capter ton geste. Rien n’est enregistré avant <b>💾 Enregistrer comme scénario</b>.</p>
+  <p><b>Créer le scénario à partir de</b> (mêmes options que le module Versions) :</p>
+  <ul><li><b>➕ Étape par étape</b> : tu écris la première étape (ou 🧠 Suggérer la suite).</li>
+  <li><b>📚 Scénario existant</b> : recherche par nom, description ou identifiant, ou ⬆ import d’un fichier .json ; le scénario est enrichi (nouvelle version) à l’enregistrement.</li>
+  <li><b>🧪 Depuis un test</b> : un cas de l’éditeur du panneau (ouvert depuis Jira, QA-ALM, un modèle…) ; ses étapes sont chargées.</li>
+  <li><b>✍ Génération libre (texte)</b> : décris le parcours, l’IA rédige directement les étapes (sans poser de question).</li>
+  <li><b>⏺ Enregistrement live</b> : fais tout le parcours sur le site (⏺ Démarrer, ⏹ Arrêter), puis 🧠 Générer les étapes.</li>
+  <li><b>🎥 Génération libre par vidéo</b> : importe un enregistrement d’écran du parcours.</li></ul>
+  <p>Les étapes chargées ou générées sont <b>à jouer</b> (▶ une à une, ou « ▶ Rejouer tout le scénario »). Si plusieurs cas ont été générés, choisis-le dans « Cas à reprendre ». Le brouillon est conservé si tu fermes le panneau.</p>
+</section>
+
+
+<section id="agents">
+  <h2>Agents par squad et parcours E2E</h2>
+  <div class="tip"><b>🔗 E2E — tests par squad</b> : chaque squad liste ses tests (étapes E2E, modèles, scénarios, TNR) ; <b>👁 Voir les étapes</b> les affiche. 🧪 Proposer des TNR relit l’existant et Jira, puis chaque TNR apparaît <b>⏳ à valider</b> : <b>✅ Valider</b> (ou ✅ Valider les N TNR proposés) le passe en <b>✅ validé</b> et le coche pour la composition.</div>
+  <p>10 agents de squad + 🎯 Orchestrateur E2E. Page ⚙ Agents : périmètre, consignes, sites (front, back-office), comptes, prompts experts, export/import. Avec l’orchestrateur, chaque étape porte un site et une squad ; une valeur mémorisée (<code>{{var.numero_commande}}</code>) passe d’un site à l’autre.</p>
+</section>
+
+<section id="ihm-copie">
+  <h2>🎨 IHM : comparer une page Figma à une page du site</h2>
+  <p>Dans <b>🎨 IHM → 2 · Comparaison du design</b>, deux blocs :</p>
+  <p><b>① Maquette de référence</b> (les sources s’additionnent) : <b>🧩 lien Figma</b> (l’écran est importé comme image), <b>🖼 images</b>, ou <b>📋 champ « Coller la maquette »</b> (Ctrl+V : image ou texte, valeurs CSS, JSON).</p>
+  <p><b>② Page du site à comparer</b> : <b>🌐 lien du site</b> (lu dans une fenêtre à part puis refermée : ton onglet n’est pas touché), <b>🖼 image collée</b> (capture d’écran : clique dans la zone puis Ctrl+V ; styles estimés d’après l’image), <b>📋 page collée</b> (HTML ou texte), <b>📑 onglet actif</b>, ou <b>📸 page copiée</b> (enregistrée avec 📸 Copier la page affichée, 6 pages max, comparable plus tard).</p>
+  <div class="tip">Un lien de site demande que tu sois déjà connecté dans ce navigateur si la page est protégée. Le HTML collé ne donne que les styles en ligne et aucune capture ; les scripts ne sont jamais exécutés. Le surlignage 📍 n’existe que sur l’onglet réel.</div>
+</section>
+
+<section id="libre-compris">
+  <h2>🧪 Mode libre : ce que l’agent a compris</h2>
+  <p>Avant le plan, l’agent affiche <b>🧠 Ce que j’ai compris</b> : objectif, données du test (fournies, générées, compte de test ou à renseigner), hypothèses et questions. Une hypothèse fausse : écris-le dans le chat, le plan est corrigé.</p>
+  <p>Les données que l’agent ne peut pas déduire apparaissent sous le plan dans <b>✏️ Données à renseigner</b> : complète-les puis <b>Appliquer</b> ; elles remplacent les emplacements « [À RENSEIGNER : …] » sans appel à l’IA. Les <b>puces de modèles</b> (créer un compte, mauvais mot de passe, recherche → panier, champs vides, adresse déjà utilisée) préremplissent la demande.</p>
+</section>
+
+<section id="yopmail">
+  <h2>Comptes de test yopmail et création de compte</h2>
+  <p>📧 génère une adresse jetable. Dans un cas : <code>{{yopmail.email}}</code>, <code>{{yopmail.password}}</code>, <code>{{yopmail.inbox}}</code>. Le compte créé est ajouté à tes comptes de test. Boîtes publiques : recette uniquement.</p>
+<div class="tip"><b>🧭 Explorer la création de compte</b> (carte 📧) : depuis la page ouverte, l’agent suit les liens « Créer un compte », les choix Particulier / Professionnel et relève les vrais champs de chaque formulaire, sans rien remplir ni envoyer. L’exploration fonctionne sur le site ouvert même s’il n’est pas dans les domaines d’exécution ; seuls Google, Apple et Facebook ne sont pas visités (relevés comme boutons).</div>
+<div class="tip"><b>Exploration — consigne libre et vidéo</b> : écris une consigne (libellé du lien, menu à ouvrir, adresse de la page d’inscription) : les adresses sont visitées d’abord et les libellés cherchés dans les liens. Coche <b>🎥 Capture vidéo</b> pour enregistrer l’onglet pendant l’exploration (⬇ Vidéo), et ⬇ Journal pour garder le déroulé en texte. L’exploration ne bloque plus : une page illisible est passée, une page en cours inutilisable est remplacée par l’adresse de la consigne ou l’environnement actif, et si aucun formulaire n’est relevé, <b>📋 Plan guidé</b> prépare quand même le parcours (l’agent cherche le formulaire à l’exécution).</div>
+  <h3>🧭 Exploration : overlays, composants et cadres</h3>
+  <ul><li>Si aucun lien « Créer un compte » n’ouvre de page, l’exploration ouvre les boutons sans lien, dans cet ordre : « Créer un compte », puis « Se connecter », « Mon compte » (l’overlay de connexion contient souvent « Créer un compte »). Elle peut faire jusqu’à 4 ouvertures successives et n’envoie jamais de formulaire.</li>
+  <li>Le formulaire de connexion d’un overlay est reconnu comme tel (bouton « Se connecter », « Mot de passe oublié »). Il n’est pas confondu avec l’inscription.</li>
+  <li>Les champs rendus dans un composant web (Shadow DOM) ou dans un cadre (iframe d’authentification) sont relevés aussi.</li>
+  <li>🎥 Vidéo : dans Chrome, l’onglet exploré est filmé directement, sans fenêtre de choix, et la vidéo suit la navigation. Si c’est refusé, et toujours dans Firefox, Chrome ou Firefox te demande quel onglet partager. Le journal indique la méthode utilisée, ou la raison de l’échec.</li></ul>
+  <h3>🪟 Création de compte dans une fenêtre superposée (overlay)</h3>
+  <p>Certains sites n’ont pas de page de formulaire : un bouton « Créer un compte » ouvre un overlay en plusieurs écrans. L’exploration repère maintenant les champs dans un overlay (fenêtre fixe, modale, tiroir) et ouvre le bouton qui l’affiche, sans rien remplir. Dans 📧 → <b>🪟 Création dans une fenêtre superposée</b> : coche le réglage, décris un écran par ligne (par défaut : « E-mail, Mot de passe » ; « Nom, Prénom, Date de naissance » ; « Carte de fidélité ») et le bouton d’ouverture. <b>📋 Plan overlay</b> prépare : ouverture de l’overlay, un écran à la fois puis « Continuer », validation, confirmation yopmail et connexion. La carte de fidélité n’est saisie que si elle existe dans les données de création ; sinon l’agent choisit l’option sans carte. Le réglage est repris par la conception des cas et par l’exécution.</p>
+</section>
+
+<section id="pas-en-cours">
+  <h2>Pendant l’exécution : pas en cours, modification, retour, blocage</h2>
+  <ul><li><b>▶ Pas i/n en cours d’exécution</b> : la barre d’exécution affiche le numéro du pas, son action, le résultat attendu, la tentative en cours et une frise de progression (pas faits en <b style="color:#15803d">vert</b>, pas en cours en bleu). La barre de progression du plan et celle de la campagne restent vertes : les échecs sont comptés à côté.</li>
+  <li><b>✏ Modifier ce pas</b> : ouvre l’action et le résultat attendu du pas en cours. <b>✅ Valider la modification</b> : la modification est appliquée au pas, enregistrée dans le test (et reportée dans QA-ALM), puis le pas est rejoué avec la nouvelle action. Un message confirme la prise en compte.</li>
+  <li><b>⏮ Pas précédent</b> : interrompt le pas en cours, rejoue le pas d’avant, puis reprend.</li>
+  <li><b>🔎 Ce qui bloque</b> : quand un pas est bloqué après 2 tentatives ou n’a pas pu être exécuté, une explication s’affiche (élément introuvable, résultat différent de l’attendu, page qui ne répond pas, connexion requise…) avec le conseil : <b>✏ Mettre à jour le pas (MAJ)</b> dans le test, ou <b>🐞 Déclarer l’anomalie</b>.</li>
+  <li><b>Onglet fermé</b> : si l’onglet d’exécution est fermé, le bandeau « Revenir à l’onglet d’exécution » disparaît. Une exécution terminée ou arrêtée n’affiche plus de bandeau « Exécution arrêtée » : la carte d’arrêt du fil garde ✏ Corriger et 🔁 Relancer.</li></ul>
+</section>
+
+<section id="entete">
+  <h2>🧭 En-tête allégé et mes modules</h2>
+  <ul><li><b>Deux lignes</b> : en haut l’agent actif et les commandes globales (⚙ agents, ⋯ réglages rapides, 🔍 recherche, ❓ guide, 🗂 sessions, ↺ nouvelle conversation) ; en dessous les familles de modules et QA-ALM.</li>
+  <li><b>Familles</b> : <b>▶ Exécuter</b> (parcours E2E, construire, multi-onglets, versions, épingler), <b>🔎 Contrôler</b> (accessibilité avec son niveau, juridique, cyber, tracking, IHM, page), <b>🧰 Outils</b> (comptes de test, Playwright, pages testées, apprentissage). Chaque module y est décrit en une phrase ; un liseré vert signale un module ouvert. Échap ou un clic ailleurs referme la liste.</li>
+  <li><b>Ouverts</b> : chaque module ouvert dans la session a son raccourci sous les familles ; ✕ le ferme (sa session est supprimée) et un module fermé disparaît de l’en-tête.</li>
+  <li><b>Sans doublon</b> : le logo et le nom QA Agent ne sont plus répétés (le navigateur les affiche déjà au-dessus du panneau), l’agent actif n’apparaît que dans l’en-tête, et le mécanicien s’ouvre par 🧰 Outils → 🔧 (ou 🔍) au lieu d’une icône flottante.</li>
+  <li><b>Modules ouverts</b> : fond propre et liseré d’accent ; flèche de repli en icône, de taille homogène.</li>
+  <li><b>⋯ Réglages rapides</b> : avec ou sans Figma, rythme d’exécution, replier tous les modules, supprimer les sessions des modules.</li>
+  <li><b>Options de ce lancement</b> (verrouillage de l’environnement, paiement, panier) : regroupées sur une ligne qui résume l’état ; le paiement autorisé reste affiché en rouge.</li>
+  <li><b>Options → 🧩 Mes modules affichés</b> : décoche un module pour le retirer de ton panneau (familles, récents, sections des Options), aussitôt, administratrice comprise. « Tout afficher » remet tout. Les modules masqués par l’administratrice pour l’équipe apparaissent grisés chez les membres.</li></ul>
+  <div class="tip"><b>Options → 🎨 Apparence → Couleurs de l’extension</b> : 5 palettes prêtes (Encre par défaut, Rouge enseigne, Ardoise, Forêt, Océan), ou une couleur au choix pour le bandeau de l’en-tête, l’accent, le fond des modules ouverts et le fond du panneau, avec aperçu. <b>Modèle de design de référence</b> : importe les jetons de ton design system (JSON W3C, Style Dictionary, Figma Tokens) ou un CSS avec variables ; les couleurs principales, d’accent et de fond sont reprises. ↺ rétablit les couleurs par défaut. Le texte de l’en-tête passe en blanc ou en noir selon le fond, pour rester lisible.</div>
+</section>
+
+<section id="playwright">
+  <h2>🎭 Playwright : exporter les tests validés et exécutés</h2>
+  <ul><li><b>Bouton 🎭 de l’en-tête</b> : liste des cas validés du jeu en cours, des scénarios sauvegardés et de QA-ALM, plus les exécutions enregistrées. <b>▶ exécuté</b> = la dernière exécution dans l’extension est gardée (sans capture) et exportée avec les actions et les locators réellement joués ; <b>✎ squelette</b> = cas jamais exécuté, exporté en <code>test.fixme</code> avec ses étapes en commentaires (il n’est jamais compté comme réussi).</li>
+  <li><b>📦 Projet Playwright (.zip)</b> : <code>package.json</code>, <code>playwright.config.ts</code> (BASE_URL, rapports HTML / JSON / JUnit, trace, capture et vidéo en cas d’échec), <code>tests/qa-agent.spec.ts</code>, <code>.env.example</code>, CI GitHub Actions et GitLab CI, README et résultats des exécutions. Lancement : <code>npm install</code>, <code>npx playwright install chromium</code>, copier <code>.env.example</code> en <code>.env</code>, <code>npm test</code>.</li>
+  <li>Aussi : <b>⬇ Spec</b> seule, <b>⬇ Résultats d’exécution</b> (format proche du reporter JSON de Playwright), <b>📋 Copier la spec</b>, « Seulement les exécutions réussies ».</li>
+  <li>Aucun identifiant dans les fichiers : comptes par variables d’environnement (TEST_EMAIL, TEST_PASSWORD…). Le paiement n’est jamais joué.</li></ul>
+</section>
+
+<section id="pages-testees">
+  <h2>📑 Pages testées : repérer quel module teste quelle page</h2>
+  <ul><li><b>Repère dans la page</b> : chaque onglet ouvert ou testé par l’agent affiche en bas à gauche un repère « 🧪 QA Agent » avec les modules qui l’ont testé et leur retour (⏳ en cours, ✅ conforme, ❌ écarts, ✔ terminé). Clic sur le bandeau pour le replier, ✕ pour le masquer jusqu’au prochain chargement. Il est invisible pour les tests, l’audit d’accessibilité et l’agent (shadow DOM fermé) et il est masqué le temps des captures d’écran.</li>
+  <li><b>Bouton 📑 de l’en-tête</b> : liste des pages repérées (titre, adresse, heure), modules et retours ; 👁 va à l’onglet, 🧹 retire le repère ; « Repère visible dans les pages » à décocher pour ne garder que la liste.</li>
+  <li>Modules repérés : ▶ Exécution (verdict du cas), 🎯 Page, 🛡 Cyber, ♿ Accessibilité, ⚖️ Juridique, 🏷 Tracking, 🎨 IHM, ⏱ Performance.</li></ul>
+</section>
+
+<section id="rgaa">
+  <h2>♿ Audit RGAA : les 106 critères</h2>
+  <p>Dans le module <b>♿ Accessibilité</b> : bouton <b>📋 Critères RGAA (106)</b> sous la carte de diagnostic. Le module lance l’audit (axe-core, clavier et lecteur d’écran simulés) puis affiche <b>les 106 critères</b> du RGAA 4.1.2, rangés par thème.</p>
+  <ul>
+  <li><b>❌ Non conforme (détecté)</b> : une règle outillée liée au critère est en violation. <b>⚠ À vérifier</b> : doute de l’outil. <b>🟢 Aucun défaut détecté</b> : les règles passent, mais <i>un humain doit encore valider</i>. <b>🖐 À contrôler à la main</b> : aucun contrôle automatique.</li>
+  <li><b>Les 106 critères sont traités</b>, avec une méthode par critère : <b>🤖 contrôle automatique</b> (code de la page : alternatives, titres, langue, tableaux, formulaires, navigation…), <b>⚪ aucun élément concerné</b> (Non applicable proposé, à valider avec « Valider les NA proposés »), <b>🧠 éléments listés + jugement assisté par IA</b> (« Proposer par l’IA », jamais en production), <b>🧭 parcours guidé</b> (bouton « Parcours guidé » : tests officiels, éléments concernés, 📍 repérage, puis tu tranches). Un test à 100 % automatique n’existe pas : couleurs, pertinence des textes, clavier, contenus animés demandent toujours un humain. Les critères jugés par une personne seuls entrent dans le taux. Tu juges chaque critère <b>Conforme / Non conforme / Non applicable</b> ; le taux = C ÷ (C + NC) sur les critères jugés. Jugements et notes sont gardés par page.</li>
+  <li><b>Référentiel à mettre à jour</b> : déplie « 📚 Référentiel ». <b>🔄 Mettre à jour depuis l’URL</b> (criteres.json de la DINUM, déjà renseigné), <b>📂 Importer un fichier</b> ou <b>↩ Version intégrée</b>. Le fichier peut contenir <code>axeMap</code> pour adapter le lien règle ↔ critère.</li>
+  <li><b>📊 Rapport RGAA</b> (même forme que le rapport d’accessibilité) : tableau Action / Résultat / Statut, <b>graphe de répartition</b> (Conforme / Non conforme / Non applicable / Non jugé, en %), barres <b>par thème</b>, ce que l’outil automatique a vu, puis les 106 critères avec leur <b>nom de règle</b>, leur <b>état de conformité</b> et le contrôle automatique. Exports : <b>rapport HTML</b> autonome, <b>grille CSV</b>, <b>JSON</b>.</li><li>Exports directs : « 🗂 Pages déjà auditées » rouvre un audit précédent.</li>
+  </ul>
+</section>
+
+<section id="ticket-test">
+  <h2>🧪 Exécuter un ticket de test Jira sans rédaction</h2>
+  <p>Un ticket de test existe déjà : inutile de rédiger des cas. Il n’a pas besoin d’être <b>Xray</b> : il suffit que son <b>type</b> soit « Test » (ou « Cas de test », « TNR »…) <b>ou</b> qu’il porte une <b>étiquette</b> de test (test, tnr, recette, cas-de-test… modifiables).</p>
+  <ul>
+  <li><b>Trois entrées</b> : (1) module <b>💬 Jira</b> : bouton <b>▶ Exécuter sans rédaction</b> sur chaque ticket de test ; (2) module <b>Cas de test</b> : tu saisis une clé, l’extension détecte les tickets de test et propose de les exécuter directement ; (3) module dédié <b>🧪 Tickets de test</b> (menu Outils) : clés, ou recherche par étiquette, lecture des étapes avant exécution.</li>
+  <li><b>Où sont lues les étapes</b>, dans l’ordre : Xray (si présent), un champ « étapes » du ticket, la description (listes numérotées, « Étape 1 : … », Given/When/Then ou Étant donné/Quand/Alors, « Action / Résultat attendu », tableaux), un commentaire, les sous-tâches. Une URL trouvée dans le ticket devient la page de départ.</li>
+  <li><b>Aucune étape structurée</b> : l’extension te propose, sur confirmation, de faire découper le texte par l’IA <i>sans rien inventer</i> (le texte du ticket est envoyé au modèle ; bloqué sur la production). Sinon le ticket est ignoré.</li>
+  <li><b>Xray Cloud</b> : son tableau (Action / Données / Résultat attendu) n’est pas lisible par l’API Jira. Ouvre le ticket dans Jira (onglet « Détails du test ») : l’outil lit le tableau affiché, y compris les lignes à faire défiler. Le bouton « 📥 Prendre le ticket ouvert dans cet onglet » reprend la clé.</li>
+  <li><b>Colonne Données = état requis</b> : « Commande statut Confirmée » n’est pas un identifiant à deviner. L’agent vérifie que l’élément ouvert a bien cet état ; sinon il cherche (liste, filtre de statut, pagination, autres pages), revient en arrière, et prend un autre élément pour l’étape suivante qui demande un autre statut (« En préparation »…). Il mémorise l’identifiant trouvé. Aucune donnée trouvée après ~8 actions : étape bloquée « donnée de test introuvable » (ce n’est pas un échec de l’application).</li>
+  <li><b>📎 Preuves à chaque étape</b> : une capture d’écran est prise après chaque étape, avec un bandeau (cas, étape, résultat, date, page). Elles s’affichent en vignettes dans le résultat ; « Dossier de preuves (.zip) » contient <code>index.html</code> (tableau + captures), les images et <code>resultats.json</code>. La case « Télécharger automatiquement… » du module les télécharge à la fin de chaque exécution. Les preuves ne sont jamais envoyées dans Jira (lecture seule) : tu les joins toi-même au ticket.</li>
+  <li><b>Critères d’acceptation exclus</b> : seules les étapes du ticket sont utilisées. Si le ticket a une section « Étapes / Scénario / Procédure », elle seule est lue ; sinon les sections « Critères d’acceptation » sont ignorées.</li>
+  <li>Conseil : clique d’abord sur <b>👁 Lire les étapes d’abord</b> pour vérifier ce qui sera exécuté. Jira reste en <b>lecture seule</b> : aucun résultat n’est écrit dans le ticket.</li>
+  </ul>
+</section>
+
+<section id="automatisation">
+  <h2>🤖 Automatisation : du cas validé au test Playwright de la CI</h2>
+  <p><b>Le dépôt de la CI reste la référence.</b> Le module sert de pont dans les deux sens, en 4 temps :</p>
+  <ol>
+  <li><b>① Importer le dépôt</b> (« 📥 Importer le dépôt ») : un <b>.zip</b> du dépôt GitLab / GitHub (ou des fichiers <code>.spec.ts</code>). QA Agent lit les tests (titre, identifiant, étiquettes, étapes), le dossier de tests (<code>testDir</code>), la CI détectée et la baseURL. Rien n’est modifié dans le dépôt. « 🗑 Oublier le dépôt » l’efface de l’extension.</li>
+  <li><b>② Voir où en sont les cas</b> : chaque cas validé est rapproché des tests par son <b>identifiant dans le titre</b> (sinon par titre identique). <b>🟢 dans le dépôt</b> · <b>📤 exporté, à confirmer</b> · <b>🆕 à transférer</b>. Colonne CI : résultat du dernier import de résultats (<code>playwright.json</code> ou <code>junit.xml</code>). « ➕ Créer des cas depuis ces tests » transforme les tests du dépôt en cas lisibles (étapes déduites du code) pour les retrouver dans QA Agent.</li>
+  <li><b>③ Transférer</b> : « ⬆ Transférer dans le dépôt existant » exporte <b>uniquement les cas absents</b> (ou cochés avec « inclure ») dans <code>&lt;testDir&gt;/qa-agent/</code>, un fichier par cas, avec <code>TRANSFERT.md</code> (liste, étapes de la demande de fusion) et <code>transfert.json</code>. Aucun test ni fichier de config existant n’est touché. « 📦 Projet complet » sert pour un <b>nouveau</b> dépôt (config + pipelines GitLab / GitHub + porte qualité).</li>
+  <li><b>④ Confirmer</b> : après la fusion, ré-importe le dépôt (ou les résultats CI) : les cas exportés passent en 🟢 « dans le dépôt », et les réussis en « automatisé ».</li>
+  </ol>
+  <ul>
+  <li>Étiquettes @smoke / @regression / @critique / @a11y et priorité sont écrites dans le titre du test pour le filtrage <code>--grep</code> du pipeline.</li>
+  <li>Autres sorties : lot JSON / CSV (réimportable) et « Rapprochement (CSV) » cas ↔ fichier ↔ résultat CI.</li>
+  <li>Un cas sans exécution réelle est exporté en squelette <code>test.fixme</code> à compléter ; la porte qualité signale les tests ignorés. Aucun identifiant n’est écrit dans les fichiers (variables CI masquées).</li>
+  </ul>
+</section>
+
+<section id="prod">
+  <h2>🚨 Test en production (accès limité)</h2>
+  <p>Quand l’onglet testé est un hôte de production (liste : Options → 🛡 Sécurité de l’IA), un <b>bandeau rouge « TEST EN PRODUCTION — accès limité »</b> reste affiché. Sur la production : IA coupée, test de charge refusé, et l’exécution d’un plan ou le « cliquer sur tout » de l’exploratoire demandent une <b>confirmation</b> (une fois par site). Les contrôles passifs restent disponibles.</p>
+</section>
+
+<section id="exploratoire">
+  <h2>🔭 Exploratoire : session basée sur les normes</h2>
+  <p>Lance une exploration <b>sans écrire de test</b> : la page ou le site est lu (aucun clic, aucun envoi de formulaire) et comparé à des normes générales. Chaque constat cite sa norme.</p>
+  <ul><li><b>Normes à cocher</b> (enregistrées aussitôt) : ISO/IEC 25010, heuristiques de Nielsen, WCAG 2.2 / RGAA, bonnes pratiques web et SEO, Core Web Vitals. Tu peux y ajouter axe-core, Cyber et les liens légaux du pied de page.</li>
+  <li><b>1 · Page ouverte</b> : explore l’onglet affiché. <b>2 · Site</b> : adresse de départ, nombre de pages (jusqu’à 40), vérification d’un échantillon de liens internes, robots.txt, sitemap, page 404.</li>
+  <li><b>3 · Parcours guidé</b> : écris ce que l’agent doit ouvrir, une étape par ligne (clique sur "Nouveautés", clique sur "Panier", retour). Il clique sur les liens et boutons dans <b>ton onglet actif</b> et contrôle chaque page atteinte. Signale élément introuvable, clic sans effet, erreur HTTP, erreur JavaScript. Jamais cliqués : payer, commander, supprimer, résilier ; boutons d’envoi de formulaire refusés sauf case cochée. Aucune saisie de texte.</li>
+  <li><b>Cliquer sur tout</b> (case dans « 1 · Page ouverte », aussi appliquée aux pages du site) : l’agent clique sur chaque lien et bouton du même domaine (maximum réglable), revient à la page de départ après chaque navigation, ferme les pop-ups (Refuser / Fermer / Échap, jamais « Accepter ») ou les évite selon ton choix, et contrôle les normes des pages atteintes.</li>
+  <li><b>Profondeur de clic</b> : 1 = éléments de la page de départ ; 2 = puis les éléments des pages atteintes ; 3 = encore une page plus loin. Un nombre maximum de clics au total borne la durée.</li>
+  <li><b>Rapport global</b> : synthèse (contrôles, conformes, écarts, conformité par norme) et téléchargement HTML « avec et sans bug », « écarts seulement » ou « conformes seulement », avec confirmation, défauts créés, pages et clics.</li>
+  <li><b>Vues</b> : résultats en commun, par type de norme ou par page (groupes repliables). Chaque écart indique sa norme et ce qu’elle demande. <b>🔁 Retester</b> relit la page (ou rejoue le clic) dans une fenêtre neuve : « Confirmé » ou « Non reproduit » (décoché). Les défauts sont créés après approbation, de préférence sur les écarts confirmés.</li>
+  <li><b>Résultat</b> : tableau conforme / à corriger avec gravité, normes et correction, pistes à explorer à la main, ⬇ CSV, et « 🐞 Approuver et créer les défauts cochés » (QA-ALM).</li>
+  <li><b>Limites</b> : mesures réelles du navigateur (LCP, CLS) sur le chargement en cours ; en mode site, chaque page est ouverte dans une fenêtre à part puis fermée.</li></ul>
+</section>
+<section id="cyber">
+  <h2>🛡 Cyber : failles de sécurité</h2>
+  <p>Analyse <b>passive</b> des failles visibles depuis le navigateur. Aucune attaque : pas d’injection, pas de force brute, pas d’envoi de formulaire, seulement des lectures (GET). À utiliser uniquement sur des sites que tu es autorisée à tester.</p>
+  <ul><li><b>Normes à cocher</b> (enregistrées aussitôt) : OWASP Top 10, OWASP ASVS niveau 1, ANSSI, CNIL / RGPD, PCI DSS (côté navigateur). Seuls les contrôles rattachés aux normes cochées sont faits ; chaque constat cite la norme et sa référence. Gravité minimale réglable.</li>
+  <li><b>Contrôles</b> : HTTPS, HSTS, CSP, anti-clickjacking, nosniff, Referrer-Policy, Permissions-Policy, version serveur exposée, CORS, contenu mixte, formulaires sensibles (HTTP, GET), autocomplete du mot de passe, scripts tiers sans SRI, target=_blank, données sensibles dans les adresses, secrets dans les commentaires, erreurs techniques, bibliothèques obsolètes, jetons dans le stockage, cookies de session lisibles par le JavaScript, cache des pages sensibles, security.txt.</li>
+  <li><b>1 · Page ouverte</b> : analyse de l’onglet (avec ses cookies et son stockage). <b>2 · Exploration du site</b> : pages du même domaine lues en GET à partir de l’adresse de départ (et de son chemin), failles regroupées par contrôle avec la liste des pages.</li>
+  <li><b>Par page</b> : dans <a href="#controles-page">🎯 Page</a>, une règle peut avoir le contrôle « 🛡 Cyber » avec ses propres normes ; les constats suivent le cycle à valider → bug.</li>
+  <li><b>Défauts</b> : coche les failles puis « 🐞 Approuver et créer les défauts » (QA-ALM, un par faille, avec le tableau global en HTML). ⬇ CSV disponible. Les valeurs sensibles (jetons, cookies, secrets) ne sont jamais affichées : seulement leur nom.</li>
+  <li><b>Conception et exécution</b> : les normes cochées guident la rédaction des cas de sécurité (cas non intrusifs) ; l’agent d’exécution n’effectue jamais d’attaque.</li></ul>
+  <div class="tip">Ce module ne remplace pas un test d’intrusion ni un audit de sécurité : il repère les défauts de configuration visibles côté navigateur. Les cookies HttpOnly ne sont pas visibles (c’est justement ce qui est attendu).</div>
+</section>
+
+<section id="qa-intelligent">
+  <h2>QA intelligent : irritants, oracle de tests, compétences</h2>
+  <ul><li><b>Flexibilité</b> : l’agent cherche à couvrir l’attendu de chaque étape. Un écart qui n’empêche pas l’attendu (libellé reformulé, pop-in, lenteur, défilement) ne bloque pas : le pas est réussi et l’écart noté comme <b>irritant</b>. Un échec <b>non bloquant</b> (la suite du parcours reste possible) est passé sans attendre, même avec la politique « arrêter », et noté aussi.</li>
+  <li><b>🧐 Irritants relevés</b> : à la fin de l’exécution, un tableau liste les irritants (pas, type, constat, gravité, page). Coche-les puis <b>➕ Ajouter à l’oracle de tests</b> : la conception des cas en tient compte et les exécutions suivantes vérifient s’ils sont toujours là. ⬇ CSV disponible.</li>
+  <li><b>Compétences issues des modifications de tests</b> : chaque pas corrigé (✏ pendant l’exécution, MAJ, ajustement) est appris ; l’agent applique la correction quand il rencontre une situation semblable sur le même site.</li></ul>
+</section>
+
+<section id="un-module">
+  <h2>Une seule page par module, suppression de session</h2>
+  <p>Chaque module (🔗 E2E, 🧱 Construire, 🪟 Onglets, 🔀 Versions, ⏱ Performance, 📧 Comptes, ⚖️ Juridique, ♿ Audit, 🏷 Tracking, 🎨 IHM, 🎯 Page, 🎓 Apprentissage) n’a qu’une page dans la session : cliquer de nouveau sur son bouton réaffiche la page déjà ouverte (avec un message qui l’explique) au lieu d’en ouvrir une autre.</p>
+  <p><b>🗑 Supprimer la session</b> (icône poubelle rouge en haut de la page du module, à côté du signe ▾ de repli, placé à droite et agrandi) retire la page du module et efface ses saisies et résultats (pour le tracking : capture, filtres et demande ciblée) ; le bouton du module ouvre ensuite une nouvelle session. <b>🗑</b> dans l’en-tête du panneau supprime d’un coup les sessions de tous les modules ouverts.</p>
+  <p><b>👉 Action suivante</b> : après chaque clic sur un bouton, le bouton à utiliser ensuite (celui qui vient d’apparaître, sinon le suivant de la même carte) passe en <b>gras</b> et clignote quelques instants. À la <b>fin d’une tâche longue</b> (exécution, tracking, lecture par l’IA), le bouton suivant de la carte de résultat passe en <b>vert</b>. Aucun clic n’est fait à ta place.</p>
+  <p><b>🗑 Supprimer un résultat</b> : chaque carte de résultat du fil a une poubelle rouge dans son bandeau. Après confirmation, la carte est retirée du fil ; les données enregistrées (QA-ALM, historique, rapports téléchargés) restent. Refusé pour la carte d’une exécution en cours.</p>
+</section>
+
+<section id="arret">
+  <h2>Arrêter, corriger, relancer</h2>
+  <p>■ Stop arrête vraiment l’exécution, même si elle attendait une action manuelle, une confirmation ou une réponse de l’IA. La carte <b>⏹ Exécution arrêtée</b> propose <b>✏ Corriger le cas</b> (ouvert dans l’éditeur) puis <b>🔁 Relancer le test</b> (le cas repart du début, puis les suivants). Un cas arrêté est marqué ARRÊTÉ : son statut QA-ALM ne change pas.</p>
+</section>
+
+<section id="sessions">
+  <h2>Sessions (🗂)</h2>
+  <p>Chaque onglet a sa conversation. 🗂 liste les sessions : <b>clique sur une session</b> (ou ↩ Ouvrir) pour revenir sur sa page — l’onglet passe au premier plan et sa conversation s’affiche. Pendant une exécution, la session s’ouvre à la fin.</p>
+  <p>Il n’y a plus de barre de session permanente : les sessions ne s’affichent que si tu les demandes, avec le bouton <b>🗂</b> de l’en-tête.</p>
+  <p>Supprimer une session efface sa conversation (l’onglet reste ouvert) ; la liste des sessions se met à jour aussitôt.</p>
+  <p>La liste des sessions est <b>vivante</b> : elle n’est plus ajoutée au fil comme une carte figée. Elle se met à jour toute seule quand tu ouvres, fermes ou changes d’onglet, quand une page change de titre, ou quand une session est supprimée ou vidée. Le bouton 🗂 de l’en-tête la déplie ou la replie, comme « ▴ Replier ». Elle propose ↩ Ouvrir, 🗑 Supprimer et 🧹 Vider la session. La confirmation s’affiche dans le panneau (Entrée = confirmer, Échap = annuler).</p>
+</section>
+
+<section id="epingler">
+  <h2>Épingler l’agent (📌)</h2>
+  <p>📌 attache l’agent à l’onglet actif : il continue d’y travailler (génération, exécution) même si tu regardes un autre onglet. Pendant l’épinglage, <b>les autres onglets n’ont pas d’agent</b> : le panneau reste visible mais affiche la session épinglée (le bandeau violet le rappelle). Pour retrouver l’agent sur un autre onglet : <b>📌 Épingler celui-ci</b> ou <b>✕ Désépingler</b>. Si la case « panneau seulement sur cet onglet » est cochée, le panneau est masqué sur les autres onglets (Chrome / Edge).</p>
+</section>
+
+<section id="apprendre">
+  <h2>Apprendre par démonstration</h2>
+  <ol class="steps"><li>🎬 Apprendre → ⏺ Enregistrer, fais le parcours, ⏹ Arrêter.</li><li>L’IA en tire un cas propre ; relis, valide, 💾 Modèle.</li><li>📚 Modèles : exemples pour concevoir, rejeu tel quel, briques pour l’orchestrateur.</li></ol>
+  <p>Vidéo existante : Gemini la lit directement ; les autres modèles reçoivent des images clés. Mots de passe jamais transmis.</p>
+</section>
+
+<section id="scenarios">
+  <h2>Scénarios, rejeu, programmation</h2>
+  <p>🗂 Scénarios : ▶ Rejouer, ✏️ Modifier, ⏰ Programmer (une fois, quotidien, toutes les N heures), 🚀 En fond, ☁️ Sans Chrome, ⬇ Spec, historique.</p>
+  <table><tr><th>Dans le chat</th><th>Effet</th></tr>
+  <tr><td><code>/rejouer</code></td><td>Liste à cocher</td></tr><tr><td>rejoue la squad Tunnel d’achat</td><td>Scénarios de la squad + E2E qui la traversent</td></tr>
+  <tr><td>rejoue tous les E2E · relance les scénarios en échec</td><td>Filtres</td></tr><tr><td>rejoue « TNR Ajout panier » sans Chrome</td><td>Lancement direct</td></tr></table>
+  <p>Programmation : Chrome doit être ouvert ; rapports dans Téléchargements/QA-Agent + notification.</p>
+</section>
+
+<section id="n8n">
+  <h2>n8n et exécution sans Chrome</h2>
+  <p>Le workflow « QA Agent – Automatisation » (version 3) remplace la version précédente : résultats envoyés à l’exécutant, alertes d’erreur, exécution sans Chrome et US prêtes. Importer aussi « QA Agent – Erreurs ».</p>
+  <p>Facultatif : planning central (cron), diffusion e-mail/Teams/Slack, exécution sur serveur via le runner Playwright, veille des US prêtes. Import du workflow <code>qa-agent-automatisation.json</code>, puis Options → n8n. Un premier passage visible est nécessaire avant ☁️ Publier.</p>
+</section>
+
+<section id="depot">
+  <h2>Dépôt local des résultats</h2>
+  <p>Options → 📁 Choisir le dossier (PC, réseau, OneDrive/SharePoint, dépôt Git). Chaque campagne : <code>AAAA-MM-JJ/HHhMM-scénario/</code> + <code>historique.csv</code> + <code>index.html</code>. Chrome peut redemander l’accès après redémarrage (un clic sur 💾). Non disponible sur Firefox et Safari.</p>
+</section>
+
+<section id="equipe">
+  <h2>Mode équipe et droits d’administration</h2>
+  <p>En 3.9, l’administratrice peut aussi <b>accorder l’accès nominatif</b> (liste d’utilisateurs avec e-mail et mot de passe, bloc de connexion à l’ouverture) et <b>choisir les modules visibles</b> (voir ci-dessous).</p>
+  <p>L’administratrice active le mode équipe (Options → 👥), place <code>team-config.json</code> dans le dossier de l’extension et le partage. Chez les membres, agents, prompts, sites, domaines, Jira, n8n, Figma, accessibilité et modèles d’IA sont verrouillés ; clés, jetons, comptes de test et mémoire restent personnels. Modifier : 🔑 Déverrouiller → modifier → 📦 Publier → remplacer le fichier.</p>
+</section>
+
+<section id="modeles-ia">
+  <h2>Modèles d’IA</h2>
+  <table><tr><th>Fournisseur</th><th>Exemple</th><th>Note</th></tr>
+  <tr><td>Anthropic Claude</td><td>claude-sonnet-5-5</td><td>Consigne mise en cache (plus rapide)</td></tr>
+  <tr><td>Google Gemini</td><td>gemini-2.5-flash</td><td>Lit les vidéos directement</td></tr>
+  <tr><td>OpenAI (ChatGPT)</td><td>gpt-5-mini</td><td>Clé API platform.openai.com</td></tr>
+  <tr><td>Mistral AI</td><td>mistral-medium-latest</td><td>Hébergement européen</td></tr>
+  <tr><td>Compatible OpenAI</td><td>Azure, OpenRouter, Ollama…</td><td>URL de base + clé + modèle</td></tr></table>
+  <p>Une clé API est nécessaire (les abonnements grand public n’en fournissent pas). Pour Figma et les vidéos, choisis un modèle qui lit les images.</p>
+</section>
+
+<section id="maj-agents">
+  <h2>MAJ des agents et skills (Options)</h2>
+  <p>Options → <b>🔄 MAJ des agents et skills</b> (anciennement bouton 🔄 Agents du bandeau).</p>
+  <ul><li><b>Mises à jour</b> : coche les agents et les sources (🌐 pages de référence https, 🎫 Jira — tickets du filtre de l’agent), 🔎 Chercher ; coche les propositions puis applique. Rien n’est appliqué sans validation.</li>
+  <li><b>🎫 Ressources Jira</b> : la carte reprend le site et les <b>projets sélectionnés dans le module Jira</b> (cases à cocher). Ils servent aux deux sources Jira ; sans filtre Jira sur l’agent, les tickets récents de ces projets sont lus directement.</li>
+  <li><b>🎓 Extraire des skills depuis Jira</b> : choisis l’agent, une JQL ou des clés de tickets (sinon filtre de l’agent ou projets du module Jira, 90 jours) ; l’IA propose des compétences « situation → bonne façon de faire » tirées des bugs, commentaires et résolutions. Les skills cochés rejoignent les compétences validées 🎓 (et, si coché, les conseils d’exécution de l’agent).</li>
+  <li><b>Exports</b> : ⬇ Skills proposés (CSV / MD) pour l’extraction en cours, ⬇ Skills validés (CSV / MD) pour toutes les compétences validées.</li></ul>
+</section>
+
+<section id="mecanicien">
+  <h2>Mécanicien (🔧)</h2>
+  <p>Chaque onglet du mécanicien (💬 Chat, 📄 Page, 🐞 Anomalie, 📝 Retour, 🔍 Aide) se termine par <b>↺ Réinitialiser</b> : après une action, il remet l’onglet à zéro (conversation et fichiers joints, lecture et questions de la page, champs et images de l’anomalie, retour en cours, recherche) sans rien supprimer de QA-ALM ni des retours enregistrés.</p>
+  <p>Bouton rouge 🔧 sur le bord droit de chaque page de l’extension (panneau, QA-ALM, Options…) : 💬 Chat de diagnostic, 📄 lecture de la page, 🐞 déclaration d’anomalie, 📝 retour. Il s’affiche dès l’ouverture du panneau ; il ne disparaît que si le module est désactivé (Options → Modules). Onglet <b>🐞 Anomalie</b> : titre, gravité, cas, description, puis <b>📸 Capturer l’écran</b>, <b>🖼 Ajouter des images</b> ou coller une image dans la description (4 au plus) ; l’anomalie est créée dans QA-ALM avec ses images, puis <b>⬇ Anomalie HTML</b> télécharge sa fiche avec les images, à joindre au ticket.</p>
+</section>
+
+<section id="maj">
+  <h2>Mises à jour par version</h2>
+  <p class="lead">Chaque version ajoute son entrée ici. La version affichée en haut de page est celle de l’extension installée.</p>
+  <div id="majList"></div>
+</section>
+
+<section id="lancer">
+  <h2>Lancer un scénario ou un cas de test précis</h2>
+  <p>Depuis l'icône de l'extension (popup), le bloc <b>« Scénario sauvegardé »</b> permet de choisir un scénario, puis soit <b>« Tout le scénario »</b>, soit un <b>cas de test</b> précis. Le bouton <b>« Lancer dans un nouvel onglet »</b> ouvre le site et exécute le choix en arrière-plan, comme une programmation.</p>
+  <ul>
+    <li>Seuls les cas <b>validés</b> et <b>automatisables</b> sont proposés.</li>
+    <li>Si une exécution est déjà en cours, l'extension te le signale au lieu de lancer en parallèle.</li>
+    <li>Lancer un seul cas ne modifie que ce cas dans le scénario sauvegardé.</li>
+  </ul>
+</section>
+
+<section id="notifications">
+  <h2>Notifications e-mail</h2>
+  <p>Renseigne ton adresse dans <b>Options → Automatisation n8n → « Mon e-mail »</b>. Tu reçois alors chaque résultat par e-mail, avec le rapport HTML en pièce jointe. En cas d'échec, l'administratrice est en copie. En mode équipe, si ce champ est vide, c'est l'adresse de ton compte membre connecté qui est utilisée.</p>
+  <p>Les erreurs d'exécution n8n (SMTP, nœud en échec…) font l'objet d'une alerte e-mail à l'administratrice, grâce au workflow « QA Agent – Erreurs ». Un résultat n'est jamais conservé par n8n.</p>
+</section>
+
+<section id="modules">
+  <h2>Modules visibles (administratrice)</h2>
+  <p>L'administratrice choisit, dans <b>Options → 👥 Équipe → Modules visibles pour les membres</b>, les modules affichés chez les membres : Ticket → cas, Jira, Apprendre, Modèles, Scénarios, Chat libre, Aide, et les rubriques des options (accessibilité, vitesse, Figma, n8n, dépôt local, mémoire, agents). Décocher masque le module ; l'administratrice voit toujours tout. Publie une nouvelle version pour appliquer le choix aux autres postes.</p>
+  <p>Le module <b>Aide et manuel</b> masqué retire le bouton d'aide du panneau et le lien du popup.</p>
+</section>
+
+<section id="limites">
+  <h2>Limites</h2>
+  <ul>
+    <li>L’IA peut se tromper (cas inutile, mauvais clic, faux verdict) : relis les cas et les captures des échecs.</li>
+    <li>Chaque étape non rejouée appelle l’IA : coût et quelques secondes par action.</li>
+    <li>Le texte des pages, des US et des maquettes, et certaines captures, sont envoyés au fournisseur d’IA ; jamais les mots de passe.</li>
+    <li>CAPTCHA, double authentification, SMS, e-mails hors yopmail, paiement réel : manuels.</li>
+    <li>Capture limitée à la partie visible de la page ; garder l’onglet visible.</li>
+    <li>Exécutions programmées : Chrome ouvert, PC allumé, une seule à la fois.</li>
+    <li>Données dans le navigateur : supprimer l’extension les efface (exporter régulièrement).</li>
+    <li>Firefox / Safari : pas de dépôt local ; Safari nécessite une conversion sur Mac.</li>
+    <li>Mode équipe : garde-fou contournable en modifiant les fichiers ; verrouillage strict par stratégie Chrome Enterprise.</li>
+  </ul>
+</section>
+
+<section id="depannage">
+  <h2>Dépannage</h2>
+  <table><tr><th>Symptôme</th><th>Solution</th></tr>
+  <tr><td>« Page non pilotable »</td><td>Recharger l’onglet ; ajouter le domaine aux domaines autorisés.</td></tr>
+  <tr><td>Erreur 401 / 403 du modèle d’IA</td><td>Options → 🔌 Tester la connexion IA (clé, crédit, nom du modèle).</td></tr>
+  <tr><td>« Jira refuse l’accès »</td><td>Se reconnecter à Jira dans un onglet, ou mode jeton API.</td></tr>
+  <tr><td>Bouton ▶ Exécuter grisé</td><td>Lire le message sous le bouton (cas manuels, brouillons).</td></tr>
+  <tr><td>Cas ⛔ bloqué</td><td>Son prérequis a échoué : corriger le prérequis.</td></tr>
+  <tr><td>Trop ou trop peu de cas</td><td>Barre ⚙ Génération : volume et types ; ➕ Compléter (exhaustif).</td></tr>
+  <tr><td>Trop d’anomalies d’accessibilité</td><td>Options → ♿ : seuil, thèmes, zones exclues.</td></tr>
+  <tr><td>Bouton « Autoriser l’accès aux sites »</td><td>Firefox/Safari : cliquer et accepter.</td></tr>
+  <tr><td>Programmation non lancée</td><td>Chrome fermé ou exécution en cours : voir 🕘 historique.</td></tr>
+  <tr><td>« Spec introuvable » sans Chrome</td><td>▶ Rejouer une fois puis ☁️ Publier.</td></tr></table>
+</section>
+
+<section id="raccourcis">
+  <h2>Commandes et raccourcis</h2>
+  <table><tr><th>Saisie</th><th>Effet</th></tr>
+  <tr><td><kbd>Ctrl</kbd> + <kbd>Entrée</kbd></td><td>Envoyer</td></tr>
+  <tr><td><code>{{email}}</code> / <code>{{password}}</code> · <code>{{email:bo}}</code></td><td>Identifiants du compte client · d’un autre site</td></tr>
+  <tr><td><code>{{var.nom}}</code></td><td>Valeur mémorisée pendant le test</td></tr>
+  <tr><td><code>{{yopmail.email}}</code> · <code>{{yopmail.inbox}}</code></td><td>Identité jetable</td></tr>
+  <tr><td><code>/rejouer</code></td><td>Rejouer des scénarios</td></tr></table>
+</section>
+</main>
+</div>
+<script src="guide.js"></script>
+<script src="team.js"></script>
+<script src="llm.js"></script>
+<script src="prompts.js"></script>
+<script src="knowledge.js"></script>
+<script src="bug-html.js"></script>
+<script src="mechanic.js"></script>
+<script src="agrandir.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+/* QA Agent — thème v3.9 : surcharge légère chargée après les styles de chaque page.
+   Couleurs en jetons (variables) : modifiables ici pour toute l'extension. */
+:root {
+  --red: #e31e24;
+  --violet: #6d28d9;
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --txt: #17191c;
+  --mut: #5f6470;
+  --bd: #e4e6eb;
+  --r: 12px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --card: #171a21; --txt: #e8eaf0; --mut: #9aa1ae; --bd: #2a2f3a;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --card: #171a21; --txt: #e8eaf0; --mut: #9aa1ae; --bd: #2a2f3a; --shadow: none;
+}
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  border-radius: 8px;
+  transition: filter .15s, transform .05s;
+}
+button:hover { filter: brightness(1.06); }
+button:active { transform: translateY(1px); }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+input, select, textarea {
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--txt);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--violet); }
+/* Panneaux et blocs : cartes arrondies */
+.grp, .card, .team-banner {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+/* Options : colonne plus large, titres plus sobres */
+body.opt-page { max-width: 760px; }
+h2 { letter-spacing: -.01em; }
+/* Onglets du panneau latéral : pastilles */
+.mode { border-radius: 999px; }
+.mode.on { background: var(--violet); color: #fff; border-color: var(--violet); }
+/* Popup */
+.popup-page { border-radius: 0; }
+
+/* ---- Pas de test numérotés (tous les modules) ---- */
+.qa-stepn{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:11px;font-weight:800;letter-spacing:.2px;color:#fff;background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:999px;padding:1px 9px 1px 8px;line-height:18px;white-space:nowrap;box-shadow:0 1px 2px rgba(79,70,229,.3)}
+.qa-stepn.ok{background:linear-gradient(135deg,#16a34a,#15803d)} .qa-stepn.ko{background:linear-gradient(135deg,#dc2626,#b91c1c)} .qa-stepn.run{background:linear-gradient(135deg,#2563eb,#1d4ed8)} .qa-stepn.off{background:#94a3b8}
+ol.qa-steps{list-style:none;counter-reset:qastep;padding:0;margin:6px 0}
+ol.qa-steps>li{counter-increment:qastep;position:relative;margin:5px 0;padding:6px 8px 6px 64px;border:1px solid var(--bd);border-left:4px solid #7c3aed;border-radius:8px;background:var(--card);font-size:12.5px;line-height:1.4}
+ol.qa-steps>li::before{content:"Pas " counter(qastep);position:absolute;left:7px;top:6px;font-size:10.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:999px;padding:0 7px;line-height:18px}
+ol.qa-steps>li .exp,ol.qa-steps>li .meta{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
+
+/* ===== 3.127.0 — ajouts (mode libre, IHM) : classes nouvelles uniquement, aucun restyle existant ===== */
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:4px 8px 0}
+.chips[hidden]{display:none}
+.chipbtn{font-size:11.5px;padding:3px 8px;border:1px solid var(--bd);border-radius:99px;background:var(--card);color:inherit;cursor:pointer}
+.chipbtn:hover{border-color:#7c3aed}
+.tblwrap{overflow-x:auto}
+ul.meta-list{margin:4px 0;padding-left:18px;font-size:12px}
+.plan.understood{border-left:4px solid #7c3aed}
+.miss{margin-top:8px;border-top:1px dashed var(--bd);padding-top:6px}
+.miss label{display:block;font-size:12px;margin:4px 0}
+.miss input{width:100%;box-sizing:border-box}
+.ihm-src{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:12px}
+.ihm-src select{width:100%;box-sizing:border-box;margin:4px 0}
+
+/* 🐺 Le Loup : agent explorateur en chatbot libre */
+.wolf-fab{position:fixed;right:12px;bottom:84px;z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid var(--bd);background:#1e1b4b;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3);padding:0}
+.wolf-fab:hover{background:#312e81}
+.wolf-chat{position:fixed;left:0;right:0;bottom:0;top:12%;z-index:70;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--fg,#111);border-top:2px solid #7c3aed;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.wolf-chat[hidden]{display:none}
+.wolf-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--bd)}
+.wolf-head button{width:auto;padding:2px 8px}
+.wolf-msgs{flex:1;overflow:auto;padding:8px 10px}
+.wolf-b{max-width:94%;margin:6px 0;padding:6px 9px;border-radius:10px;font-size:13px;line-height:1.4;word-break:break-word}
+.wolf-b.bot{background:var(--card,#f4f4f5);border:1px solid var(--bd)}
+.wolf-b.me{background:#7c3aed;color:#fff;margin-left:auto}
+.wolf-step{display:flex;gap:6px;align-items:flex-start;font-weight:400;margin:3px 0}
+.wolf-chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 10px}
+.wolf-chips button{width:auto;font-size:12px;padding:2px 8px}
+.wolf-in{display:flex;gap:6px;padding:6px 10px;border-top:1px solid var(--bd)}
+.wolf-in textarea{flex:1;resize:none}
+.wolf-in button{width:auto}
+
+.wolf-tools{display:flex;gap:6px;flex-wrap:wrap;padding:2px 10px}
+.wolf-tools button{width:auto;font-size:12px;padding:2px 8px}
+.wolf-tray{display:flex;gap:6px;flex-wrap:wrap;padding:2px 10px}
+.wolf-tray[hidden]{display:none}
+.wolf-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 4px 1px 8px;border-radius:999px;border:1px solid var(--bd);background:var(--card,#f4f4f5);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wolf-tag.bloc{border-color:#7c3aed}
+.wolf-tag button{width:auto;border:0;background:transparent;padding:0 4px;cursor:pointer}
+
+.wolf-form{display:flex;flex-direction:column;gap:4px;margin:4px 0;padding:6px;border:1px dashed var(--bd);border-radius:8px}
+.wolf-form[hidden]{display:none}
+.wolf-step button[data-wdel]{border:0;background:transparent;cursor:pointer}
+
+.wolf-edit{margin:2px 0 6px 24px;padding:6px;border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;gap:6px}
+.wolf-l{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600}
+.wolf-l textarea,.wolf-l select{font:13px system-ui;font-weight:400;width:100%;box-sizing:border-box}
+.wolf-act{border:1px dashed var(--bd);border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;gap:4px}
+.wolf-act legend{font-size:12px;font-weight:600}
+.wolf-step button[data-wed]{border:0;background:transparent;cursor:pointer}
