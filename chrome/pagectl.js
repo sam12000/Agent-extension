@@ -6,7 +6,7 @@
 
 const PC_KEY = 'pageCtl';
 const PC_CHECKS = [
-  ['legal', '⚖️ Juridique'], ['a11y', '♿ Accessibilité'], ['footer', '🦶 Liens du pied de page'], ['tracking', '🏷 Tracking'], ['cyber', '🛡 Cyber'], ['ihm', '🎨 IHM (maquette Figma)'], ['free', '✍ Contrôles libres'], ['tests', '🧪 Tests libres']
+  ['legal', '⚖️ Juridique'], ['a11y', '♿ Accessibilité'], ['footer', '🦶 Liens du pied de page'], ['tracking', '🏷 Tracking'], ['cyber', '🛡 Cyber'], ['webnorms', '🌐 Normes web et responsive'], ['ihm', '🎨 IHM (maquette Figma)'], ['free', '✍ Contrôles libres'], ['tests', '🧪 Tests libres']
 ];
 async function pcList() { try { const r = (await chrome.storage.local.get(PC_KEY))[PC_KEY]; return Array.isArray(r) ? r : []; } catch (_) { return []; } }
 async function pcSave(list) { await chrome.storage.local.set({ [PC_KEY]: list }); }
@@ -19,7 +19,9 @@ function pcMatch(pattern, url) {
   if (/^https?:\/\//i.test(p)) return u.replace(/\/+$/, '') === p.split('#')[0].replace(/\/+$/, '');
   return u.toLowerCase().includes(p.toLowerCase());
 }
-const pcChecksOf = (r) => PC_CHECKS.filter(([k]) => (k === 'legal' ? (r.legal && ((r.legal.refs || []).length || String(r.legal.rule || '').trim())) : k === 'tracking' ? String(r.tracking || '').trim() : k === 'cyber' ? !!(r.cyber && (r.cyber.norms || []).length) : k === 'ihm' ? String(r.ihm || '').trim() : k === 'free' ? String(r.free || '').trim() : k === 'tests' ? String(r.tests || '').trim() : !!r[k]));
+/** Réglages « Responsive » (sous-option de Normes web) ; reprend l'ancien contrôle autonome « 📱 Responsive » des règles déjà enregistrées. */
+const pcRespOf = (r) => (r.webnorms && r.webnorms.responsive) || r.responsive || { sizes: [], shots: true };
+const pcChecksOf = (r) => PC_CHECKS.filter(([k]) => (k === 'legal' ? (r.legal && ((r.legal.refs || []).length || String(r.legal.rule || '').trim())) : k === 'tracking' ? String(r.tracking || '').trim() : k === 'cyber' ? !!(r.cyber && (r.cyber.norms || []).length) : k === 'webnorms' ? !!(r.webnorms && ((r.webnorms.rules || []).length || (pcRespOf(r).sizes || []).length)) || !!(r.responsive && (r.responsive.sizes || []).length) : k === 'ihm' ? String(r.ihm || '').trim() : k === 'free' ? String(r.free || '').trim() : k === 'tests' ? String(r.tests || '').trim() : !!r[k]));
 
 // ---------- Page du module ----------
 async function openPageCtlCard(prefill) {
@@ -52,6 +54,15 @@ async function openPageCtlCard(prefill) {
       <label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-pcf="footer" ${r.footer ? 'checked' : ''} style="width:auto"> 🦶 Liens du pied de page</label>
       <details ${r.cyber && (r.cyber.norms || []).length ? 'open' : ''} style="margin:6px 0"><summary><b>🛡 Cyber</b> <span class="meta">normes de sécurité contrôlées sur cette page (analyse passive)</span></summary>
         <div style="font-size:12px">${(typeof CYBER_NORMS !== 'undefined' ? CYBER_NORMS : []).map(([k, l]) => `<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-pccy="${k}" ${r.cyber && (r.cyber.norms || []).includes(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}</label>`).join('')}</div></details>
+      <details ${(r.webnorms && (r.webnorms.rules || []).length) || (pcRespOf(r).sizes || []).length ? 'open' : ''} style="margin:6px 0"><summary><b>🌐 Normes web</b> <span class="meta">contrôle passif du HTML et des styles ; le responsive est une sous-option</span></summary>
+        <div class="meta">Sans doublon : langue, titre, titres, ids, zoom et cibles tactiles sont contrôlés par ♿ Accessibilité ; HTTPS, contenu mixte et liens noopener par 🛡 Cyber.</div>
+        <div style="font-size:12px">${(typeof WEBNORMS !== 'undefined' ? WEBNORMS : []).filter(x => x[2] === 'web').map(([k, l]) => `<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-pcwn="${k}" data-pcwg="web" ${r.webnorms && (r.webnorms.rules || []).includes(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}</label>`).join('')}</div>
+        <details ${(r.webnorms && (r.webnorms.rules || []).some(k => (WEBNORMS.find(x => x[0] === k) || [])[2] === 'resp')) || (pcRespOf(r).sizes || []).length ? 'open' : ''} style="margin:6px 0 2px 10px;border-left:3px solid #c4b5fd;padding-left:8px"><summary><b>📱 Responsive</b> <span class="meta">sous-option de Normes web : règles de style et test à plusieurs dimensions d’écran (les dimensions testées sont affichées)</span></summary>
+          <div style="font-size:12px">${(typeof WEBNORMS !== 'undefined' ? WEBNORMS : []).filter(x => x[2] === 'resp').map(([k, l]) => `<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-pcwn="${k}" data-pcwg="resp" ${r.webnorms && (r.webnorms.rules || []).includes(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}</label>`).join('')}</div>
+          <div class="meta" style="margin-top:4px"><b>Dimensions à tester</b> (défilement horizontal, éléments qui dépassent, contrôles hors écran, textes &lt; 12 px)</div>
+          <div style="font-size:12px">${(typeof RESP_SIZES !== 'undefined' ? RESP_SIZES : []).map(([k, l, w, h]) => `<label style="display:flex;gap:5px;font-weight:400"><input type="checkbox" data-pcrs="${k}" ${(pcRespOf(r).sizes || []).includes(k) ? 'checked' : ''} style="width:auto"> <b>${w} × ${h} px</b> ${esc(l)}</label>`).join('')}
+          <label style="display:flex;gap:5px;font-weight:400;margin-top:4px"><input type="checkbox" data-pcrsshot ${pcRespOf(r).shots !== false ? 'checked' : ''} style="width:auto"> 📸 Joindre un aperçu par dimension</label>
+          <div class="meta">Chrome : émulation d’appareil (autorisation « débogage » demandée au 1er lancement ; une bannière peut s’afficher pendant le test). Firefox : redimensionnement de fenêtre (≥ ~500 px).</div></div></details></details>
       <label>🏷 Tracking : événements attendus <span class="meta">(séparés par des virgules)</span><input data-pcf="tracking" value="${esc(r.tracking || '')}" placeholder="view_cart, begin_checkout"></label>
       <label>🎨 IHM : lien Figma de l’écran<input data-pcf="ihm" value="${esc(r.ihm || '')}" placeholder="https://www.figma.com/design/…"></label>
       </div>
@@ -63,10 +74,11 @@ async function openPageCtlCard(prefill) {
       <label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-pcf="auto" ${r.auto ? 'checked' : ''} style="width:auto"> ⚡ Lancer automatiquement quand une exécution arrive sur cette page (sauf tests libres et IHM)</label>
       <div class="acts"><button class="primary" data-pc="save">💾 Enregistrer</button><button data-pc="cancel">Annuler</button></div><div class="meta" data-pc="fmsg"></div></fieldset>`;
     q('form').dataset.idx = idx == null ? '' : String(idx);
+    if (typeof chkEnhance === 'function') { const fm = q('form'); chkEnhance(fm, '[data-pcref]', 'Juridique'); chkEnhance(fm, '[data-pccy]', 'Cyber'); chkEnhance(fm, '[data-pcwg=web]', 'Normes web'); chkEnhance(fm, '[data-pcwg=resp]', 'Responsive (règles)'); chkEnhance(fm, '[data-pcrs]', 'Responsive (dimensions)'); }
   };
   const readForm = () => {
     const f = (k) => q('form').querySelector(`[data-pcf=${k}]`);
-    return { lock: f('lock') && f('lock').value === 'page' ? 'page' : (+(f('lock') ? f('lock').value : 0) || 0), name: f('name').value.trim(), page: f('page').value.trim(), legal: { refs: [...q('form').querySelectorAll('[data-pcref]:checked')].map(c => c.dataset.pcref), rule: f('lrule').value.trim() }, a11y: f('a11y').checked, footer: f('footer').checked, tracking: f('tracking').value.trim(), ihm: f('ihm').value.trim(), free: f('free').value.trim(), cyber: { norms: [...q('form').querySelectorAll('[data-pccy]:checked')].map(c => c.dataset.pccy) }, tests: f('tests').value.trim(), auto: f('auto').checked };
+    return { lock: f('lock') && f('lock').value === 'page' ? 'page' : (+(f('lock') ? f('lock').value : 0) || 0), name: f('name').value.trim(), page: f('page').value.trim(), legal: { refs: [...q('form').querySelectorAll('[data-pcref]:checked')].map(c => c.dataset.pcref), rule: f('lrule').value.trim() }, a11y: f('a11y').checked, footer: f('footer').checked, tracking: f('tracking').value.trim(), ihm: f('ihm').value.trim(), free: f('free').value.trim(), cyber: { norms: [...q('form').querySelectorAll('[data-pccy]:checked')].map(c => c.dataset.pccy) }, webnorms: { rules: [...q('form').querySelectorAll('[data-pcwn]:checked')].map(c => c.dataset.pcwn), responsive: { sizes: [...q('form').querySelectorAll('[data-pcrs]:checked')].map(c => c.dataset.pcrs), shots: !!(q('form').querySelector('[data-pcrsshot]') || {}).checked } }, tests: f('tests').value.trim(), auto: f('auto').checked };
   };
   card.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -149,6 +161,22 @@ async function pcRun(r, opts = {}) {
         const ko = a.results.filter(x => x.statut === 'ko' && cyberGravRank(x.grav) <= cyberGravRank(cfg.minGravite));
         ko.forEach(x => constats.push({ replay: { kind: 'cyber', id: x.id, norms: cfg.norms }, source: '🛡 Cyber', gravite: x.grav === 'Critique' ? 'Bloquante' : x.grav === 'Info' ? 'Mineure' : x.grav, titre: `[Cyber] ${x.label}`, attendu: x.reco, obtenu: x.constat, norme: x.refs.map(y => cyberNormLbl(y.n) + ' ' + y.ref).join(' ; ') }));
         row(label, ko.length ? KO(ko.length) : OK, esc(cfg.norms.map(cyberNormLbl).map(x => x.split(' — ')[0]).join(', ')));
+      } else if (k === 'webnorms') {
+        // 🌐 Normes web ; sous-option 📱 Responsive : règles de style + test aux dimensions choisies (un seul contrôle, sans doublon)
+        const wn = { ...(r.webnorms || {}), rules: ((r.webnorms || {}).rules || []).filter(k => WEBNORMS_DEFAULT.includes(k)) }, rs = pcRespOf(r); let nKo = 0; const det = [];
+        if (wn.rules.length) {
+          const a = await webnormsAnalyzeTab(tab.id, wn.rules, {});
+          webnormsResultCard(`🌐 Normes web — ${esc(r.name || r.page)}`, a);
+          const ko = a.results.filter(x => x.statut === 'ko'); nKo += ko.length; det.push(a.results.length + ' règle(s)');
+          ko.forEach(x => constats.push({ replay: { kind: 'webnorms', id: x.id, rules: wn.rules }, source: ((WEBNORMS.find(y => y[0] === x.id) || [])[2] === 'resp' ? '🌐 Normes web › 📱 Responsive' : '🌐 Normes web'), gravite: x.grav || 'Mineure', sel: x.sel || '', titre: `[Web] ${webnormsLbl(x.id)}`, attendu: x.reco, obtenu: x.constat, norme: x.norme }));
+        }
+        if ((rs.sizes || []).length) {
+          const a = await respRun(tab.id, rs.sizes, { shots: rs.shots });
+          respResultCard(`📱 Responsive (Normes web) — ${esc(r.name || r.page)}`, a, tab.url);
+          const ko = a.rows.filter(x => !x.ok); nKo += ko.length; det.push(a.rows.map(x => x.measured.vw + '×' + x.measured.vh).join(' · '));
+          ko.forEach(x => constats.push({ replay: { kind: 'responsive', id: x.id }, source: '🌐 Normes web › 📱 Responsive', gravite: 'Majeure', sel: (x.measured.wide && x.measured.wide[0]) || '', titre: `[Responsive] ${x.asked.w}×${x.asked.h} px`, attendu: 'Aucun défilement horizontal, contrôle hors écran ni texte < 12 px à ' + x.asked.w + ' px', obtenu: [x.measured.over ? 'Contenu de ' + x.measured.scrollW + ' px dans une fenêtre de ' + x.measured.vw + ' px' + (x.measured.wide.length ? ' (' + x.measured.wide.join(', ') + ')' : '') : '', x.measured.cut ? x.measured.cut + ' contrôle(s) hors écran' : '', x.measured.tiny ? x.measured.tiny + ' texte(s) < 12 px' : ''].filter(Boolean).join(' · '), norme: 'WCAG 1.4.10 (reflow)' }));
+        }
+        row(label, nKo ? KO(nKo) : OK, esc(det.join(' · ')));
       } else if (k === 'free') {
         const res = await pcFreeCheck(tab, r);
         pcFreeRender(res, sum.querySelector('[data-pcfree]'));
@@ -185,6 +213,8 @@ async function pcReplay(c, tab) {
   if (rp.kind === 'footMissing') { const req = LEGAL_FOOTER_REQ.find(x => x.id === rp.id); const f = await legalReadFooter(tab.id); return !(f && [...(f.links || []), ...(f.extra || [])].some(l => legalReqMatch(req, l))); }
   if (rp.kind === 'footKo') { const k = await legalCheckUrl(rp.href); return !k.ok; }
   if (rp.kind === 'trk') { const k = await trkCheckOnTab(tab.id, { event: rp.ev }, 0); return !k.passed; }
+  if (rp.kind === 'responsive') { const a = await respRun(tab.id, [rp.id], { shots: false }); return a.rows.some(x => !x.ok); }
+  if (rp.kind === 'webnorms') { const a = await webnormsAnalyzeTab(tab.id, [rp.id]); return a.results.some(x => x.id === rp.id && x.statut === 'ko'); }
   if (rp.kind === 'cyber') { const a = await cyberAnalyzeTab(tab.id, rp.norms); return a.results.some(x => x.id === rp.id && x.statut === 'ko'); }
   if (rp.kind === 'free') { const r = await pcFreeCheck(tab, { free: rp.text }); return (r.items[0] || {}).statut !== 'OK'; }
   throw new Error('rejeu indisponible pour ce constat');
@@ -223,6 +253,8 @@ function pcConstatsRender(list, out, tab, r, shot) {
     const nOk = list.filter(c => c.state === 'ok').length, nTodo = list.filter(c => c.state === 'ok' && !c.bug).length;
     out.innerHTML = `<div style="margin-top:8px"><b>📋 Constats de la page</b> <span class="meta">${list.length} constat(s) · ${nOk} validé(s) — 🔁 rejoue pour confirmer, 🎯 choisis l’élément à indiquer dans le bug, ✅ valide puis 🐞</span></div>${pcConstatsTableHtml(list, true)}
       <div class="acts"><button data-pcrpall>🔁 Rejouer les constats cochés</button><button data-pcokall>✅ Valider les cochés</button><button class="primary" data-pcall ${nTodo ? '' : 'disabled title="Aucun constat validé sans bug"'}>🐞 Créer les bugs des constats validés (${nTodo})</button><button data-pccp>📋 Copier pour Jira</button><button data-pccsv>⬇ CSV</button></div><div class="meta" data-pcmsg></div>`;
+    if (typeof modReportBar === 'function') modReportBar(out.querySelector('.acts'), () => ({ ctx: { module: 'Page', title: 'Contrôles de la page — ' + (r.name || r.page), url: tab.url, rule: r.page }, tab,
+      list: list.map(c => ({ ...c, sel: c.sel || (c.loc && c.loc.sel) || '', img: c.img || (c.loc && c.loc.img) || '' })) }));
   };
   const msg = (t) => { const m = out.querySelector('[data-pcmsg]'); if (m) m.textContent = t; };
   const anoOf = (c) => {

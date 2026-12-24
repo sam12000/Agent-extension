@@ -7,8 +7,15 @@ const MAX_ACTIONS_TOTAL = 250;
 /** Clic de validation de commande / paiement : autorisé sans confirmation seulement si la case « 💳 » est cochée pour ce lancement, sur l'environnement de recette verrouillé. */
 const PAY_RE = /payer|paiement|r[ée]gler|valider (ma |la |votre )?commande|confirmer (ma |la |votre )?commande|passer (la |ma )?commande|^commander\b/i;
 async function payClickAllowed(tab, label) {
-  if (!payRunOn || !envPin || !PAY_RE.test(label) || /compte|d[ée]sinscri|supprimer/i.test(label)) return false;
-  return envHostOf(tab && tab.url) === envPin.host;
+  if (!payRunOn || !payRunEnv || !PAY_RE.test(label) || /compte|d[ée]sinscri|supprimer/i.test(label)) return false;
+  return !!(tab && tab.url && (await payEnvCheck(tab.url, true)).ok); // hors production uniquement, vérifié à chaque clic
+}
+/** Autorisation de paiement d'un lancement : l'environnement visé doit être hors production. Renvoie { label, host } ou null (message affiché). */
+async function payStartGate(tab, pin) {
+  const url = pin && pin.host ? 'https://' + pin.host + '/' : (tab && tab.url) || '';
+  const r = url ? await payEnvCheck(url, false) : { ok: false, why: 'aucune page à tester' };
+  if (!r.ok) { add('err', '💳 Paiement refusé : ' + r.why + '. Le paiement n’est possible que sur un environnement hors production (Options → Périmètre).'); return null; }
+  return { label: (pin && pin.label) || r.label, host: r.host };
 }
 const SENSITIVE = /payer|paiement|valider (ma |la )?commande|confirmer (ma |la )?commande|passer (la )?commande|supprimer (mon |le )?compte|d[ée]sinscri/i;
 
@@ -27,20 +34,50 @@ function makeSessionBox() { const b = document.createElement('div'); b.className
 msgBox = makeSessionBox();
 
 // ---------------- UI ----------------
+var linkCtx = null, linkSeq = 0;   // rattachement des résultats à leur module (voir ownerOf / linkedOf)
 function add(cls, html, isHtml = false) {
   const d = document.createElement('div');
   d.className = 'm ' + cls;
   // Carte de module ouverte depuis un bouton de l'en-tête : marquée pour n'en garder qu'une par session (voir MOD_SINGLE)
   if (modOpening && /\bcard-in\b/.test(cls) && Date.now() - modOpening.at < 8000) { d.dataset.mod = modOpening.id; modOpening = null; }
+  // Rattachement : tout résultat produit après un clic dans un module / une carte lui est lié (supprimé avec lui, voir linkedOf)
+  if (linkCtx && Date.now() - linkCtx.at < 1800000 && !/\buser\b/.test(cls)) { d.dataset.owner = linkCtx.owner; if (linkCtx.from) d.dataset.from = linkCtx.from; if (linkCtx.root && !linkCtx.rooted) { d.dataset.root = '1'; linkCtx.rooted = true; } }
+  else if (linkCtx && Date.now() - linkCtx.at >= 1800000) linkCtx = null;
   if (isHtml) d.innerHTML = html; else d.textContent = html;
   (msgBox || $('msgs')).appendChild(d);
-  $('msgs').scrollTop = 1e9;
+  if (!(window.__keepScroll && Date.now() < window.__keepScroll)) $('msgs').scrollTop = 1e9;   // après un 📍 ou un lien : on reste sur le bloc d'origine (repere-ui.js)
   return d;
 }
 // ---------- Un seul exemplaire de chaque module par session ----------
 // La session (conversation de l'onglet) garde déjà la page du module : un nouveau clic la réaffiche au lieu d'en ouvrir une autre.
-const MOD_SINGLE = { modeE2E: '🔗 E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Onglets', modeVer: '🔀 Versions', modePerf: '⏱ Performance', yopBtn: '📧 Comptes de test', legalAgent: '⚖️ Juridique', audit: '♿ Audit', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', skillBtn: '🎓 Apprentissage', cyberBtn: '🛡 Cyber', exploBtn: '🔭 Exploratoire', autoBtn: '🤖 Automatisation', jtBtn: '🧪 Tickets de test', scoutBtn: '🐺 Le Loup', tagsBtn: '📑 Pages testées', pwBtn: '🎭 Playwright' };
+const MOD_SINGLE = { modeE2E: '🔗 E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Onglets', modeVer: '🔀 Versions', modePerf: '⏱ Performance', yopBtn: '📧 Comptes de test', legalAgent: '⚖️ Juridique', audit: '♿ Audit', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', skillBtn: '🎓 Apprentissage', cyberBtn: '🛡 Cyber', exploBtn: '🔭 Exploratoire', autoBtn: '🤖 Automatisation', jtBtn: '🧪 Tickets de test', scoutBtn: '🧭 L’Explorateur', tagsBtn: '📑 Pages testées', pwBtn: '🎭 Playwright' };
 let modOpening = null;
+// ---------- Liens module ↔ résultats : fermer / supprimer un bloc retire tout ce qui en dépend ----------
+const ownerOf = (card) => {
+  if (card.dataset.owner) return card.dataset.owner;
+  if (card.dataset.mod) return card.dataset.owner = card.dataset.mod;
+  card.dataset.owner = 'c' + Date.now().toString(36) + (++linkSeq); card.dataset.root = '1'; return card.dataset.owner;
+};
+/** Cartes liées à `card` (même propriétaire) : résultats, tableaux récapitulatifs, éditeurs de rapport, bugs… */
+function linkedOf(card) {
+  if (!card || !card.isConnected) return [];
+  const o = card.dataset.owner || (card.dataset.mod || ''); if (!o) return [];
+  const all = [...(card.parentElement || document).querySelectorAll('.m[data-owner]')].filter(x => x !== card && x.dataset.owner === o);
+  if (card.dataset.root || card.dataset.mod) return all;   // module / carte racine : tout ce qui en dépend
+  // carte dérivée : seulement ses descendants (éditeurs de rapport, bugs… ouverts depuis elle)
+  const ids = new Set([card.dataset.bid]); let grew = true; const out = [];
+  while (grew) { grew = false; all.forEach(x => { if (!out.includes(x) && ids.has(x.dataset.from)) { out.push(x); if (x.dataset.bid) ids.add(x.dataset.bid); grew = true; } }); }
+  return out;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('.fold-btn, .res-del, .mod-reset, #resetMods, #foldAll')) return;
+  const hb = t.closest('header button');
+  if (hb) { linkCtx = hb.id && MOD_SINGLE[hb.id] ? { owner: hb.id, at: Date.now() } : { owner: 'h' + (++linkSeq) + Date.now().toString(36), at: Date.now(), root: true }; return; }
+  const c = t.closest('.m'); if (c && t.closest('button, a, summary, [data-a], [role=button]')) { if (!c.dataset.bid) c.dataset.bid = 'b' + (++linkSeq); linkCtx = { owner: ownerOf(c), at: Date.now(), from: c.dataset.bid }; }
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'input') linkCtx = null; }, true);
+document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#send')) linkCtx = null; }, true);
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('header button'); if (!b || !MOD_SINGLE[b.id]) return;
   const box = msgBox || $('msgs');
@@ -73,7 +110,7 @@ function foldify(d) {
     const rd = document.createElement('button'); rd.type = 'button'; rd.className = 'res-del'; rd.innerHTML = TRASH_SVG; rd.title = 'Supprimer ce résultat du fil'; rd.setAttribute('aria-label', 'Supprimer ce résultat');
     rd.onclick = async (ev) => { ev.stopPropagation(); await resDelete(d); }; head.insertBefore(rd, head.querySelector('.fold-btn'));
   }
-  const set = (open) => { d.classList.toggle('folded', !open); head.querySelector('.fold-btn').setAttribute('aria-expanded', String(open)); };
+  const set = (open) => { d.classList.toggle('folded', !open); head.querySelector('.fold-btn').setAttribute('aria-expanded', String(open)); if (!open && typeof linkedOf === 'function') linkedOf(d).forEach(x => { x.classList.add('folded'); const fb = x.querySelector(':scope > .fold-head .fold-btn'); if (fb) fb.setAttribute('aria-expanded', 'false'); }); };
   head.querySelector('.fold-btn').onclick = (ev) => { ev.stopPropagation(); set(d.classList.contains('folded')); };
   head.querySelector('.fold-title').onclick = () => { if (d.classList.contains('folded')) set(true); };
   d.append(head, body);
@@ -92,6 +129,7 @@ async function resDelete(card) {
   const ok = typeof panelConfirm === 'function' ? await panelConfirm(runAt ? '🗑 Supprimer cette exécution ?\nLe résultat, l’historique, le dernier run et le point de reprise enregistrés dans l’extension sont effacés (irréversible). Les rapports déjà téléchargés sur ton disque restent à supprimer à la main.' : '🗑 Supprimer ce résultat du fil ?\nLes données enregistrées (QA-ALM, rapports téléchargés) ne sont pas effacées.', { ok: 'Supprimer', cancel: 'Annuler' }) : true;
   if (!ok) return false;
   if (runAt) { const o = await purgeRunData(runAt, card.dataset.runEnd || ''); add('sys', `🗑 Exécution supprimée : ${o.storage} enregistrement(s) effacé(s) de l’extension${o.files ? ' + ' + o.files + ' dossier(s) de résultats' : ''}.`); }
+  linkedOf(card).forEach(x => x.remove());
   card.remove(); return true;
 }
 /** 🗑 Supprime la session d'un module : nettoyage propre au module, page retirée du fil (son bouton rouvre une session neuve). */
@@ -100,9 +138,10 @@ async function modDelete(card, quiet) {
   if (run) { if (!quiet) add('err', 'Une exécution est en cours : supprime la session du module après son arrêt.'); return false; }
   try { if (id === 'trackBtn' && typeof trkResetSession === 'function') await trkResetSession(); if (id === 'pageCtlBtn' && typeof pageLockClear === 'function') await pageLockClear(true); } catch (_) { /* nettoyage best effort */ }
   const box = card.parentElement || document;
+  linkedOf(card).forEach(x => x.remove());
   card.remove();
   [...box.querySelectorAll('.m[data-modinfo]')].forEach(x => x.remove());
-  if (!quiet) add('sys', `🗑 ${MOD_SINGLE[id]} : session du module supprimée (page, saisies et résultats effacés). Son bouton ouvre une nouvelle session.`);
+  if (!quiet) { const nt = add('sys', `🗑 ${MOD_SINGLE[id]} : session du module supprimée (page, saisies et résultats effacés). Son bouton ouvre une nouvelle session.`); setTimeout(() => nt.remove(), 6000); }   // information passagère : ne s'empile plus dans le fil
   return true;
 }
 /** 🗑 Sessions de tous les modules ouverts : supprimées en une fois. */
@@ -305,6 +344,7 @@ async function captureTab(windowId) {
     if (runTabId != null) { const [act] = await chrome.tabs.query({ active: true, windowId }); if (act && act.id !== runTabId) return null; }
     // 📑 Le repère « 🧪 QA Agent » est masqué le temps de la capture (la preuve montre la page seule)
     const [act2] = await chrome.tabs.query({ active: true, windowId });
+    if (act2 && /^(chrome-extension|moz-extension):/.test(act2.url || '')) return null; // l'onglet affiché est l'outil lui-même : pas de capture plutôt qu'une preuve qui montre QA Agent
     const hideTag = (on) => act2 ? chrome.scripting.executeScript({ target: { tabId: act2.id }, func: (h) => { const t = document.getElementById('qa-agent-tag'); if (t) t.style.visibility = h ? 'hidden' : ''; }, args: [on] }).catch(() => {}) : null;
     await hideTag(true);
     try { return await chrome.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 70 }); } finally { await hideTag(false); }
@@ -319,6 +359,7 @@ const FORCED_TAB = RUN_PARAMS.get('tab') ? +RUN_PARAMS.get('tab') : null;
 let autoScenario = null;
 
 let runTabId = null;          // onglet piloté par l'exécution en cours : figé, changer d'onglet ne la détourne ni ne l'arrête
+let payRunEnv = null;        // environnement HORS PRODUCTION sur lequel ce lancement peut payer
 let payRunOn = false;         // validation de la commande + paiement autorisés pour CE lancement (case à cocher)
 /** 📌 Agent épinglé à un onglet (pin.js) : tant qu'il est épinglé, l'agent travaille sur cet onglet, quel que soit l'onglet regardé. */
 const PIN = { tabId: null, only: false, title: '' };
@@ -357,7 +398,7 @@ async function ensureAgent(tabId) {
  * Les éléments d'un cadre ont une ref « idCadre:ref » pour que l'action soit routée vers le bon cadre.
  */
 async function snapshotAll(tabId) {
-  const top = await send(tabId, { type: 'agent:snapshot' });
+  const top = await send(tabId, { type: 'agent:snapshot', focus: typeof execFocusSel !== 'undefined' ? execFocusSel : [] });
   top.frames = [];
   let frames = [];
   try { frames = (await chrome.webNavigation.getAllFrames({ tabId })) || []; } catch (_) { frames = []; }
@@ -426,7 +467,7 @@ async function waitReady(tabId, timeout = TIMING.page) {
 
 async function allowedDomains() {
   const { scope = {} } = await chrome.storage.local.get('scope');
-  const base = (scope.domains || 'intermarche.com').split(/[\s,;]+/).map(d => d.trim().toLowerCase()).filter(Boolean);
+  const base = (scope.domains || '*').split(/[\s,;]+/).map(d => d.trim().toLowerCase()).filter(Boolean);
   const envHosts = (await getScopeEnvs()).filter(e => e.enabled && e.url).map(e => { try { return new URL(e.url).hostname; } catch (_) { return null; } }).filter(Boolean);
   return [...new Set(base.concat(await siteHosts(), envHosts, ['yopmail.com', 'yopmail.fr']))];
 }
@@ -859,15 +900,16 @@ async function runCampaign(cases, meta = {}) {
     await runTabsStart(tab.id, !!meta.resume);
     payRunOn = !!($('payRun') && $('payRun').checked); if ($('payRun')) $('payRun').checked = false; // valable pour ce lancement seulement
     const pin = await envPinStart(tab && tab.id);
-    if (payRunOn && !pin) { add('err', '💳 Paiement refusé : ' + ((await envLockEnabled()) ? 'aucun environnement de recette configuré (Options → Périmètre).' : 'le verrou d’environnement est décoché (🔒) : le paiement n’est autorisé que sur un environnement verrouillé.')); return null; }
+    payRunEnv = payRunOn ? await payStartGate(tab, pin) : null;
+    if (payRunOn && !payRunEnv) return null;
     const bad = await envPreflight(cases, tab);
     if (bad) { add('err', bad); return null; }
     if (pin) add('sys', `🔒 Environnement verrouillé pendant toute l’exécution : ${pin.label} (${pin.host}).`);
-    if (payRunOn) add('sys', `💳 Validation de la commande et paiement AUTORISÉS pour ce lancement (carte de test uniquement, sur ${pin.label}).`);
+    if (payRunOn) add('sys', `💳 Validation de la commande et paiement AUTORISÉS pour ce lancement (carte de test uniquement, environnement hors production : ${payRunEnv.label} — ${payRunEnv.host}).`);
     add('sys', '🧷 L’exécution reste liée à cet onglet : tu peux changer d’onglet ou de page, elle continue en arrière-plan.');
     await persistEditsBeforeRun(meta);
     return await runCampaignInner(cases, meta);
-  } finally { envPinEnd(); runTabId = null; payRunOn = false; runTabsEnd(); }
+  } finally { envPinEnd(); runTabId = null; payRunOn = false; payRunEnv = null; runTabsEnd(); if (typeof payRunRefresh === 'function') payRunRefresh(); }
 }
 
 async function runCampaignInner(cases, meta = {}) {
@@ -1105,6 +1147,7 @@ function showCampaignResult(c, sc) {
     d.className = 'ano-row';
     d.innerHTML = `<b>${esc(r.caseId)} · ${esc(a.id)}</b> ${esc(a.titre)}<div class="meta">${esc(a.type)} · ${esc(a.gravite)}</div><button>📋 Copier pour Jira</button>`;
     d.querySelector('button').onclick = async (ev) => { await navigator.clipboard.writeText(anomalyText(a)); ev.target.textContent = '✔ Copié'; };
+    if (typeof anomalyHtmlButton === 'function') anomalyHtmlButton(d, a, { title: (r.plan && r.plan.title) || r.caseId || name, source: 'campagne' });
     box.appendChild(d);
   });
 }
@@ -1189,12 +1232,14 @@ function snapshotToText(s) {
     if (e.testid) bits.push(`testid=${e.testid}`);
     if (e.href) bits.push(`href=${e.href}`);
     if (e.disabled) bits.push('(désactivé)');
+    if (e.inFocus) bits.unshift('⟦BLOC⟧');
     if (!e.inViewport) bits.push('(hors écran)');
     return bits.join(' ');
   });
   const framesTxt = (s.frames || []).map(f => `\n\n--- Cadre ${f.frameId} (iframe ${f.url}) — refs « ${f.frameId}:n » — texte :\n${(f.text || '').slice(0, 2500)}`).join('');
   const lg = s.login, lgTxt = lg ? `PAGE DE CONNEXION DÉTECTÉE (${lg.kind === 'email-only' ? 'connexion en deux étapes : e-mail d’abord, mot de passe après « Continuer »' : lg.kind === 'password' ? 'mot de passe seul : l’e-mail a déjà été saisi' : 'e-mail + mot de passe'}) : ${lg.emailRef != null ? 'champ e-mail [' + lg.emailRef + '] ; ' : ''}${lg.passwordRef != null ? 'champ mot de passe [' + lg.passwordRef + '] ; ' : ''}${lg.buttonRef != null ? 'bouton « ' + lg.buttonLabel + ' » [' + lg.buttonRef + ']' : 'bouton non repéré (touche Entrée)'}\n` : '';
-  return `${lgTxt}URL : ${s.url}\nTitre : ${s.title}\nÉléments interactifs :\n${lines.join('\n')}\n\nTexte visible (extrait) :\n${s.text}${framesTxt}`;
+  const fcTxt = (s.focus || []).length ? 'BLOC DE FOCUS (sélecteurs CSS traduits pour toi) : ' + s.focus.map(f => f.bad ? `« ${f.sel} » = sélecteur invalide` : f.found ? `« ${f.sel} » = ${f.tag}${f.text ? ' « ' + f.text + ' »' : ''} (trouvé ; ses éléments sont marqués ⟦BLOC⟧)` : `« ${f.sel} » = INTROUVABLE dans la page : conclus "fail" en le disant, sans deviner un autre élément`).join(' ; ') + '\n' : '';
+  return `${lgTxt}${fcTxt}URL : ${s.url}\nTitre : ${s.title}\nÉléments interactifs :\n${lines.join('\n')}\n\nTexte visible (extrait) :\n${s.text}${framesTxt}`;
 }
 
 /** Remplace localement {{email}}, {{password}}, {{email:id}}, {{password:id}} (comptes) et {{var.nom}} (valeurs mémorisées). */
@@ -1263,7 +1308,7 @@ async function legalCheckpoint(tab, mode) {
     if (!url || legalSeen.has(url) || !/^https?:/.test(url)) return;
     legalSeen.add(url);
     if (ov && typeof legalShowPageResult === 'function') { let ihm = null; try { ihm = await runLegalIhm(tab.id, cfg); } catch (_) { ihm = null; } let audit = null, err = ''; try { audit = await runLegalAudit(tab.id, cfg); } catch (e) { err = e.message; } legalShowPageResult(audit, ihm, err, cfg, '🧭 Parcours — ' + legalEsc(url)); return; }
-    add('bot legal', legalResultHtml(await runLegalAudit(tab.id, cfg)), true);
+    { const lr = await runLegalAudit(tab.id, cfg); add('bot legal', legalResultHtml(lr), true); try { recapLegalAttach(lr, tab, cfg); } catch (_) { /* récapitulatif facultatif */ } }
   } catch (e) { add('err', '⚖️ Audit juridique : ' + e.message); }
 }
 let execSnapHook = null; // capture de l'état de la page après chaque étape (comparaison d'exécutions, voir vercmp.js)
@@ -1279,14 +1324,13 @@ async function runPlan(p, planEl) {
       payRunOn = !!($('payRun') && $('payRun').checked); if ($('payRun')) $('payRun').checked = false;
       const pin = await envPinStart(runTabId);
       if (pin) add('sys', `🔒 Environnement verrouillé pendant l’exécution : ${pin.label} (${pin.host}).`);
-      if (payRunOn && !pin) { payRunOn = false; add('err', '💳 Paiement refusé : ' + ((await envLockEnabled()) ? 'aucun environnement de recette configuré.' : 'le verrou d’environnement est décoché (🔒).')); }
-      else if (payRunOn) add('sys', `💳 Validation de la commande et paiement AUTORISÉS pour ce lancement (carte de test uniquement, sur ${pin.label}).`);
+      if (payRunOn) { payRunEnv = await payStartGate(await getTab(), pin); if (!payRunEnv) payRunOn = false; else add('sys', `💳 Validation de la commande et paiement AUTORISÉS pour ce lancement (carte de test uniquement, environnement hors production : ${payRunEnv.label} — ${payRunEnv.host}).`); }
     }
     const r = await runPlanInner(p, planEl);
     if (r && r.irritants && r.irritants.length && typeof irritantsCard === 'function') irritantsCard(r, p);
     if (typeof oracleOfferCard === 'function') { try { oracleOfferCard(r, p); } catch (_) { /* offre facultative */ } }
     return r;
-  } finally { if (own) { envPinEnd(); runTabId = null; payRunOn = false; runTabsEnd(); } }
+  } finally { if (own) { envPinEnd(); runTabId = null; payRunOn = false; payRunEnv = null; runTabsEnd(); if (typeof payRunRefresh === 'function') payRunRefresh(); } }
 }
 
 async function runPlanInner(p, planEl) {
@@ -1381,12 +1425,14 @@ async function runPlanInner(p, planEl) {
         step.siteLabel = site.label; step.siteAccount = site.account || 'client';
       }
       const traceEl = add('bot trace', `Étape ${i + 1}${step.squad ? ' [' + step.squad + ']' : ''}${step.siteLabel ? ' · ' + step.siteLabel : ''} : ${withVars(step.action, run.vars, true)}`);
-      let verdict = null, attempt = 0, history = [], goBack = false;
+      let verdict = null, attempt = 0, history = [], goBack = false, provEl = null;
       adjustLoop: for (;;) {
-      attempt = 0;
+      attempt = 0; step.failedAttempts = [];
+      const MAXA = Math.min(3, Math.max(2, Number(execCfgLive.maxAttempts) || 2));
       for (;;) {
       attempt++; history = []; verdict = null; step.proofAsked = false;
-      if (attempt > 1 && step.actions && step.actions.length) { (step.failedAttempts = step.failedAttempts || []).push({ attempt: attempt - 1, reason: step.reason || '', actions: step.actions.length }); step.actions = []; } // les actions d'une tentative ratée ne polluent ni la preuve ni l'export
+      const attemptStart = (step.actions || []).length; // actions de CETTE tentative (détection des contrôles qui échouent en boucle)
+      if (attempt > 1) { (step.failedAttempts = step.failedAttempts || []).push({ attempt: attempt - 1, reason: step.lastReason || step.reason || '', actions: step.actions.length, errors: step.actions.filter(a => a && a.ok === false).slice(-3).map(a => String(a.error || a.summary || '').slice(0, 140)), pageError: step.pageErrorMsg || '' }); step.actions = []; } // les actions d'une tentative ratée ne polluent ni la preuve ni l'export
       if (runCtl && runCtl.stepInfo && runCtl.stepInfo.i === i) { runCtl.stepInfo.attempt = attempt; runCtl.stepInfo.text = String(step.action || ''); runCtl.stepInfo.exp = String(step.expected || ''); refreshRunBar(); }
       await refreshExecLive(); // réglages et prompts relus à chaque tentative
       // Étape de contrôle IHM / wording pure : comparaison à la maquette Figma, sans action sur la page
@@ -1416,14 +1462,14 @@ Actions déjà faites pour cette étape :
 ${history.length ? history.join('\n') : '(aucune)'}
 
 INSTANTANÉ DE LA PAGE :
-${snapshotToText(snap)}`;
+${snapshotToText(snap)}${attempt > 1 && execCfgLive.reunderstand !== false && typeof recoverBlock === 'function' ? recoverBlock(step, attempt, MAXA) : ''}`;
         const acfg = await getAgentsConfig();
         const execSys = (await getPrompt('execution'))
           + (accountFlow || /cr[ée]ation de compte|inscri|cr[ée]er un compte|yopmail|google|apple|compte pro/i.test(step.action || '') ? '\n' + await getPrompt('creation_mail') : '')
           + (typeof agentExecContext === 'function' ? await agentExecContext(run.agent) : '')
-          + (payRunOn && envPin ? `\nAUTORISATION EXCEPTIONNELLE DE CE LANCEMENT (case « 💳 » cochée par la testeuse) : tu PEUX valider la commande et payer, uniquement si l'étape le demande, sur l'environnement de recette ${envPin.label} (${envPin.host}), avec la CARTE DE TEST fournie dans les données de l'étape, du cas ou de la squad. Cette autorisation remplace la règle « ne jamais cliquer sur le bouton de paiement ou de validation définitive ». Jamais de carte réelle ni de numéro de carte inventé : si aucune carte de test n'est fournie, ou si un code 3-D Secure / SMS est demandé sans valeur fournie, renvoie need_human. Après le paiement, vérifie la page de confirmation et mémorise le numéro de commande (store). Hors de ${envPin.host}, ne paie rien.` : '')
+          + (payRunOn && payRunEnv ? `\nAUTORISATION EXCEPTIONNELLE DE CE LANCEMENT (case « 💳 » cochée par la testeuse) : tu PEUX valider la commande et payer, uniquement si l'étape le demande, sur l'environnement HORS PRODUCTION ${payRunEnv.label} (${payRunEnv.host}) et ses pages de paiement de test, avec la CARTE DE TEST fournie dans les données de l'étape, du cas ou de la squad. Cette autorisation remplace la règle « ne jamais cliquer sur le bouton de paiement ou de validation définitive ». Jamais de carte réelle ni de numéro de carte inventé : si aucune carte de test n'est fournie, ou si un code 3-D Secure / SMS est demandé sans valeur fournie, renvoie need_human. Après le paiement, vérifie la page de confirmation et mémorise le numéro de commande (store). Sur tout autre site, et sur la production, ne paie rien.` : '')
           + `\nDomaines autorisés pour "navigate" : ${(await allowedDomains()).join(', ')}.`
-          + (typeof knowledgeContext === 'function' ? '\n' + await knowledgeContext(6000) : '')
+          + (typeof kbContext === 'function' ? '\n' + await kbContext(run.agent, 8000) : (typeof knowledgeContext === 'function' ? '\n' + await knowledgeContext(6000) : ''))
           + await validatedSkillsText()
           + (batchOn ? BATCH_RULES : '')
           + (p.wantsA11y ? `\nACCESSIBILITÉ (demandée par le cas) : référentiel ${a11yLevelLabel(a11yCfg)} ; une étape d'accessibilité échoue s'il reste des violations d'impact ${IMPACT_FR[a11yCfg.impactMin]} ou plus.` : '')
@@ -1470,6 +1516,11 @@ ${snapshotToText(snap)}`;
           if (ai > 0 && ++run.total > MAX_ACTIONS_TOTAL) throw new Error('Limite globale d’actions atteinte');
           if (action.type === 'need_human') {
             if (AUTO_RUN) { verdict = { status: 'fail', reason: 'Action humaine requise (exécution programmée) : ' + (action.reason || '') }; break; }
+            // 🛑 Après un contrôle déjà en échec (ou dès la 2e tentative), « besoin d'un humain » ne met plus l'exécution en attente : le constat « non conforme » est établi.
+            // Seuls les vrais obstacles humains (CAPTCHA, connexion Google/Apple, lecteur d'écran, secret) restent bloquants.
+            { const koAsserts = (step.actions || []).slice(attemptStart).filter(x => x.type === 'assert' && x.passed === false).length;
+              const vraimentHumain = /captcha|robot|google|apple|nvda|voiceover|talkback|lecteur d.écran|mot de passe|code (de|à usage)|authentification|\[à renseigner|donnée de test à renseigner/i.test(String(action.reason || ''));
+              if (!vraimentHumain && (koAsserts > 0 || attempt >= 2)) { verdict = { status: 'fail', reason: 'Non conforme : ' + String(action.reason || 'résultat non vérifiable').slice(0, 300) + (koAsserts ? ' (' + koAsserts + ' contrôle(s) en échec)' : ''), bloquant: true }; traceEl.textContent += '\n  📋 Constat établi sans attente (contrôle en échec)'; break; } }
             step.humanNeeded = true;
             const ok = await askHuman(action.reason || 'Une action manuelle est nécessaire dans l’onglet.');
             history.push(`- intervention humaine : ${ok ? 'faite par le testeur' : 'refusée'} (${action.reason || ''})`);
@@ -1578,6 +1629,10 @@ ${snapshotToText(snap)}`;
           if (!['assert', 'store', 'wait', 'a11y_audit', 'track_check'].includes(action.type)) await waitReady(tab.id); // une vérification ne change pas la page
           // 🔒 Page bloquée (module 🎯 Page) : un clic qui fait sortir du périmètre ramène sur la dernière page autorisée
           if (typeof pageLockGuard === 'function') { const lk = await pageLockGuard(tab.id, urlBefore); if (lk) { rec.ok = false; rec.error = lk; history.push('- ' + lk + ' Ne quitte pas cette page : reste sur ses éléments.'); traceEl.textContent += '\n  ' + lk; add('sys', lk); break; } }
+          if (action.type === 'assert' && rec.passed === false) { // même contrôle en échec 2 fois dans cette tentative : le constat est établi, l'agent ne boucle plus
+            const same = (step.actions || []).slice(attemptStart).filter(x => x.type === 'assert' && x.passed === false && x.kind === rec.kind && x.value === rec.value).length;
+            if (same >= 2) { verdict = { status: 'fail', reason: `Attendu non vérifié : contrôle « ${rec.kind || 'texte'} : ${String(rec.value || '').slice(0, 120)} » en échec après 2 essais`, bloquant: true }; traceEl.textContent += '\n  📋 Même contrôle en échec 2 fois : constat établi'; batchOk = false; break; }
+          }
           if (!rec.ok || ((action.type === 'assert' || action.type === 'track_check') && rec.passed === false)) { batchOk = false; break; }
           if (ai < list.length - 1 && (action.type === 'navigate' || (await chrome.tabs.get(tab.id)).url !== urlBefore)) break; // nouvelle page : nouvel instantané
         }
@@ -1588,8 +1643,20 @@ ${snapshotToText(snap)}`;
       if (stepCtl && stepCtl.kind === 'back') { stepCtl = null; goBack = true; break adjustLoop; }
       if (skipStepFlag && !(verdict && verdict.status === 'pass')) verdict = { status: 'skipped', reason: 'Étape passée à la demande' };
       if (!verdict) verdict = { status: 'fail', reason: stopFlag ? 'Arrêt utilisateur' : 'Étape non conclue après ' + MAX_ACTIONS_PER_STEP + ' actions' };
-        if (verdict.status === 'pass' || verdict.status === 'skipped' || stopFlag || attempt >= 2 || step.figmaOnly) break;
-        traceEl.textContent += `\n  ↻ Nouvelle tentative (2/2) : l’étape n’est pas conclue`;
+        if (verdict.status === 'pass' || verdict.status === 'skipped' || stopFlag || step.figmaOnly) break;
+        step.lastReason = String(verdict.reason || '');
+        // 🛑 Page en erreur : le message de la page est affiché ; on la recharge une fois, puis on conclut (défaut du site, pas du test)
+        const pe = execCfgLive.pageErrorWatch !== false && typeof pageErrorProbe === 'function' ? await pageErrorProbe(tab.id) : null;
+        step.pageError = pe || null; step.pageErrorMsg = pe ? pe.kind + ' — ' + pe.message : '';
+        if (pe) traceEl.textContent += `\n  🛑 Page en erreur (${pe.kind}) : « ${pe.message.slice(0, 200)} »`;
+        // Même blocage déjà constaté plus tôt dans cette exécution : inutile de le retenter
+        const sig = blockSig(verdict, pe, tab); run.blockSigs = run.blockSigs || {};
+        step.blockSig = sig; step.blockSeen = run.blockSigs[sig] || null;
+        if (step.blockSeen) { traceEl.textContent += `\n  ♻ Même blocage que le pas ${step.blockSeen} : pas de nouvelle tentative`; break; }
+        if (attempt >= MAXA || (pe && attempt >= 2)) break;
+        if (attempt === 2 && typeof stepConstatCard === 'function') { await captureStepShot(step, tab); provEl = stepConstatCard(step, i, verdict, step.pageError || null, attempt, MAXA); traceEl.textContent += `\n  📋 Constat « non conforme » affiché après 2 tentatives (la ${attempt + 1}e est en cours)`; }
+        if (pe) { try { await chrome.tabs.reload(tab.id); await waitReady(tab.id); traceEl.textContent += '\n  🔄 Page rechargée'; } catch (_) { /* rechargement impossible */ } }
+        traceEl.textContent += `\n  ↻ Tentative ${attempt + 1}/${MAXA} : ${execCfgLive.reunderstand !== false ? 'nouvelle compréhension du cas (approche différente)' : 'nouvel essai'}`;
       }
       if (verdict.status === 'pass' || verdict.status === 'skipped' || stopFlag || step.figmaOnly) break adjustLoop;
       // 🏷 Échec prouvé par une vérification tracking (envoi absent ou paramètre différent) : c'est un écart du site, pas un test à corriger
@@ -1603,7 +1670,24 @@ ${snapshotToText(snap)}`;
         traceEl.textContent += `\n  🧐 Échec non bloquant : le parcours continue (irritant noté)`;
         verdict.nonBloquant = true; break adjustLoop;
       }
-      // Bloquée après 2 tentatives : ajustement manuel, puis enregistrement dans le test et nouvel essai
+      // Plafond de tentatives atteint : par défaut le constat est affiché et le parcours continue (pas d'attente) ; option « demander » = ajustement manuel
+      // Blocage déjà constaté ailleurs dans cette exécution : constat affiché (🐞 possible), sans nouvelle attente
+      if (provEl && provEl.remove) { provEl.remove(); provEl = null; }
+      if (step.blockSeen && typeof stepConstatCard === 'function') {
+        await captureStepShot(step, tab);
+        stepConstatCard(step, i, verdict, step.pageError || null, attempt, MAXA, step.blockSeen);
+        traceEl.textContent += `\n  📋 Même blocage que le pas ${step.blockSeen} : constat affiché, le parcours continue`;
+        break adjustLoop;
+      }
+      if (step.blockSig) { run.blockSigs = run.blockSigs || {}; run.blockSigs[step.blockSig] = i + 1; }
+      if (execCfgLive.onStepFail2 !== 'ask' && typeof stepConstatCard === 'function') {
+        await captureStepShot(step, tab);
+        stepConstatCard(step, i, verdict, step.pageError || null, attempt, MAXA);
+        traceEl.textContent += `\n  📋 Constat affiché après ${attempt} tentative(s) : le parcours continue`;
+        break adjustLoop;
+      }
+      // Bloquée après les tentatives : ajustement manuel, puis enregistrement dans le test et nouvel essai
+      if (typeof stepConstatCard === 'function') { await captureStepShot(step, tab); stepConstatCard(step, i, verdict, step.pageError || null, attempt, MAXA); } // le constat est affiché AVANT d'attendre l'ajustement
       const adj = await askStepAdjust(step, i, verdict, p, traceEl);
       if (stepCtl && stepCtl.kind === 'back') { stepCtl = null; goBack = true; break adjustLoop; }
       if (stepCtl && stepCtl.kind === 'restart') { const c = stepCtl; stepCtl = null; await applyStepEdit(p, step, i, c.adj, traceEl, c.card); continue adjustLoop; }
@@ -1755,6 +1839,11 @@ async function showInterruptedRun() {
   } catch (_) { /* ignoré */ }
 }
 
+/** Capture de la page au moment du constat (preuve de l'anomalie HTML). */
+async function captureStepShot(step, tab) {
+  try { const t0 = await chrome.tabs.get(tab.id); if (!t0.active) await chrome.tabs.update(tab.id, { active: true }); step.screenshot = await captureTab(tab.windowId); } catch (_) { /* onglet fermé ou capture refusée */ }
+}
+
 /** Une étape a une preuve si une assertion (ou une vérification tracking / accessibilité) a réussi. */
 /** Étape dont l'attendu est déjà prouvé par ses assertions réussies : retourne la raison du PASS, sinon ''. `force` : ignore le décompte des clauses. */
 function stepProvenDone(step, force) {
@@ -1791,8 +1880,10 @@ function showRunResult(finalRun, p) {
     card.querySelector('[data-a=cp]').onclick = async (ev) => { await navigator.clipboard.writeText(anomalyText(a)); ev.target.textContent = '✔ Copié'; };
     const db = document.createElement('button'); db.textContent = '🐞 Créer le défaut dans QA-ALM'; db.dataset.a = 'def';
     card.querySelector('.acts').appendChild(db);
-    db.onclick = async () => { db.disabled = true; const r = await createDefectFromAnomaly(a, finalRun.caseId || ''); db.textContent = `✔ ${r.id} créé dans QA-ALM${r.shot ? ' (capture jointe)' : ''}`; };
+    if (typeof anomalyHtmlButton === 'function') anomalyHtmlButton(card.querySelector('.acts'), a, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString('fr-FR') });
+    db.onclick = async () => { db.disabled = true; if (typeof bugWithGlobal === 'function') bugWithGlobal(a, 'Résultat de l’exécution « ' + p.title + ' »', res.innerHTML, ''); const r = await createDefectFromAnomaly(a, finalRun.caseId || ''); db.textContent = `✔ ${r.id} créé dans QA-ALM${r.shot ? ' (capture jointe)' : ''}`; if (typeof bugHtmlButton === 'function') bugHtmlButton(db, [r.id]); };
   });
+  if (anos.length && typeof anomalyHtmlButton === 'function') anomalyHtmlButton(res.querySelector('[data-a=html]').parentNode, anos, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString('fr-FR') }, `⬇ ${anos.length} anomalie(s) en HTML`);
   res.querySelector('[data-a=addscn]').onclick = () => scenarioAddForm(res, p, finalRun);
   res.querySelector('[data-a=pw]').onclick = () => download(toPlaywright(finalRun), slug(p.title) + '.spec.ts');
   res.querySelector('[data-a=gh]').onclick = () => download(toGherkin(p), slug(p.title) + '.feature');
@@ -1819,7 +1910,8 @@ function describeAction(a, rec) {
 // ---------------- Exports ----------------
 const slug = (s) => (s || 'cas-de-test').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
-function download(content, name, type = 'text/plain') {
+async function download(content, name, type = 'text/plain') {
+  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) { /* on garde l'original */ } }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([content], { type: type === 'application/zip' ? type : type + ';charset=utf-8' }));
   a.download = name;
@@ -1859,7 +1951,7 @@ function pwLoc(a) {
 
 const SPEC_HEADER = [
   "// Identité yopmail générée à chaque exécution, valeurs mémorisées entre étapes",
-  "const YOP = (() => { const login = 'itm-qa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); return { login, email: login + '@yopmail.com', password: 'Qa' + Math.random().toString(36).slice(2, 9) + '7!', inbox: 'https://yopmail.com/fr/?login=' + login }; })();",
+  "const YOP = (() => { const login = 'qa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); return { login, email: login + '@yopmail.com', password: 'Qa' + Math.random().toString(36).slice(2, 9) + '7!', inbox: 'https://yopmail.com/fr/?login=' + login }; })();",
   'const VARS: Record<string, string> = {};'
 ];
 
@@ -1956,25 +2048,48 @@ $('stop').onclick = () => { userStopRequested = true; stopFlag = true; campaignS
 $('almBtn').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('qa-alm.html') });
 // ♿ Audit : la page de l'audit (page ciblée + paramétrage à valider) s'affiche d'abord ; le diagnostic part après validation
 $('audit').onclick = () => (typeof openA11yCard === 'function' ? openA11yCard() : runA11yFromCard(null, null).catch(() => {}));
+/** Lance le diagnostic ♿ : un seul bloc / la page, ou le MÊME test sur plusieurs blocs (résultat par critère et par bloc). */
 async function runA11yFromCard(tabIn, cfgOverride) {
   if (run) return;
+  const list = cfgOverride && Array.isArray(cfgOverride.focuses) ? cfgOverride.focuses.filter(Boolean) : [];
+  if (list.length <= 1) { const res = {}; await runA11yOne(tabIn, cfgOverride, res); return res; }
+  const tab = tabIn || await getTab(), results = [];
+  for (let i = 0; i < list.length; i++) {
+    add('sys', `━━ Bloc ${i + 1}/${list.length} : ${list[i]} ━━`);
+    const res = {};
+    const c = { ...cfgOverride, focus: list[i], focuses: [list[i]] };
+    if (!cfgOverride.expectedEdited) c.expected = a11yExpectedText(c);
+    try { await runA11yOne(tab, c, res); } catch (e) { res.units = res.units || [{ label: 'Diagnostic', st: 'ko', n: 0, detail: e.message }]; }
+    res.focus = list[i]; res.units = res.units || []; results.push(res);
+  }
+  const url = (results.find(r => r.audit) || {}).audit ? results.find(r => r.audit).audit.url : tab.url;
+  const card = add('bot', `<b>📊 Résultat par critère et par bloc — ${list.length} blocs</b><div class="meta">${esc(url)}</div>${a11yMatrixHtml(results)}<div class="acts"><button data-a="mrep">⬇ Rapport HTML (matrice, constats, tableaux de preuve, captures)</button><button data-a="matt">📎 Pièces jointes (captures, HTML, JSON par bloc)</button></div>`, true);
+  if (results.some(r => r.rgaa)) add('bot', `<b>📋 Validation RGAA par bloc</b><table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Bloc</th><th>❌ NC détectés</th><th>⚠ À vérifier</th><th>✍ À juger</th><th>Critères en NC</th></tr></thead><tbody>${results.filter(r => r.rgaa).map(r => `<tr><td><code>${esc(r.focus)}</code></td><td>${r.rgaa.nc.length}</td><td>${r.rgaa.check}</td><td>${r.rgaa.todo}</td><td>${esc(r.rgaa.nc.slice(0, 12).join(', ') || '—')}</td></tr>`).join('')}</tbody></table><div class="meta">Le détail, le jugement critère par critère et le rapport de chaque bloc : bouton « Ouvrir le tableau » de sa carte RGAA.</div>`, true);
+  const nm = 'a11y-blocs-' + slug(new URL(url).pathname || 'page');
+  card.querySelector('[data-a=mrep]').onclick = () => download(a11yMultiReportHtml(results, { url }), nm + '-rapport.html', 'text/html');
+  card.querySelector('[data-a=matt]').onclick = async () => { const n = await a11yDownloadAttachments(results, nm); add('sys', `📎 ${n} fichier(s) téléchargé(s).`); };
+  return { multi: true, results };
+}
+async function runA11yOne(tabIn, cfgOverride, res) {
   const tab = tabIn || await getTab();
   const level = cfgOverride ? '' : $('auditLevel').value;
   if (!(await a11yOn())) { add('sys', A11Y_OFF_MSG); return; }
   const fp = cfgOverride && (cfgOverride.focus || (cfgOverride.criteria || []).length || cfgOverride.critFree) && typeof a11yFocusPlan === 'function' ? a11yFocusPlan(cfgOverride) : null, focusSel = (cfgOverride && cfgOverride.focus) || '';
-  if (focusSel) { const pb = await a11yBlockProbe(tab.id, focusSel).catch(() => ({ found: false })); if (!pb.found) { add('err', `🎯 Bloc introuvable dans la page : « ${focusSel} »${pb.error ? ' (' + pb.error + ')' : ''}. Vérifie le sélecteur ou utilise « Choisir sur la page ».`); return; } }
+  if (focusSel) { const pb = await a11yBlockProbe(tab.id, focusSel).catch(() => ({ found: false })); if (!pb.found) { add('err', `🎯 Bloc introuvable dans la page : « ${focusSel} »${pb.error ? ' (' + pb.error + ')' : ''}. Vérifie le sélecteur ou utilise « Choisir sur la page ».`); res.focus = focusSel; res.units = [{ label: 'Bloc', st: 'ko', n: 0, detail: 'bloc introuvable dans la page' }]; res.met = false; res.why = ['bloc introuvable']; return; } }
   if (fp && fp.unknown.length) add('sys', '⚠ Règle(s) axe inconnue(s), ignorée(s) : ' + fp.unknown.join(', '));
   const wait = add('sys', 'Audit axe-core lancé dans la page « ' + tab.title + ' »' + (focusSel ? ' — bloc ' + focusSel : '') + (fp && fp.rules.length ? ' — ' + fp.rules.length + ' règle(s) ciblée(s)' : '') + ' (panneau ♿ en direct)…');
   try {
-    const onlyFree = fp && fp.free.length && !fp.rules.length;
+    const rc = cfgOverride || {}, onlyFree = fp && fp.free.length && !fp.rules.length;
+    const rgId = /^rg:/.test(rc.critOne || '') ? rc.critOne.slice(3) : '', rgRef2 = rgId ? await rgaaGetRef().catch(() => null) : null, rgRules = rgId ? a11yRgaaRules(rgRef2, rgId) : [];
+    const wantAudit = !onlyFree && !(rgId && !rgRules.length) && (rc.runAxe !== false || (!(fp && fp.rules.length) && (rc.keyboard !== false || rc.reader !== false)));
     let audit = null; const freeRes = [];
-    if (!onlyFree) audit = await runA11yAudit(tab.id, { ...(level ? { level } : {}), ...(cfgOverride ? { cfg: cfgOverride } : {}), ...(focusSel ? { selector: focusSel } : {}), ...(fp && fp.rules.length ? { rules: fp.rules } : {}), live: true });
+    if (wantAudit) audit = await runA11yAudit(tab.id, { ...(level ? { level } : {}), ...(cfgOverride ? { cfg: cfgOverride } : {}), ...(focusSel ? { selector: focusSel, kbdSr: true } : {}), ...(rc.runAxe === false ? { noAxe: true } : {}), ...(fp && fp.rules.length ? { rules: fp.rules } : {}), live: true });
     wait.remove();
-    if (fp && fp.free.length) {
+    if (fp && fp.free.length && rc.runFree !== false) {
       for (const consigne of fp.free) {
         if (typeof panelConfirm === 'function' && !(await panelConfirm(`Le code HTML du bloc « ${focusSel || 'page entière'} » (6 000 caractères au plus, sans script) est envoyé au modèle configuré pour vérifier : « ${consigne} ».\n\nAucune donnée saisie ni mot de passe n’est transmis.`, { ok: 'Vérifier avec l’IA' }))) continue;
         const w2 = add('sys', '🧠 L’IA vérifie : ' + consigne);
-        try { const fr = await a11yFreeCheck(tab.id, focusSel, consigne); freeRes.push({ consigne, r: fr }); w2.remove(); add('bot', a11yFreeCheckHtml(consigne, focusSel, fr), true); }
+        try { const fr = await a11yFreeCheck(tab.id, focusSel, consigne); freeRes.push({ consigne, r: fr }); w2.remove(); const fe = add('bot', a11yFreeCheckHtml(consigne, focusSel, fr) + (focusSel ? '<div class="acts"><button data-a="locblk">📍 Localiser le bloc</button></div>' : ''), true); const fb = fe.querySelector('[data-a=locblk]'); if (fb) fb.onclick = () => a11yFollow(tab.id, { action: 'show', sel: focusSel, text: 'Bloc audité' }).catch(e2 => add('err', 'Localisation impossible : ' + e2.message)); }
         catch (e) { w2.remove(); add('err', '🎯 Vérification IA impossible : ' + e.message); }
       }
     }
@@ -1982,7 +2097,7 @@ async function runA11yFromCard(tabIn, cfgOverride) {
     // Attendu pré-validé, preuve (capture du bloc) et données HTML : à la demande
     if (cfgOverride && (cfgOverride.expected || cfgOverride.proof || cfgOverride.htmldata || cfgOverride.ptable)) {
       const blocking = audit ? audit.violations.filter(v => a11yIsBlocking(v.impact, audit.impactMin)) : [];
-      const notChecked = fp ? Math.max(0, fp.free.length - freeRes.length) : 0, notConf = freeRes.filter(f => f.r.verdict !== 'conforme');
+      const notChecked = fp && rc.runFree !== false ? Math.max(0, fp.free.length - freeRes.length) : 0, notConf = freeRes.filter(f => f.r.verdict !== 'conforme');
       const why = [blocking.length ? `${blocking.length} violation(s) bloquante(s) (${blocking.map(v => v.id).join(', ')})` : '', ...notConf.map(f => `avis IA « ${f.r.verdict} » pour « ${f.consigne} »`), notChecked ? `${notChecked} consigne(s) non vérifiée(s) par l’IA (refus, erreur ou IA indisponible)` : ''].filter(Boolean);
       const pt = cfgOverride.ptable ? await a11yProofTable(tab.id, focusSel, cfgOverride.criteria).catch(() => ({ rows: [], found: false })) : null;
       if (pt && pt.rows.some(r => r.verdict === 'ko')) why.push(`${pt.rows.filter(r => r.verdict === 'ko').length} contrôle(s) HTML/CSS en échec dans le tableau de preuve`);
@@ -1991,16 +2106,64 @@ async function runA11yFromCard(tabIn, cfgOverride) {
       const pb = cfgOverride.htmldata ? await a11yBlockProbe(tab.id, focusSel || 'body', true).catch(() => ({})) : {};
       const exp = cfgOverride.expected || a11yExpectedText(cfgOverride);
       const rep = a11yProofReport({ url: audit ? audit.url : tab.url, focus: focusSel, expected: exp, met, why, pt, audit, free: freeRes, shot, html: pb.html || '' });
-      const card = add('bot', `<b>${met ? '✅ Attendu atteint' : '❌ Attendu non atteint'}</b> — ${esc(exp)}<div class="meta">${met ? 'Aucune violation bloquante' + (freeRes.length ? ' et avis IA conforme.' : '.') : '<b>Pourquoi :</b> ' + why.map(esc).join(' ; ') + '.'}</div>${shot ? `<img alt="Capture du bloc audité" style="max-width:100%;border:1px solid var(--bd);margin-top:6px" src="${shot}">` : (cfgOverride.proof ? '<div class="meta">📸 Capture impossible (bloc hors écran ou onglet non visible).</div>' : '')}${pb.html ? `<details style="margin-top:6px"><summary>🧾 Code HTML du bloc</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:200px;overflow:auto">${esc(pb.html)}</pre></details>` : ''}${pt ? `<details open style="margin-top:6px"><summary><b>📋 Tableau de preuve HTML + CSS ↔ attendu</b></summary>${pt.rows.length ? a11yProofTableHtml(pt, true) : '<div class="meta">Aucun élément contrôlable pour ces critères dans ce bloc.</div>'}</details>` : ''}<div class="acts"><button data-a="rep">⬇ Rapport HTML (attendu, constats, preuve, données)</button></div>`, true);
-      card.querySelector('[data-a=rep]').onclick = () => download(rep, 'a11y-preuve-' + slug(new URL(tab.url).pathname || 'page') + '.html', 'text/html');
+      Object.assign(res, { expected: exp, met, why, pt, shot, html: pb.html || '' });
+      const card = add('bot', `<b>${met ? '✅ Attendu atteint' : '❌ Attendu non atteint'}</b> — ${esc(exp)}<div class="meta">${met ? 'Aucune violation bloquante' + (freeRes.length ? ' et avis IA conforme.' : '.') : '<b>Pourquoi :</b> ' + why.map(esc).join(' ; ') + '.'}</div>${shot ? `<img alt="Capture du bloc audité" style="max-width:100%;border:1px solid var(--bd);margin-top:6px" src="${shot}">` : (cfgOverride.proof ? '<div class="meta">📸 Capture impossible (bloc hors écran ou onglet non visible).</div>' : '')}${pb.html ? `<details style="margin-top:6px"><summary>🧾 Code HTML du bloc</summary><pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:200px;overflow:auto">${esc(pb.html)}</pre></details>` : ''}${pt ? `<details open style="margin-top:6px"><summary><b>📋 Tableau de preuve HTML + CSS ↔ attendu</b></summary>${pt.rows.length ? a11yProofTableHtml(pt, true) : '<div class="meta">Aucun élément contrôlable pour ces critères dans ce bloc.</div>'}</details>` : ''}<div class="acts"><button data-a="rep">⬇ Rapport HTML (attendu, constats, preuve, données)</button>${focusSel ? '<button data-a="locblk" title="Entoure le bloc audité sur la page">📍 Localiser le bloc</button>' : ''}${audit && audit.violations.length ? '<button data-a="locall" title="Place des repères numérotés sur chaque constat dans la page">📍 Localiser les constats</button>' : ''}</div>`, true);
+      const lb = card.querySelector('[data-a=locblk]'); if (lb) lb.onclick = () => a11yFollow(tab.id, { action: 'show', sel: focusSel, text: 'Bloc audité' }).catch(e => add('err', 'Localisation impossible : ' + e.message));
+      const la = card.querySelector('[data-a=locall]'); if (la) la.onclick = async () => { try { const r = await a11yLocate(tab.id, { action: 'all', items: a11yItems(audit).map(it => ({ n: it.n, rule: it.rule, impact: it.impact, help: it.help, sel: it.sel, html: it.html, summary: it.summary, kind: it.kind, type: it.type })) }); add(r.found ? 'bot' : 'err', r.found ? `📍 ${r.found} élément(s) localisé(s) sur la page.` : '📍 Aucun élément localisé sur la page.'); } catch (e) { add('err', 'Localisation impossible : ' + e.message); } };
+      card.querySelector('[data-a=rep]').onclick = () => download(audit ? a11yFullReportHtml(audit, { focus: focusSel, expected: exp, met, why, pt, free: freeRes, shot, html: pb.html || '' }) : rep, 'a11y-preuve-' + slug(new URL(tab.url).pathname || 'page') + '.html', 'text/html');
+    }
+    let rgDetH = null;
+    if (rc.critOne) {
+      try {
+        let rgDet = null, rgMiss = '';
+        if (rgId && rgRef2) {
+          const base = audit || { violations: [], incomplete: [], incompleteIds: [], passIds: [] };
+          let det = rgaaDetect(rgRef2, base);
+          try { det = rgaaFullDetect(rgRef2, await rgaaCollect(tab.id), det); } catch (er) { rgMiss = ' (collecte de la page impossible : ' + er.message + ')'; }
+          rgDet = det[rgId] || { st: 'manual' }; rgDetH = rgDet;
+        }
+        const extra = rgDet && rgDet.st === 'nc' && !(audit && audit.violations.length) ? (rgDet.fails || rgDet.why || ['qa-rgaa-' + rgId]).map(x => 'RGAA ' + rgId + ' @ ' + (typeof x === 'string' ? x : (x && (x.sel || x.el || x.text)) || JSON.stringify(x)).slice(0, 120)) : [];
+        const cr = await a11yCritCompare({ url: audit ? audit.url : tab.url, focus: focusSel, critOne: rc.critOne, violations: audit ? audit.violations : [], free: freeRes, extra });
+        if (rgDet) {
+          cr.ok = !cr.cur.viol.length && !['nc', 'check', 'manual'].includes(rgDet.st);
+          const fx = rc.critMode === 'fix' && cr.prev;
+          cr.head = rgDet.st === 'nc' || cr.cur.viol.length ? (fx ? '❌ Mise en conformité non validée' : '❌ Critère non validé') : rgDet.st === 'check' ? '⚠ À vérifier à la main (doute de l’outil)' : rgDet.st === 'manual' ? '🖐 Non vérifiable automatiquement : à contrôler à la main' : rgDet.st === 'na' ? '⚪ Aucun élément concerné (non applicable proposé)' : (fx ? '🟢 Aucun défaut détecté après correctif (à valider par un humain)' : '🟢 Aucun défaut détecté (à valider par un humain)');
+        }
+        const optTxt = (document.querySelector('[data-ac=critOne] option[value="' + rc.critOne.replace(/"/g, '') + '"]') || {}).textContent || rc.critOne;
+        let html = a11yCritVerdictHtml({ focus: focusSel }, cr, rc.critMode, optTxt);
+        if (rgDet) {
+          const stt = RGAA_STATUS[rgDet.st] || RGAA_STATUS.manual, rcrit = a11yRgaaCrit(rgRef2, rgId);
+          html += `<div style="margin:6px 0;padding:6px;border-radius:6px;background:${stt.color}"><b>${stt.icon} RGAA ${esc(rgId)} : ${esc(stt.label)}</b>${rgDet.why && rgDet.why.length ? '<div class="meta">' + rgDet.why.slice(0, 4).map(esc).join(' ; ') + '</div>' : ''}${rgRules.length ? '<div class="meta">Règles axe-core liées : ' + esc(rgRules.join(', ')) + '</div>' : '<div class="meta">Aucune règle automatique liée à ce critère : seule la collecte de la page et le contrôle manuel s’appliquent.</div>'}${rgMiss ? '<div class="meta">⚠' + esc(rgMiss) + '</div>' : ''}</div>`;
+          if (rcrit && rcrit.tests && rcrit.tests.length) html += `<details ${['manual', 'okauto', 'na'].includes(rgDet.st) ? 'open' : ''}><summary><b>🖐 Tests RGAA à dérouler à la main (${rcrit.tests.length})</b></summary><ol style="margin:2px 0 2px 18px;padding:0;font-size:11.5px">${rcrit.tests.map(t => `<li><b>${esc(t.id)}</b> — ${esc(String(t.text).replace(/\s+/g, ' ').slice(0, 220))}</li>`).join('')}</ol><div class="meta">Le statut automatique ne remplace pas ces tests : un critère « aucun défaut détecté » reste à valider par un humain.</div></details>`;
+        }
+        add('bot', html, true);
+      } catch (e) { add('err', 'Verdict du critère indisponible : ' + e.message); }
+    }
+    // Résultat par critère pour ce bloc, avec rapport et pièces jointes
+    Object.assign(res, { focus: focusSel, audit, free: freeRes });
+    if (rc.proofEach && audit && audit.violations.length && typeof a11yCaptureProofs === 'function') { const w3 = add('sys', '📸 Preuve par constat : capture des éléments en défaut…'); try { const np = await a11yCaptureProofs(tab, audit); w3.remove(); { const w4 = add('sys', `📸 ${np} preuve(s) capturée(s) (12 éléments au plus).`); setTimeout(() => w4.remove(), 8000); } } catch (e) { w3.remove(); add('err', 'Preuves par constat impossibles : ' + e.message); } }
+    if (rc.runRgaa && typeof a11yRgaaRun === 'function') { try { res.rgaa = await a11yRgaaRun(tab, audit, focusSel); } catch (e) { add('err', '📋 Validation RGAA impossible : ' + e.message); } }
+    if (rc.criteria && (rc.criteria.length || rc.critFree || rc.critOne || focusSel)) {
+      try {
+        res.units = a11yUnits(rc, audit, freeRes, rgId ? { id: rgId, det: rgDetH || { st: 'manual' }, rules: rgRules, title: (a11yRgaaCrit(rgRef2, rgId) || {}).title } : null);
+        if (res.met === undefined) res.met = !res.units.some(u => u.st === 'ko' || u.st === 'check');
+        if (!res.expected) res.expected = rc.expected || a11yExpectedText(rc);
+        const url0 = audit ? audit.url : tab.url, cardU = add('bot', `<b>📊 Résultat par critère</b> — bloc <code>${esc(focusSel || 'page entière')}</code>${a11yUnitsHtml(res)}<div class="acts"><button data-a="urep">⬇ Rapport HTML (preuves incluses)</button><button data-a="uatt">📎 Pièces jointes (capture, HTML, JSON)</button></div>${rc.proof || rc.htmldata || rc.ptable ? '' : '<div class="meta">Aucune preuve cochée (📸 capture, 🧾 HTML, 📋 tableau) : le rapport ne contiendra que les constats.</div>'}`, true);
+        const nm0 = 'a11y-' + slug(focusSel || 'page') + '-' + slug(new URL(url0).pathname || 'page');
+        cardU.querySelector('[data-a=urep]').onclick = () => download(a11yMultiReportHtml([res], { url: url0 }), nm0 + '-rapport.html', 'text/html');
+        cardU.querySelector('[data-a=uatt]').onclick = async () => { const n = await a11yDownloadAttachments([res], nm0); add('sys', `📎 ${n} fichier(s) téléchargé(s).`); };
+      } catch (e) { add('err', 'Résultat par critère indisponible : ' + e.message); }
     }
     if (!audit) return;
     if (audit.fallbackFrom) add('sys', '⚠ axe-core indisponible sur cette page (' + audit.fallbackFrom + ') : analyse IA de secours, à vérifier manuellement.');
     await rememberA11yAudit(audit);
-    const el = add('bot', a11yHtml(audit) + '<div class="acts"><button data-a="md">⬇ Rapport Markdown</button><button data-a="json">⬇ JSON</button><button data-a="pw">⬇ Spec Playwright</button></div>', true);
+    const el = add('bot', a11yHtml(audit) + '<div class="acts"><button data-a="md">⬇ Rapport Markdown</button><button data-a="json">⬇ JSON</button><button data-a="pw">⬇ Spec Playwright</button><button class="primary" data-a="rhtml">🌐 Rapport d’exécution (HTML)</button><button data-a="redit" title="Modifier le rapport (brouillon) et gérer ses versions">✏ Modifier le rapport · versions</button></div>', true);
     const name = 'a11y-' + slug(new URL(audit.url).pathname || 'page');
+    el.querySelector('[data-a=rhtml]').onclick = () => download(a11yFullReportHtml(audit, { focus: (typeof cfgOverride !== 'undefined' && cfgOverride && cfgOverride.focus) || '' }), name + '-rapport-execution.html', 'text/html');
+    el.querySelector('[data-a=redit]').onclick = () => repEditorCard(audit, (typeof cfgOverride !== 'undefined' && cfgOverride && cfgOverride.focus) || '', (h) => add('bot', h, true)).catch(e => add('err', 'Éditeur de rapport : ' + e.message));
     el.querySelector('[data-a=md]').onclick = () => download(a11yMarkdown(audit), name + '.md');
     bindA11yCard(el, audit, tab.id);
+    try { recapA11yAttach(audit, tab, (typeof cfgOverride !== 'undefined' && cfgOverride && cfgOverride.focus) || ''); } catch (e) { add('err', 'Récapitulatif indisponible : ' + e.message); }
     el.querySelector('[data-a=json]').onclick = () => download(JSON.stringify(audit, null, 2), name + '.json');
     el.querySelector('[data-a=pw]').onclick = () => download(toPlaywright({
       plan: { title: 'Accessibilité ' + audit.level + ' — ' + new URL(audit.url).pathname }, startUrl: audit.url, verdict: audit.violations.some(v => a11yIsBlocking(v.impact, audit.impactMin)) ? 'FAIL' : 'PASS',
@@ -2058,6 +2221,7 @@ function welcomeHtml(text) {
 /** Déclare l'étape non exécutée comme anomalie : fiche QA-ALM (Anomalies) + ticket prêt à copier. */
 async function declareStepAnomaly(run, i, caseId) {
   let a = null;
+  { const st = run && run.steps && run.steps[i]; if (st && st.status !== 'fail') { st.status = 'fail'; st.reason = st.reason || st.lastReason || 'Résultat non conforme'; } } // constat affiché avant la clôture du pas
   try { a = buildAnomalies(run).find(x => x.etape === i + 1 && x.type === 'Fonctionnelle'); } catch (e) { add('err', 'Ticket impossible : ' + e.message); return; }
   if (!a) { add('err', 'Ticket impossible : étape introuvable dans l’exécution'); return; }
   const text = anomalyText(a);
@@ -2112,7 +2276,7 @@ function welcome() {
 3. J’exécute les cas validés en direct dans l’onglet du site.
 4. Tu vois les résultats ici et tu les télécharges (rapport HTML avec captures, CSV, fiches anomalies à copier dans Jira).
 
-▶ Rejouer des scénarios sauvegardés, directement dans le chat : « /rejouer », « rejoue les scénarios de la squad Tunnel d’achat », « rejoue tous les E2E », « relance les scénarios en échec », « rejoue « TNR Ajout panier » sans Chrome » ou « … en fond ».`), true);
+▶ Rejouer des scénarios sauvegardés, directement dans le chat : « /rejouer », « rejoue les scénarios de la squad Parcours principal », « rejoue tous les E2E », « relance les scénarios en échec », « rejoue « TNR Ajout panier » sans Chrome » ou « … en fond ».`), true);
 }
 welcome();
 
@@ -3039,6 +3203,7 @@ async function openScenariosCard(opts = {}) {
 
 // ======================= Exécution automatique (fenêtre ouverte par une programmation) =======================
 async function autoDownload(content, filename, type) {
+  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) {} }
   const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
   if (chrome.downloads && chrome.downloads.download) await chrome.downloads.download({ url, filename: 'QA-Agent/' + filename, saveAs: false, conflictAction: 'uniquify' });
   else download(content, filename, type);
@@ -3245,6 +3410,16 @@ function chainRuns(runs) {
 })();
 $('sessBtn').onclick = () => sessPanelToggle();
 if ($('agentUpd')) $('agentUpd').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + '#majagents' }); // 🔄 MAJ des agents : dans les Options
+/** Case 💳 : désactivée si l'environnement actif est de production ; cochée d'office seulement si l'option « par défaut » est active. */
+async function payRunRefresh() {
+  const c = $('payRun'); if (!c) return;
+  try {
+    const e = await activeEnv(), r = e && e.url ? await payEnvCheck(e.url, false) : { ok: false, why: 'aucun environnement actif' }, cfg = await payCfg();
+    c.disabled = !r.ok; c.title = r.ok ? 'Environnement actif hors production : ' + (e.label || e.id) : 'Paiement indisponible : ' + r.why;
+    c.checked = r.ok && cfg.defaultOn;
+  } catch (_) { /* case laissée telle quelle */ }
+}
+payRunRefresh(); try { chrome.storage.onChanged.addListener((ch) => { if (ch.scope || ch.payCfg || ch.aiGuard) payRunRefresh(); }); } catch (_) { /* hors extension */ }
 (async () => { const c = $('envLockRun'); if (!c) return; const { envLockOn } = await chrome.storage.local.get('envLockOn'); c.checked = envLockOn !== false; c.onchange = () => chrome.storage.local.set({ envLockOn: c.checked }); })();
 $('searchBtn').onclick = () => { if (typeof window.mecaOpenHelp === 'function') window.mecaOpenHelp(); else add('err', 'Le mécanicien est désactivé (Options → Modules).'); };
 $('helpBtn').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('guide.html') + '#' + ({ jira: 'jira', tc: 'generation', learn: 'apprendre', models: 'apprendre', scn: 'scenarios', run: 'executer' }[mode] || 'premiers-pas') });
@@ -3329,7 +3504,7 @@ async function recordAlmUpdate(caseId, before, after, stepNo, newData = {}) {
 /** Panneau bloquant : l'étape n'a pas abouti après 2 tentatives. Résout avec {action, expected} ou null (passer). */
 function askStepAdjust(step, i, verdict, p, traceEl) {
   return new Promise(resolve => {
-    const el = add('err adjust', `<b>✏ Pas ${i + 1} bloqué après 2 tentatives</b>${stepBlockHtml(stepBlockExplain(step, verdict))}
+    const el = add('err adjust', `<b>✏ Pas ${i + 1} bloqué après ${(step.failedAttempts || []).length + 1} tentatives — constat à ajuster ou à déclarer</b>${step.pageError ? `<div class="blockx"><b>🛑 Page en erreur (${esc(step.pageError.kind)}) :</b> « ${esc(step.pageError.message)} »<div class="meta">Défaut du site : déclare l’anomalie plutôt que d’ajuster le pas.</div></div>` : ''}${stepBlockHtml(stepBlockExplain(step, verdict))}
       <label class="meta">Action</label><textarea class="adj-a" rows="2" style="width:100%">${esc(step.src ?? step.action)}</textarea>
       <label class="meta">Résultat attendu</label><textarea class="adj-e" rows="2" style="width:100%">${esc(step.srcExpected ?? step.expected)}</textarea>
       <div class="acts"><button class="primary" data-adj="save">✅ Valider la modification (enregistrée dans le test) et rejouer</button>${i > 0 ? '<button data-adj="back">⏮ Revenir au pas précédent</button>' : ''}<button data-adj="bug">🐞 Déclarer l’anomalie</button><button data-adj="skip">⏭ Passer ce pas</button></div>`, true);

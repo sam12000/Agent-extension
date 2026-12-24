@@ -61,18 +61,27 @@ async function llmListModels(inputId, v) {
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;align-items:center;margin:2px 0 6px;flex-wrap:wrap';
     const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = '🔄 Liste à jour du fournisseur'; btn.style.cssText = 'width:auto;margin:0;padding:3px 10px;font-size:12px;background:#eee;color:#1d1d1d';
     const msg = document.createElement('small'); msg.textContent = 'Tu peux aussi taper n’importe quel identifiant de modèle.';
-    btn.onclick = async () => {
-      btn.disabled = true; msg.textContent = 'Lecture de la liste…';
+    const chips = document.createElement('div'); chips.dataset.models = id; chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px;max-height:110px;overflow:auto';
+    const run = async (auto) => {
+      btn.disabled = true; msg.textContent = auto ? 'Détection des modèles accessibles avec cette clé…' : 'Lecture de la liste…';
       try {
         const prov = id === 'execModel' ? ($('execProvider').value || $('provider').value) : null;
         const target = prov ? ({ anthropic: 'anthropicModel', gemini: 'geminiModel', openai: 'openaiModel', mistral: 'mistralModel', custom: 'customModel' }[prov]) : id;
         const list = await llmListModels(target, values());
-        fill(id, list.length ? list : base); msg.textContent = `✔ ${list.length} modèle(s) disponible(s) — clique dans le champ pour choisir, ou tape un autre identifiant.`;
-        if (list.length) { input.focus(); }
-      } catch (e) { msg.textContent = '❌ ' + e.message + ' — la liste intégrée reste proposée.'; }
+        fill(id, list.length ? list : base); msg.textContent = `✔ ${list.length} modèle(s) accessible(s) avec cette clé — clique sur un modèle pour le choisir, ou tape un autre identifiant.`;
+        chips.textContent = ''; list.slice(0, 60).forEach(m => { const c = document.createElement('button'); c.type = 'button'; c.textContent = m; c.title = 'Choisir ce modèle'; c.style.cssText = 'width:auto;margin:0;padding:1px 8px;font-size:11px;border-radius:99px;background:#f4f4f6;color:#1d1d1d;border:1px solid #d4d4d8;cursor:pointer'; if (m === input.value) { c.style.background = '#ede9fe'; c.style.fontWeight = '700'; } c.onclick = () => { input.value = m; input.dispatchEvent(new Event('change', { bubbles: true })); chips.querySelectorAll('button').forEach(x => { x.style.background = x === c ? '#ede9fe' : '#f4f4f6'; x.style.fontWeight = x === c ? '700' : '400'; }); }; chips.appendChild(c); });
+        if (list.length > 60) { const more = document.createElement('small'); more.textContent = '… et ' + (list.length - 60) + ' autre(s) dans la liste du champ'; chips.appendChild(more); }
+        if (list.length && !auto) { input.focus(); }
+      } catch (e) { chips.textContent = ''; msg.textContent = (auto ? '⚠ Modèles non détectés : ' : '❌ ') + e.message + ' — la liste intégrée reste proposée.'; }
       finally { btn.disabled = false; }
     };
-    row.append(btn, msg); input.after(row);
+    btn.onclick = () => run(false);
+    row.append(btn, msg); input.after(row); row.after(chips);
+    // Détection AUTOMATIQUE : dès qu'une clé (ou l'adresse du service) est renseignée, la liste des modèles accessibles s'affiche
+    const keyIds = id === 'execModel' ? ['anthropicKey', 'geminiKey', 'openaiKey', 'mistralKey', 'customKey', 'customBaseUrl', 'execProvider', 'provider'] : id === 'customModel' ? ['customKey', 'customBaseUrl', 'customAuth'] : [id.replace('Model', 'Key')];
+    let timer = null; const sched = () => { clearTimeout(timer); timer = setTimeout(() => { const prov = id === 'execModel' ? ($('execProvider') && $('execProvider').value || $('provider').value) : null; const tgt = prov ? ({ anthropic: 'anthropicModel', gemini: 'geminiModel', openai: 'openaiModel', mistral: 'mistralModel', custom: 'customModel' }[prov]) : id; const kk = { anthropicModel: 'anthropicKey', geminiModel: 'geminiKey', openaiModel: 'openaiKey', mistralModel: 'mistralKey', customModel: 'customBaseUrl' }[tgt]; const kv = ($(kk) && $(kk).value || '').trim(); if (kv.length > (tgt === 'customModel' ? 8 : 15)) run(true); else { chips.textContent = ''; } }, 900); };
+    ['change', 'input'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target && keyIds.includes(e.target.id)) sched(); })); // délégué : fonctionne même si le champ est recréé
+    setTimeout(sched, 1500); // clés déjà enregistrées
   }
   // Préréglages des services compatibles OpenAI
   const url = $('customBaseUrl');

@@ -330,7 +330,7 @@ const MODULE_LABELS = {
   scn: '🗂 Scénarios', run: '🧪 Chat libre', perf: '⏱ Performance (test exploratoire)', e2e: '🔗 Test E2E (parcours multi-squads)', ver: '🔀 Comparaison de versions', build: '🧱 Construire un scénario', tabs: '🪟 Multi-onglets', pin: '📌 Épingler l’agent à l’onglet', aide: '❓ Aide et manuel',
   a11y: '♿ Accessibilité', legal: '⚖️ Juridique e-commerce', cyber: '🛡 Cyber (failles de sécurité)', explo: '🔭 Exploratoire (normes générales)', playwright: '🎭 Playwright (exports)', vitesse: '⚡ Vitesse d’exécution', profils: '👤 Profils de connexion', figma: '🎨 Figma', n8n: '🔌 Automatisation n8n',
   depot: '💾 Dépôt local', memory: '🧠 Mémoire des tests', agents: '🤖 Agents, sites et comptes',
-  mecanicien: '🔧 Mécanicien (diagnostic et correctifs)', pagectl: '🎯 Contrôles par page', scout: '🐺 Le Loup (agent explorateur)',
+  mecanicien: '🔧 Mécanicien (diagnostic et correctifs)', pagectl: '🎯 Contrôles par page', scout: '🧭 L’Explorateur (agent explorateur)',
   tracking: '🏷 Tracking', ihm: '🎨 IHM (maquette Figma)', yop: '📧 Comptes de test', tags: '📑 Pages testées', alm: '📋 QA-ALM'
 };
 async function getModulesDraft() {

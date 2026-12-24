@@ -57,7 +57,7 @@ async function getLLMConfig() {
 }
 
 /** 🚫 Garde-fou PROD : aucune donnée de page ni capture ne part vers un fournisseur d'IA depuis un hôte de production. */
-const PROD_HOSTS_DEFAULT = ['www.intermarche.com', 'intermarche.com'];
+const PROD_HOSTS_DEFAULT = []; // à renseigner dans Options → Garde-fous IA (hôtes de production où l’IA est interdite)
 async function llmProdGuardCfg() {
   try { const { aiGuard = {} } = await chrome.storage.local.get('aiGuard'); return { on: aiGuard.on !== false, hosts: Array.isArray(aiGuard.hosts) ? aiGuard.hosts : PROD_HOSTS_DEFAULT, runCap: Number(aiGuard.runCap) >= 0 && aiGuard.runCap !== undefined && aiGuard.runCap !== '' ? Number(aiGuard.runCap) : 200 }; }
   catch (_) { return { on: true, hosts: PROD_HOSTS_DEFAULT, runCap: 200 }; }
@@ -100,6 +100,8 @@ function withTimeout(promise, ms, label) {
 }
 
 async function callLLM(system, messages, opts = {}) {
+  // Profil d'usage + langue de sortie (profile.js) ; jeton ⟦SITE⟧ des prompts d'origine remplacé
+  if (typeof qaPromptAdapt === 'function') { try { system = await qaPromptAdapt(system, opts); messages = await qaMessagesAdapt(messages); } catch (_) { /* profil illisible : prompt d'origine */ } }
   // Garde-fous : jamais d'IA sur un hôte de production ; plafond d'appels par exécution
   const guard = await llmProdGuardCfg();
   if (guard.on && !opts.allowProd) {
@@ -119,7 +121,7 @@ async function callLLM(system, messages, opts = {}) {
   const ms = await getTimingMs('llm');
   try {
     return await withTimeout(dispatch(), ms, 'Le modèle IA');
-  } finally { LLM_STATS.calls++; LLM_STATS.ms += Date.now() - t0; }
+  } finally { if (!opts.noStats) { LLM_STATS.calls++; LLM_STATS.ms += Date.now() - t0; } }
 }
 /** Début d'une exécution : repart de zéro pour le plafond d'appels et le suivi des jetons. */
 function llmRunStart() { LLM_STATS.runBase = LLM_STATS.calls; LLM_STATS.runIn0 = LLM_STATS.inTok || 0; LLM_STATS.runOut0 = LLM_STATS.outTok || 0; }

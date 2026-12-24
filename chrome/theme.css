@@ -117,3 +117,39 @@ ul.meta-list{margin:4px 0;padding-left:18px;font-size:12px}
 .wolf-act{border:1px dashed var(--bd);border-radius:6px;padding:4px 6px;display:flex;flex-direction:column;gap:4px}
 .wolf-act legend{font-size:12px;font-weight:600}
 .wolf-step button[data-wed]{border:0;background:transparent;cursor:pointer}
+
+/* Champs cassés : un fieldset a par défaut min-width:min-content, ce qui l'élargit au-delà du panneau (champs et listes coupés à droite) */
+fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
+fieldset select, fieldset input:not([type=checkbox]):not([type=radio]), fieldset textarea { max-width: 100%; box-sizing: border-box; }
+fieldset legend { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+select { max-width: 100%; text-overflow: ellipsis; }
+
+/* ⚙ Options : lisibilité et organisation */
+body.opt-page { line-height: 1.5; counter-reset: optsec; }
+body.opt-page h2.fold-h { counter-increment: optsec; padding: 8px 10px; margin: 8px 0 0; background: var(--card, #f7f7f9); border: 1px solid var(--bd, #e3e3e6); border-left: 5px solid #7c3aed; }
+body.opt-page h2.fold-h::before { content: counter(optsec) ". "; color: #7c3aed; font-weight: 800; margin-right: 4px; }
+body.opt-page h2.fold-h:not(.closed) { background: #ede9fe; }
+body.opt-page .fold-body { padding: 6px 4px 10px 12px; border-left: 2px solid #ddd6fe; margin-left: 4px; }
+body.opt-page .fold-body label { margin-top: 8px; }
+body.opt-page .fold-body small, body.opt-page .fold-body .meta { color: var(--mut, #5b5b66); }
+#optTop { position: sticky; top: 0; z-index: 60; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 0; background: var(--bg, #fff); border-bottom: 1px solid var(--bd, #e3e3e6); }
+#optTop input[type=search] { flex: 1 1 180px; min-width: 140px; padding: 6px 10px; border: 1px solid var(--bd, #ccc); border-radius: 8px; }
+#optTop select { flex: 1 1 150px; min-width: 120px; padding: 6px; }
+#optTop button { width: auto; margin: 0; padding: 5px 10px; font-size: 12.5px; background: var(--bg, #fff); color: inherit; border: 1px solid var(--bd, #ccc); }
+#optTop .optcount { font-size: 12px; color: var(--mut, #5b5b66); }
+.fold-hit > mark, mark.optmark { background: #fde68a; color: inherit; border-radius: 3px; }
+#globalBar { padding: 6px 12px !important; }
+#globalBar h2 { display: inline-block; margin: 0 12px 0 0 !important; font-size: 14px !important; }
+#globalBar p { display: none; }
+#globalBar button { width: auto; margin: 2px 6px 2px 0; padding: 6px 12px; }
+#globalBar #ok:empty { display: none; }
+
+/* ---- 3.190.1 : éléments grisés quand l'IA n'est pas configurée (ai-gate.js) ---- */
+.qa-ai-off, .hl-item.qa-ai-off-item { opacity: .45; filter: grayscale(1); cursor: help; }
+.hl-item.qa-ai-off-item .hl-txt::after, #scoutBtn.qa-ai-off::after { content: " 🔒"; }
+fieldset.qa-ai-block-off > :not(legend):not(.qa-ai-note) { opacity: .5; filter: grayscale(.9); pointer-events: none; user-select: none; }
+.qa-ai-note { margin: 6px 0; padding: 8px 10px; border: 1px dashed #94a3b8; border-radius: 8px; background: #f8fafc; color: #334155; font-size: 12.5px; }
+.qa-ai-note button { margin-left: 6px; padding: 3px 9px; font-size: 12px; border-radius: 6px; cursor: pointer; }
+
+/* 3.190.5 : texte du repli traduisible (la variable est renseignée par i18n.js) */
+.m.folded .fold-title::after, .wolf-b.wf-folded .wf-title::after { content: var(--qa-fold-hint, ' · replié, clic pour déplier'); }

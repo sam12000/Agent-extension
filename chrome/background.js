@@ -1,6 +1,6 @@
 // Service worker : identité d'onglet + déclenchement des scénarios programmés (chrome.alarms).
 // Chrome / Edge : service worker (importScripts) · Firefox : page d'arrière-plan (scripts listés dans le manifeste)
-if (typeof importScripts === 'function' && typeof getScenarios === 'undefined') importScripts('scenarios.js', 'llm.js', 'n8n.js', 'team.js');
+if (typeof importScripts === 'function' && typeof getScenarios === 'undefined') importScripts('scenarios.js', 'profile.js', 'llm.js', 'n8n.js', 'team.js');
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Mécanicien affiché sur une page du site : l’appel au modèle IA passe par l’arrière-plan (pas de CORS depuis la page)
@@ -16,7 +16,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'pin:apply') { applyPanelPin().then(() => sendResponse(true)); return true; }
 });
 
-/* ---------- Smoke Runner : le runner est déclaré pour intermarche.com ; sur un autre site (URL de base des options), il est injecté ---------- */
+/* ---------- Smoke Runner : le runner est injecté sur le site à tester (URL de base des options) ; il est injecté ---------- */
 async function ensureSmokeRunner(tabId) {
   try {
     const t = await chrome.tabs.get(tabId);
@@ -158,7 +158,7 @@ async function launchScenario(id, trigger, caseId) {
   }
   await chrome.storage.local.set({ runnerLock: { at: Date.now(), id } });
   const first = cases.find(t => t.status === 'validated' && t.automatable !== false) || cases[0];
-  const startUrl = (first && first.startUrl) || 'https://int-www.dev.intermarche.com/accueil';
+  const startUrl = (first && first.startUrl) || 'https://example.com/accueil';
   // Aucune nouvelle fenêtre : le site s'ouvre dans un onglet de la fenêtre courante,
   // et les modules (progression, résultats) s'affichent dans le panneau latéral de cet onglet.
   // Fenêtre cible = la fenêtre normale active ; on n'ouvre le panneau latéral automatiquement que pour un lancement demandé par la testeuse.

@@ -1,4 +1,4 @@
-// 🐺 Pièces jointes du Loup : lecture locale de fichiers collés / glissés / choisis (texte, Word, Excel, PowerPoint, PDF, images).
+// 🧭 Pièces jointes de l’Explorateur : lecture locale de fichiers collés / glissés / choisis (texte, Word, Excel, PowerPoint, PDF, images).
 // Rien n'est envoyé ici : le texte extrait (ou l'image / le PDF) part au modèle configuré seulement après confirmation dans le chat.
 const WOLF_TXT_RE = /\.(txt|md|csv|tsv|json|xml|html?|log|ya?ml|js|ts|feature|gherkin|eml|ini|sql|srt)$/i;
 const WOLF_MAX = 8 * 1024 * 1024;

@@ -132,7 +132,7 @@ mark{background:#fde68a;color:#1d1d1d}
   <h3>Checklist de démarrage (10 minutes)</h3>
   <ul class="chk">
     <li><label><input type="checkbox" data-k="c1"> Ouvrir <a href="options.html">⚙ Options</a> → choisir le modèle d’IA, coller la clé API, cliquer sur <b>🔌 Tester la connexion IA</b>.</label></li>
-    <li><label><input type="checkbox" data-k="c2"> Options → Jira : site (ex. mousquetaires.atlassian.net) puis <b>🔌 Tester l’accès Jira</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c2"> Options → Jira : site (ex. monentreprise.atlassian.net) puis <b>🔌 Tester l’accès Jira</b>.</label></li>
     <li><label><input type="checkbox" data-k="c3"> Options → Compte de test : e-mail et mot de passe du compte de <b>recette</b>.</label></li>
     <li><label><input type="checkbox" data-k="c4"> Ouvrir le site de recette dans un onglet, puis l’icône de l’extension → <b>💬 Ouvrir le chat de test</b>.</label></li>
     <li><label><input type="checkbox" data-k="c5"> Onglet 📋 Ticket → cas : coller une clé Jira (ex. <code>COL-11520</code>) et envoyer.</label></li>
@@ -641,7 +641,7 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="maj">
   <h2>Mises à jour par version</h2>
   <p class="lead">Chaque version ajoute son entrée ici. La version affichée en haut de page est celle de l’extension installée.</p>
-  <div id="majList"></div>
+  <div id="majList" data-no-i18n></div>
 </section>
 
 <section id="lancer">
@@ -709,11 +709,15 @@ mark{background:#fde68a;color:#1d1d1d}
 </div>
 <script src="guide.js"></script>
 <script src="team.js"></script>
+<script src="profile.js"></script>
 <script src="llm.js"></script>
 <script src="prompts.js"></script>
 <script src="knowledge.js"></script>
 <script src="bug-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
+<script src="i18n-en.js"></script>
+<script src="i18n-guide-en.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>

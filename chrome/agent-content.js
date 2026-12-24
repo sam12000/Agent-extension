@@ -40,14 +40,17 @@
     };
   }
 
-  function snapshot() {
+  function snapshot(focus) {
     document.querySelectorAll('[data-qa-ref]').forEach(e => e.removeAttribute('data-qa-ref'));
     // Chaque élément est décrit UNE fois (le tri appelait describe() à chaque comparaison : lent sur les grandes pages)
     const described = [...document.querySelectorAll(INTERACTIVE)].filter(isVisible).map(el => ({ el, d: describe(el) }));
     // priorité : visibles dans le viewport, puis le reste (ordre du document conservé) ; plafond pour limiter les tokens
     const ordered = described.filter(x => x.d.inViewport).concat(described.filter(x => !x.d.inViewport)).slice(0, 160);
-    const elements = ordered.map(({ el, d }, i) => { el.setAttribute('data-qa-ref', String(i)); return { ref: i, ...d }; });
+    let fEls = [], fInfo = [];
+    (Array.isArray(focus) ? focus : []).slice(0, 5).forEach(sel => { try { const l = [...document.querySelectorAll(sel)]; fEls = fEls.concat(l); const f = l[0]; fInfo.push({ sel, found: !!f, tag: f ? f.tagName.toLowerCase() + (f.type ? ':' + f.type : '') : '', text: f ? String(f.value || f.innerText || f.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 80) : '' }); } catch (_) { fInfo.push({ sel, found: false, tag: '', text: '', bad: true }); } });
+    const elements = ordered.map(({ el, d }, i) => { el.setAttribute('data-qa-ref', String(i)); const inF = fEls.length && fEls.some(f => f === el || f.contains(el)); return { ref: i, ...d, ...(inF ? { inFocus: true } : {}) }; });
     return {
+      focus: fInfo,
       url: location.href,
       title: document.title,
       login: loginHint(),
@@ -259,7 +262,7 @@
     if (!!msg.inFrame === IS_TOP) return;
     if (msg.type === 'agent:ping') { sendResponse('pong'); return; }
     if (msg.type === 'agent:texts') { sendResponse(pageTexts()); return; }
-    if (msg.type === 'agent:snapshot') { const s = snapshot(); s.frameSize = [innerWidth, innerHeight]; sendResponse(s); return; }
+    if (msg.type === 'agent:snapshot') { const s = snapshot(msg.focus); s.frameSize = [innerWidth, innerHeight]; sendResponse(s); return; }
     if (msg.type === 'agent:act') {
       let done = false;
       const respond = (r) => { if (!done) { done = true; sendResponse(r); } };

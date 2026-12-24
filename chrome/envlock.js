@@ -1,5 +1,5 @@
 // 🔒 Verrou d'environnement — pendant une exécution (cas, campagne, parcours E2E), l'agent reste sur l'environnement actif
-// au lancement (INT par défaut). Toute navigation vers un autre environnement configuré (HML, PPR…) est refusée,
+// au lancement (environnement par défaut). Toute navigation vers un autre environnement configuré (autres environnements…) est refusée,
 // et le lancement est bloqué si un site (front, back-office…) ou l'onglet pointe déjà vers un autre environnement.
 
 let envPin = null;          // { id, label, host } figé pour la durée de l'exécution
@@ -60,4 +60,26 @@ async function envPreflight(cases, tab) {
     }
   }
   return null;
+}
+
+
+// 💳 Validation de commande et paiement : possible UNIQUEMENT hors production.
+//  Hors production = hôte d'un environnement configuré (environnements configurés…), ou d'un hôte de paiement de test ajouté en Options,
+//  ou (garde de production active) d'un hôte du périmètre qui n'est pas listé comme production. Un hôte de production est toujours refusé.
+async function payCfg() { try { const { payCfg: c = {} } = await chrome.storage.local.get('payCfg'); return { defaultOn: !!c.defaultOn, hosts: Array.isArray(c.hosts) ? c.hosts : [] }; } catch (_) { return { defaultOn: false, hosts: [] }; } }
+const payHostMatch = (h, p) => { p = String(p || '').trim().toLowerCase().replace(/^www\./, ''); h = String(h || '').toLowerCase().replace(/^www\./, ''); if (!p || !h) return false; return p.startsWith('*.') ? h.endsWith(p.slice(1)) : h === p; };
+/** { ok, why, label, host } : le paiement est-il permis sur cette adresse ? `fromRun` = environnement du lancement (pour les hôtes de paiement de test). */
+async function payEnvCheck(url, fromRun) {
+  let host = ''; try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) return { ok: false, why: 'adresse non web' }; host = u.hostname.toLowerCase(); } catch (_) { return { ok: false, why: 'adresse illisible' }; }
+  let prodHosts = typeof PROD_HOSTS_DEFAULT !== 'undefined' ? [...PROD_HOSTS_DEFAULT] : [], guardOn = true;
+  try { const g = typeof llmProdGuardCfg === 'function' ? await llmProdGuardCfg() : null; if (g) { guardOn = g.on; prodHosts = prodHosts.concat(g.hosts || []); } } catch (_) { /* défaut */ }
+  const envs = await getScopeEnvs().catch(() => []);
+  envs.filter(e => e.url && (/^(prod|prd|production)$/i.test(String(e.id)) || /^(prod|prd|production)$/i.test(String(e.label || '')))).forEach(e => prodHosts.push(envHostOf(e.url)));
+  if (prodHosts.some(p => payHostMatch(host, p))) return { ok: false, why: `${host} est un hôte de PRODUCTION : validation de commande et paiement interdits` };
+  const env = envs.find(e => e.url && (envHostOf(e.url).replace(/^www\./, '') === host.replace(/^www\./, '') || host.endsWith('.' + envHostOf(e.url).replace(/^www\./, ''))));
+  if (env) return { ok: true, label: env.label || String(env.id).toUpperCase(), host };
+  const c = await payCfg();
+  if (fromRun && c.hosts.some(p => payHostMatch(host, p))) return { ok: true, label: 'hôte de paiement de test', host };
+  try { if (guardOn && typeof isAllowedUrl === 'function' && await isAllowedUrl(url)) return { ok: true, label: 'hors production', host }; } catch (_) { /* hors périmètre */ }
+  return { ok: false, why: `${host} n’est ni un environnement configuré (Options → Périmètre) ni un hôte de paiement de test` };
 }

@@ -473,7 +473,7 @@ function renderAnomalies() {
   $('aSev').innerHTML = SEVS.map(s => `<option>${s}</option>`).join('');
   $('aStatus').innerHTML = ANO_STATUSES.map(s => `<option>${s}</option>`).join('');
   $('anoBody').innerHTML = P.defects.length ? P.defects.map(d => `<tr>
-    <td>${esc(d.id)}</td><td>${esc(d.title)}<div class="sub" style="margin:0">${esc(d.desc)}</div>${d.shot && String(d.shot).startsWith('data:image/') ? `<img src="${d.shot}" alt="Capture de l’anomalie" style="max-width:320px;border:1px solid #e3e3e6;border-radius:6px;margin-top:6px">` : ''}</td><td>${esc(d.sev)}</td>
+    <td>${esc(d.id)}</td><td>${esc(d.title)}<div class="sub" style="margin:0">${esc(d.desc)}</div>${d.shot && String(d.shot).startsWith('data:image/') ? `<img src="${String(d.shot).replace(/[^A-Za-z0-9+\/=:;,.\-]/g, '')}" alt="Capture de l’anomalie" style="max-width:320px;border:1px solid #e3e3e6;border-radius:6px;margin-top:6px">` : ''}</td><td>${esc(d.sev)}</td>
     <td><select data-as="${esc(d.id)}">${ANO_STATUSES.map(s => `<option ${s === d.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
     <td>${esc(d.caseId || '—')}</td><td>${esc(d.jira || '—')}${d.jiraStatus ? ' <span class="tag">' + esc(d.jiraStatus) + '</span>' : ''}</td><td><button data-ah="${esc(d.id)}" type="button" title="Version HTML du bug : fiche, capture et tableau global de la page">⬇ HTML</button> <button class="ko" data-ad="${esc(d.id)}" type="button">×</button></td></tr>`).join('')
     : '<tr><td colspan="7">Aucune anomalie.</td></tr>';
@@ -522,7 +522,8 @@ function exportList() {
   return set ? set.caseIds.map(i => P.cases.find(c => c.id === i)).filter(Boolean) : P.cases.slice();
 }
 function scopeName() { const o = $('expSet').selectedOptions[0]; return slugA(o ? o.textContent : 'tout-le-plan'); }
-function dl(content, name, type) {
+async function dl(content, name, type) {
+  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) {} }
   const blob = content instanceof Blob ? content : new Blob([content], { type });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -564,13 +565,13 @@ function playwrightSpec(list) {
     cs.forEach(c => {
       const fn = c.auto === false ? 'test.skip' : 'test';
       out.push(`  ${fn}(${pwStr(c.id + ' ' + c.title)}, async ({ page }) => {`);
-      if (c.pre) out.push(`    // Préconditions : ${String(c.pre).replace(/\n/g, ' ')}`);
-      if (c.data) out.push(`    // Données de test : ${String(c.data).replace(/\n/g, ' ')}`);
+      if (c.pre) out.push(`    // Préconditions : ${String(c.pre).replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
+      if (c.data) out.push(`    // Données de test : ${String(c.data).replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
       out.push(`    await page.goto(${pwStr(c.url || 'TODO: URL de départ')});`);
       (c.steps || []).forEach((s, i) => {
-        out.push(`    // Étape ${i + 1} : ${String(s.action).replace(/\n/g, ' ')}`);
+        out.push(`    // Étape ${i + 1} : ${String(s.action).replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
         out.push(`    // TODO : localiser l’élément (getByRole / getByLabel / getByTestId) et agir`);
-        if (s.expected) out.push(`    // Attendu : ${String(s.expected).replace(/\n/g, ' ')}  → expect(...)`);
+        if (s.expected) out.push(`    // Attendu : ${String(s.expected).replace(/[\r\n\u2028\u2029]+/g, ' ')}  → expect(...)`);
       });
       out.push('  });', '');
     });

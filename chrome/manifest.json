@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QA Agent",
-  "version": "3.167.0",
+  "version": "3.190.6",
   "description": "Agents de test par squad + orchestrateur E2E : lecture Jira et Figma (lecture seule), contrôle IHM et wording, comptes yopmail, apprentissage par démonstration, scénarios programmables, automatisation n8n, exécution visible ou sans Chrome.",
   "permissions": [
     "storage",
@@ -14,36 +14,18 @@
     "webNavigation",
     "tabCapture"
   ],
+  "optional_permissions": ["debugger"],
   "host_permissions": [
     "<all_urls>"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Smoke Runner"
+    "default_title": "QA Agent"
   },
   "background": {
     "service_worker": "background.js"
   },
   "options_page": "options.html",
-  "content_scripts": [
-    {
-      "matches": [
-        "https://*.intermarche.com/*"
-      ],
-      "js": [
-        "scenario.js",
-        "content.js",
-        "agent-content.js",
-        "llm.js",
-        "prompts.js",
-        "knowledge.js",
-        "team.js",
-        "mechanic.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    }
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

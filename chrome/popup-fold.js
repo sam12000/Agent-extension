@@ -12,7 +12,7 @@
     const nodes = []; let n = start;
     while (n) { nodes.push(n); if (n === end) break; n = n.nextSibling; }
     if (nodes[nodes.length - 1] !== end) return;
-    const d = document.createElement('details'); d.className = 'pf'; d.dataset.pf = id; d.open = state[id] !== false;
+    const d = document.createElement('details'); d.className = 'pf'; d.dataset.pf = id; d.open = state[id] === true; // repliés par défaut ; l'état choisi ensuite est mémorisé
     const s = document.createElement('summary'); s.textContent = title;
     start.parentNode.insertBefore(d, start); d.appendChild(s); nodes.forEach(x => d.appendChild(x));
     d.addEventListener('toggle', () => { state[id] = d.open; save(); });
@@ -27,5 +27,9 @@
   bs.forEach(b => { if (b.closest('details.pf')) b.style.display = 'none'; });
   const all = document.createElement('a'); all.href = '#'; all.id = 'foldPop'; all.textContent = '⊟ Tout replier / déplier'; all.style.cssText = 'display:block;margin:0 0 8px;font-size:12px';
   const guide = $('#guide'); if (guide) guide.parentNode.insertBefore(all, guide);
+  const ob = document.createElement('button'); ob.type = 'button'; ob.id = 'optDirect'; ob.textContent = '⚙ Options'; ob.title = 'Ouvrir directement les options (modèles IA, clés, modules, équipe)';
+  ob.style.cssText = 'width:auto;margin:0 0 6px;padding:4px 12px;background:#ede9fe;color:#4c1d95;border:1px solid #c4b5fd;border-radius:8px;font-weight:700;cursor:pointer';
+  ob.onclick = () => { try { chrome.runtime.openOptionsPage(); } catch (_) { window.open(chrome.runtime.getURL('options.html')); } };
+  all.parentNode.insertBefore(ob, all);
   all.onclick = (ev) => { ev.preventDefault(); const ds = [...document.querySelectorAll('details.pf')]; const open = ds.some(d => d.open); ds.forEach(d => { d.open = !open; }); };
 })();

@@ -68,12 +68,15 @@ function a11yFreeCheckHtml(consigne, selector, r) {
 
 /** Attendu proposé avant exécution (modifiable) d'après le bloc, les critères et le seuil. */
 function a11yExpectedText(c) {
+  if (/^rg:/.test(c.critOne || '')) { const rc = a11yRgaaCrit(window.__rgRef, c.critOne.slice(3)); return `Sur ${a11yWhere(c)}, critère RGAA ${c.critOne.slice(3)}${rc ? ' « ' + String(rc.title).replace(/\s+/g, ' ').slice(0, 140) + (String(rc.title).length > 140 ? '…' : '') + ' »' : ''} : aucun défaut détecté par l’outil (les contrôles manuels restent à faire).`; }
   const p = a11yFocusPlan(c), crit = [...(c.criteria || []).map(k => A11Y_CRITERIA[k] && A11Y_CRITERIA[k].l.replace(/^\S+\s/, '')), ...p.free].filter(Boolean);
   const th = { critical: 'critique', serious: 'grave', moderate: 'modéré', minor: 'mineur' }[c.impactMin || 'serious'] || 'grave';
-  return `Sur ${c.focus ? 'le bloc « ' + c.focus + ' »' : 'la page entière'}${crit.length ? ', critère(s) : ' + crit.join(' ; ') : ''} : aucune violation d’impact ${th} ou plus${p.free.length ? ', et avis de l’IA « conforme » pour la consigne saisie' : ''}.`;
+  return `Sur ${a11yWhere(c)}${crit.length ? ', critère(s) : ' + crit.join(' ; ') : ''} : aucune violation d’impact ${th} ou plus${p.free.length ? ', et avis de l’IA « conforme » pour la consigne saisie' : ''}.`;
 }
 /** Capture du bloc (preuve) : fait défiler jusqu'au bloc, capture l'onglet visible puis découpe. Retourne une image JPEG (data URL) ou null. */
 async function a11yBlockShot(tab, selector) {
+  // Bloc précis : même preuve que « par constat » (le bloc entouré en rouge, la page testée seule) ; page entière ou échec : capture classique
+  if (selector && selector !== 'body' && typeof a11yProofShot === 'function') { const p = await a11yProofShot(tab, selector, 0).catch(() => null); if (p) return p.img; }
   try {
     try { await chrome.tabs.update(tab.id, { active: true }); } catch (_) { /* déjà actif */ }
     const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [selector || 'body'], func: (sel) => { const el = document.querySelector(sel); if (!el) return null; el.scrollIntoView({ block: 'center', inline: 'nearest' }); const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, dpr: window.devicePixelRatio || 1, vw: innerWidth, vh: innerHeight }; } });
@@ -164,4 +167,100 @@ async function a11yParentSelector(tabId, selector) {
         const sib = n.parentElement && [...n.parentElement.children].filter(x => x.tagName === n.tagName); if (sib && sib.length > 1) t += `:nth-of-type(${sib.indexOf(n) + 1})`; parts.unshift(t); n = n.parentElement; }
       return parts.join(' > '); } catch (_) { return ''; } } });
   return (r && r.result) || '';
+}
+
+function a11yWhere(c) { return (c.focuses && c.focuses.length > 1) ? 'chacun des ' + c.focuses.length + ' blocs (' + c.focuses.join(' ; ') + ')' : c.focus ? 'le bloc « ' + c.focus + ' »' : 'la page entière'; }
+/** Options de la liste déroulante « un seul critère » : groupes de critères, puis règles axe-core précises. */
+/** Règles axe-core liées à un critère RGAA (table RGAA_AXE_MAP + axeMap du référentiel importé), limitées à celles que l'audit connaît. */
+function a11yRgaaRules(ref, id) {
+  const map = { ...(typeof RGAA_AXE_MAP !== 'undefined' ? RGAA_AXE_MAP : {}), ...((ref && ref.axeMap) || {}) };
+  return Object.keys(map).filter(r => (map[r] || []).includes(id) && typeof AXE_FR !== 'undefined' && AXE_FR[r]);
+}
+function a11yRgaaCrit(ref, id) { return ref && ref.criteria ? ref.criteria.find(c => c.id === id) || null : null; }
+function critOptions(ref) {
+  const esc2 = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const rules = [...new Set(Object.values(A11Y_CRITERIA).flatMap(c => c.rules))];
+  return '<option value="">— aucun (utiliser les cases / la saisie) —</option>'
+    + '<optgroup label="Critères (groupes de règles)">' + Object.entries(A11Y_CRITERIA).map(([k, c]) => `<option value="g:${k}">${esc2(c.l)}</option>`).join('') + '</optgroup>'
+    + '<optgroup label="Règles précises (axe-core)">' + rules.map(r => `<option value="r:${r}">${esc2((typeof AXE_FR !== 'undefined' && AXE_FR[r]) ? AXE_FR[r] + ' — ' + r : r)}</option>`).join('') + '</optgroup>'
+    + (ref && ref.criteria ? (ref.themes || []).map(t => { const cs = ref.criteria.filter(c => c.t === t.n); return cs.length ? `<optgroup label="RGAA ${esc2(ref.version || '')} — thème ${t.n} · ${esc2(t.name)}">` + cs.map(c => `<option value="rg:${c.id}">RGAA ${c.id} — ${esc2(String(c.title).replace(/\s+/g, ' ').slice(0, 95))}</option>`).join('') + '</optgroup>' : ''; }).join('') : '');
+}
+/** Clé d'historique d'un critère : page (sans paramètres) + bloc + critère. */
+function a11yCritKey(url, focus, critOne) { let u = String(url || ''); try { const x = new URL(u); u = x.origin + x.pathname; } catch (_) { /* url brute */ } return u + '|' + (focus || '') + '|' + critOne; }
+/** Compare l'état courant d'un critère au dernier diagnostic mémorisé (même page, même bloc, même critère), puis mémorise l'état courant. */
+async function a11yCritCompare(o) {
+  const key = a11yCritKey(o.url, o.focus, o.critOne);
+  const cur = { at: new Date().toISOString(), viol: [...(o.violations || []).flatMap(v => (v.nodes && v.nodes.length ? v.nodes : [{ sel: '' }]).map(n => v.id + ' @ ' + (n.sel || n.target || ''))), ...(o.extra || [])], free: (o.free || []).map(f => ({ c: f.consigne, v: f.r.verdict })) };
+  let hist = {}; try { hist = (await chrome.storage.local.get('a11yCritHist')).a11yCritHist || {}; } catch (_) { hist = {}; }
+  const prev = hist[key] || null;
+  hist[key] = cur; const keys = Object.keys(hist); if (keys.length > 60) keys.sort((x, y) => hist[x].at < hist[y].at ? -1 : 1).slice(0, keys.length - 60).forEach(k => delete hist[k]);
+  try { await chrome.storage.local.set({ a11yCritHist: hist }); } catch (_) { /* stockage indisponible */ }
+  const pv = prev ? new Set(prev.viol) : new Set(), cv = new Set(cur.viol);
+  const fixed = prev ? prev.viol.filter(x => !cv.has(x)) : [], remaining = cur.viol.filter(x => pv.has(x)), added = prev ? cur.viol.filter(x => !pv.has(x)) : [];
+  const freeBad = cur.free.filter(f => f.v !== 'conforme'), freeFixed = prev ? (prev.free || []).filter(f => f.v !== 'conforme' && cur.free.some(g => g.c === f.c && g.v === 'conforme')) : [];
+  const ok = !cur.viol.length && !freeBad.length;
+  return { key, prev, cur, fixed, remaining, added, freeBad, freeFixed, ok };
+}
+function a11yCritVerdictHtml(o, r, mode, label) {
+  const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const li = (a) => a.length ? '<ul style="margin:2px 0 2px 18px;padding:0;font-size:11.5px">' + a.slice(0, 15).map(x => '<li><code>' + e(x) + '</code></li>').join('') + (a.length > 15 ? '<li>… +' + (a.length - 15) + '</li>' : '') + '</ul>' : '';
+  const fix = mode === 'fix';
+  const head = r.head || (r.ok ? (fix && r.prev ? '✅ Mise en conformité validée' : '✅ Critère validé') : (fix ? '❌ Mise en conformité non validée' : '❌ Critère non validé'));
+  const base = fix ? (r.prev ? 'Comparé au diagnostic du ' + new Date(r.prev.at).toLocaleString('fr-FR') + '.' : '⚠ Aucun diagnostic précédent de ce critère sur ce bloc : cet audit sert de référence (lance-le de nouveau après le correctif).') : 'État actuel du critère, mémorisé pour comparer après un correctif.';
+  return `<b>${head}</b> — ${e(label)}<div class="meta">${e(base)} Bloc : <code>${e(o.focus || 'page entière')}</code></div>`
+    + `<div style="margin:4px 0">${r.cur.viol.length ? '❌ ' + r.cur.viol.length + ' constat(s) restant(s)' : '✅ aucun constat axe'}${r.freeBad.length ? ' · avis IA non conforme : ' + r.freeBad.map(f => e(f.c + ' (' + f.v + ')')).join(' ; ') : ''}</div>`
+    + (fix && r.prev ? `<div>🛠 Corrigé : <b>${r.fixed.length + r.freeFixed.length}</b> · Toujours présent : <b>${r.remaining.length}</b> · Nouveau (régression) : <b>${r.added.length}</b></div>${r.fixed.length ? '<div class="meta">Corrigés :</div>' + li(r.fixed) : ''}${r.remaining.length ? '<div class="meta">Toujours présents :</div>' + li(r.remaining) : ''}${r.added.length ? '<div class="meta">Nouveaux :</div>' + li(r.added) : ''}` : li(r.cur.viol))
+    + '<div class="meta">Limite : l’audit automatique ne couvre qu’une partie des critères ; l’avis IA est une estimation à confirmer à la main.</div>';
+}
+
+// ---- Résultat par critère et par bloc : unités de résultat, matrice, rapport avec preuves, pièces jointes ----
+const A11Y_ST = { ok: { i: '✅', l: 'Conforme', c: '#15803d' }, ko: { i: '❌', l: 'Non conforme', c: '#b91c1c' }, check: { i: '⚠', l: 'À vérifier', c: '#a16207' }, manual: { i: '🖐', l: 'À contrôler à la main', c: '#475569' }, na: { i: '⚪', l: 'Non applicable', c: '#475569' } };
+/** Une unité = un critère testé sur un bloc : groupe coché, règle axe saisie, consigne IA, critère RGAA choisi, ou audit complet. */
+function a11yUnits(cfg, audit, freeRes, rg) {
+  const vio = (rules) => (audit ? audit.violations : []).filter(v => rules.includes(v.id)), cnt = (vs) => vs.reduce((n, v) => n + (v.count || (v.nodes || []).length || 1), 0);
+  const inc = (rules) => audit && (audit.incomplete || []).some(v => rules.includes(v.id)), units = [];
+  if (rg && rg.det) { const st = rg.det.st === 'nc' ? 'ko' : rg.det.st === 'check' ? 'check' : rg.det.st === 'na' ? 'na' : rg.det.st === 'manual' ? 'manual' : 'ok'; const vs = vio(rg.rules); units.push({ label: 'RGAA ' + rg.id + (rg.title ? ' — ' + String(rg.title).replace(/\s+/g, ' ').slice(0, 80) : ''), st: vs.length ? 'ko' : st, n: vs.length ? cnt(vs) : (rg.det.n || 0), detail: [...(rg.rules.length ? ['règles : ' + rg.rules.join(', ')] : []), ...((rg.det.why || []).slice(0, 2))].join(' · ') }); return units; }
+  (cfg.criteria || []).forEach(k => { const c = A11Y_CRITERIA[k]; if (!c) return; const vs = vio(c.rules); units.push({ label: c.l, st: vs.length ? 'ko' : inc(c.rules) ? 'check' : 'ok', n: cnt(vs), detail: vs.map(v => v.id).join(', ') }); });
+  String(cfg.critFree || '').split(/[\n;]+/).map(x => x.trim()).filter(Boolean).forEach(part => {
+    const f = (freeRes || []).find(x => x.consigne === part);
+    if (f) { units.push({ label: '🧠 ' + part, st: f.r.verdict === 'conforme' ? 'ok' : f.r.verdict === 'non conforme' ? 'ko' : 'check', n: (f.r.constats || []).length, detail: 'avis IA : ' + f.r.verdict }); return; }
+    part.split(/[\s,]+/).filter(Boolean).forEach(r => { if (typeof AXE_FR === 'undefined' || !AXE_FR[r]) return; const vs = vio([r]); units.push({ label: (AXE_FR[r] || r) + ' — ' + r, st: vs.length ? 'ko' : inc([r]) ? 'check' : 'ok', n: cnt(vs), detail: '' }); });
+  });
+  if (!units.length && audit) { const bl = audit.violations.filter(v => typeof a11yIsBlocking === 'function' ? a11yIsBlocking(v.impact, audit.impactMin) : true); units.push({ label: 'Audit complet (tous les critères du paramétrage)', st: bl.length ? 'ko' : 'ok', n: cnt(audit.violations), detail: bl.length + ' type(s) bloquant(s)' }); }
+  return units;
+}
+const a11yStCell = (st) => { const x = A11Y_ST[st] || A11Y_ST.check; return `<b style="color:${x.c}">${x.i} ${x.l}</b>`; };
+/** Tableau « un critère par ligne » d'un bloc. */
+function a11yUnitsHtml(res) {
+  const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), td = 'style="border:1px solid #ccc;padding:3px 5px;vertical-align:top"';
+  return `<div style="overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><th ${td}>Critère</th><th ${td}>Résultat</th><th ${td}>Constats</th><th ${td}>Détail</th></tr>${res.units.map(u => `<tr><td ${td}>${e(u.label)}</td><td ${td}>${a11yStCell(u.st)}</td><td ${td}>${u.n}</td><td ${td}>${e(u.detail || '')}</td></tr>`).join('')}</table></div>`;
+}
+/** Matrice blocs × critères. */
+function a11yMatrixHtml(results, plain) {
+  const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), td = plain ? '' : 'style="border:1px solid #ccc;padding:3px 5px;vertical-align:top"';
+  const labels = [...new Set(results.flatMap(r => r.units.map(u => u.label)))];
+  return `<div style="overflow:auto"><table style="border-collapse:collapse;font-size:12px"><tr><th ${td}>Bloc \\ Critère</th>${labels.map(l => `<th ${td}>${e(l)}</th>`).join('')}</tr>${results.map(r => `<tr><th ${td} scope="row"><code>${e(r.focus || 'page entière')}</code></th>${labels.map(l => { const u = r.units.find(x => x.label === l); return `<td ${td}>${u ? a11yStCell(u.st) + (u.n ? ' (' + u.n + ')' : '') : '—'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+}
+/** Rapport HTML autonome : matrice, puis par bloc : attendu, résultat par critère, constats, tableau de preuve, capture, code HTML. */
+function a11yMultiReportHtml(results, meta) {
+  const E = rhE, sec = results.map((r, i) => {
+    const vio = (r.audit ? r.audit.violations : []).map(v => `<div class="card"><h3>${E(v.impact || '')} · ${E(v.id)} <small>(${(v.nodes || []).length} localisation(s))</small></h3><p>${E(v.help || '')}</p>${(v.nodes || []).slice(0, 12).map(n => `<div><code>${E(n.sel || n.target || '')}</code><p>${typeof a11yLocLinkHtml === 'function' ? a11yLocLinkHtml(r.audit.url, n.sel || n.target || '', n.html) : ''} · <b>Critères liés :</b> ${E(typeof a11yLinkedCrit === 'function' ? a11yLinkedCrit(v).text : '')}</p><pre>${E(String(n.html || '').slice(0, 400))}</pre>${typeof a11yProofHtml === 'function' ? a11yProofHtml(r.audit, n.sel || n.target || '') : ''}</div>`).join('')}</div>`).join('');
+    const free = (r.free || []).map(f => `<div class="card"><h3>🎯 ${E(f.consigne)} — ${E(f.r.verdict)}</h3>${(f.r.constats || []).map(c => `<p><b>${E(c.element || '')}</b> — ${E(c.probleme || '')} ➜ ${E(c.correction || '')}</p>`).join('')}<small>Avis de l’IA d’après le code du bloc, à confirmer à la main.</small></div>`).join('');
+    return `<h2>${i + 1}. Bloc <code>${E(r.focus || 'page entière')}</code></h2><p><b>Attendu :</b> ${E(r.expected || '—')}<br><b>Verdict :</b> <span class="${r.met ? 'ok' : 'ko'}">${r.met ? '✅ attendu atteint' : '❌ attendu non atteint'}</span>${r.why && r.why.length ? '<br><b>Pourquoi :</b> ' + r.why.map(E).join(' ; ') : ''}</p>${a11yUnitsHtml(r).replace(/style="[^"]*"/g, '')}${vio}${free}${r.pt ? `<h3>📋 Tableau de preuve HTML + CSS</h3>${a11yProofTableHtml(r.pt, false)}` : ''}${r.shot ? `<h3>📸 Capture du bloc</h3><img class="shot" alt="Capture du bloc ${E(r.focus)}" src="${r.shot}">` : '<p class="mut">Pas de capture (case 📸 non cochée ou bloc hors écran).</p>'}${r.html ? `<h3>🧾 Code HTML du bloc</h3><pre>${E(r.html)}</pre>` : ''}`;
+  }).join('');
+  const body = `<h2>Synthèse : résultat par critère et par bloc</h2>${a11yMatrixHtml(results, true).replace(/<table/, '<table').replace(/<th scope="row">/g, '<th scope="row">')}${sec}<h2>Limites</h2><p class="mut">L’audit automatique ne couvre qu’une partie des critères ; les avis IA sont des estimations ; un critère « conforme » automatiquement reste à valider par une personne.</p>`;
+  return rhShell('Rapport — critères × blocs (accessibilité)', '♿', [['Page', meta.url || ''], ['Blocs', results.map(r => r.focus || 'page entière').join(' ; ')], ['Critères', [...new Set(results.flatMap(r => r.units.map(u => u.label)))].join(' ; ')]], body);
+}
+/** Pièces jointes : par bloc, la capture (image), le code HTML et le résultat (JSON), téléchargés en fichiers séparés. */
+async function a11yDownloadAttachments(results, base) {
+  const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); };
+  let n = 0;
+  for (let i = 0; i < results.length; i++) {
+    const r = results[i], tag = base + '-bloc' + (i + 1);
+    if (r.shot) { try { save(await (await fetch(r.shot)).blob(), tag + '-capture.jpg'); n++; } catch (_) { /* capture illisible */ } }
+    if (r.html) { save(new Blob([r.html], { type: 'text/html;charset=utf-8' }), tag + '-bloc.html'); n++; }
+    save(new Blob([JSON.stringify({ focus: r.focus, expected: r.expected, met: r.met, why: r.why, units: r.units, violations: r.audit ? r.audit.violations.map(v => ({ id: v.id, impact: v.impact, nodes: (v.nodes || []).map(x => x.sel || x.target) })) : [] }, null, 1)], { type: 'application/json' }), tag + '-resultat.json'); n++;
+    await new Promise(r2 => setTimeout(r2, 250));
+  }
+  return n;
 }
