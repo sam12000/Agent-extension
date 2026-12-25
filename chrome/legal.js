@@ -86,6 +86,7 @@ COOKIES : ${page.cookieBanner}`;
 const legalEsc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Rendu HTML d’un résultat d’audit juridique (panneau latéral et Options). */
 function legalResultHtml(res) {
+  window.__rhLast = { ...(window.__rhLast || {}), legal: res };
   const rows = res.findings.map(f => `<tr><td><b>${legalEsc(f.gravite)}</b></td><td>${legalEsc(f.regle)}</td><td>${legalEsc(f.constat)}<div class="meta">Preuve : « ${legalEsc(f.preuve)} »</div></td><td>${legalEsc(f.recommandation)}</td></tr>`).join('');
   return `<h3>⚖️ Audit juridique <span class="meta">${legalEsc(res.url)}</span></h3>
     <div class="meta">Référentiel : ${legalEsc(res.refs.join(' · '))}</div>
@@ -93,7 +94,8 @@ function legalResultHtml(res) {
       ? `<table class="res"><tr><th>Gravité</th><th>Règle</th><th>Constat et preuve</th><th>Recommandation</th></tr>${rows}</table>`
       : '<div class="meta">Aucun écart constaté sur les éléments visibles.</div>'}
     ${res.manual.length ? `<div class="meta">À vérifier à la main : ${res.manual.map(legalEsc).join(' ; ')}</div>` : ''}
-    <div class="meta">Aide à la recette, pas un avis juridique : à faire valider par l’équipe juridique.</div>`;
+    <div class="meta">Aide à la recette, pas un avis juridique : à faire valider par l’équipe juridique.</div>
+    <div class="acts"><button data-rh="legal">🌐 Rapport d’exécution (HTML)</button><button data-rh="legal-loc" title="Même rapport avec lien vers la localisation du constat, critères liés et preuve">📄 Rapport avec localisation</button><button data-rh="legal-ano">⬇ Anomalies HTML</button></div>`;
 }
 
 // ---------- Agent juridique (bandeau) : IHM + audit IA + défauts QA-ALM ----------

@@ -56,6 +56,12 @@ function showStatus(run) {
   const pass = run.results.filter(r => r?.status === 'pass').length;
   const fail = run.results.find(r => r?.status === 'fail');
   $('status').textContent = `Dernier run : ${run.verdict || run.status} — ${pass} étape(s) OK` + (fail ? `\nÉchec : ${fail.error}` : '');
+  const old = document.getElementById('smokeAnoBtn'); if (old) old.remove();
+  if (fail && typeof anomalyHtmlButton === 'function') {
+    const idx = run.results.indexOf(fail), pl = (run.plan || [])[idx] || {};
+    const b = anomalyHtmlButton($('status').parentNode, { titre: 'Parcours Smoke en échec — ' + String(pl.label || pl.cible || 'étape ' + (idx + 1)).slice(0, 80), module: 'Smoke', etape: idx + 1, attendu: String(pl.label || pl.cible || ''), obtenu: String(fail.error || 'Échec'), url: String(fail.url || run.url || ''), preuves: run.results.map((r, k) => (k + 1) + '. ' + (r && r.status || '?') + (r && r.error ? ' — ' + r.error : '')).slice(0, 30), screenshot: fail.screenshot || null }, { title: 'Parcours Smoke', source: 'Smoke' });
+    if (b) b.id = 'smokeAnoBtn';
+  }
 }
 
 // ---- Étapes du parcours Smoke : modifiables, exécutées dans l’ordre, sauvegardables comme modèles ----
@@ -212,7 +218,7 @@ loadSteps();
 
 $('run').onclick = async () => {
   const base = $('baseUrl').value.trim().replace(/\/$/, '');
-  if (!/^https?:\/\/[^/\s]+/i.test(base)) { $('status').textContent = '❌ URL de base invalide (ex. https://int-www.dev.intermarche.com).'; return; }
+  if (!/^https?:\/\/[^/\s]+/i.test(base)) { $('status').textContent = '❌ URL de base invalide (ex. https://monsite.com).'; return; }
   const cfg = {
     baseUrl: base,
     term: 'lait',   // produit de la recherche du parcours prédéfini (valeur fixe)
@@ -234,7 +240,7 @@ $('run').onclick = async () => {
   const run = { tabId: tab.id, cfg, plan, index: 0, status: 'running', results: [], logs: [], state: {}, startedAt: new Date().toISOString(), loginProfileId: $('loginProf').value || '' };
   await chrome.storage.local.set({ smokeRun: run, smokeCtl: {} });
   if (needsHome) await chrome.tabs.update(tab.id, { url: plan.some(s => s.kind === 'fixed') ? cfg.baseUrl + '/accueil' : cfg.baseUrl + '/' });
-  // Site hors intermarche.com (ou page déjà ouverte) : l'arrière-plan injecte le runner dans l'onglet
+  // Site à tester (ou page déjà ouverte) : l'arrière-plan injecte le runner dans l'onglet
   try { await chrome.runtime.sendMessage({ type: 'smoke:ensure', tabId: tab.id }); } catch (_) { /* reprise au chargement */ }
   window.close();
 };
@@ -252,7 +258,7 @@ $('toPlan').onclick = async () => {
   if (!txt) { $('status').textContent = 'Décris d’abord le scénario dans la zone de saisie.'; return; }
   $('toPlan').disabled = true; $('planOut').textContent = '🧠 Traduction du scénario…';
   try {
-    const kn = typeof knowledgeContext === 'function' ? await knowledgeContext(8000) : '';
+    const kn = typeof kbContext === 'function' ? await kbContext(null, 10000) : (typeof knowledgeContext === 'function' ? await knowledgeContext(8000) : '');
     const content = (kn ? kn + '\n\n' : '') + 'SCÉNARIO DE LA TESTEUSE :\n' + txt + '\nURL de base : ' + $('baseUrl').value;
     const system = (await getPrompt('smoke')) + '\n\n' + SMOKE_STEPS_FORMAT;
     const raw = await callLLM(system, [{ role: 'user', content }], { maxTokens: 2500 });

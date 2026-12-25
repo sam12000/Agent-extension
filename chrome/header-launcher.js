@@ -9,11 +9,11 @@
   const mb = document.getElementById('mecaBtn'); if (mb) mb.addEventListener('click', () => { if (typeof window.mecaOpen === 'function') window.mecaOpen(); });
   const $id = (i) => document.getElementById(i);
   const GROUPS = [
-    { k: 'exec', icon: '▶', name: 'Exécuter', ids: [['modeE2E', 'Parcours de bout en bout, tests choisis par squad'], ['modeBuild', 'Construire un scénario pas à pas, en direct'], ['modeTabs', 'Parcours entre plusieurs onglets (site, yopmail, back-office)'], ['modeVer', 'Comparer deux versions ou deux exécutions'], ['pinBtn', 'Garder l’agent sur l’onglet actif'], ['scoutBtn', 'Le Loup : agent explorateur en conversation libre']] },
-    { k: 'ctrl', icon: '🔎', name: 'Contrôler', ids: [['audit', 'Accessibilité de la page (axe-core, lecteur d’écran)'], ['legalAgent', 'Conformité juridique e-commerce'], ['cyberBtn', 'Failles de sécurité visibles (analyse passive)'], ['exploBtn', 'Exploration selon les normes, sans écrire de test'], ['trackBtn', 'Traceurs : exploratoire et ciblé'], ['ihmBtn', 'Écran comparé à sa maquette Figma'], ['pageCtlBtn', 'Contrôles assignés à une page']] },
+    { k: 'exec', icon: '▶', name: 'Exécuter', ids: [['modeE2E', 'Parcours de bout en bout, tests choisis par squad'], ['modeBuild', 'Construire un scénario pas à pas, en direct'], ['modeTabs', 'Parcours entre plusieurs onglets (site, yopmail, back-office)'], ['modeVer', 'Comparer deux versions ou deux exécutions'], ['pinBtn', 'Garder l’agent sur l’onglet actif'], ['scoutBtn', 'L’Explorateur : agent explorateur en conversation libre']] },
+    { k: 'ctrl', icon: '🔎', name: 'Contrôler', ids: [['audit', 'Accessibilité de la page (axe-core, lecteur d’écran)'], ['legalAgent', 'Conformité juridique e-commerce'], ['cyberBtn', 'Failles de sécurité visibles (analyse passive)'], ['mockBtn', 'Appels API reliés aux événements, au focus et aux pages ; propositions de simulation'], ['exploBtn', 'Exploration selon les normes, sans écrire de test'], ['trackBtn', 'Traceurs : exploratoire et ciblé'], ['ihmBtn', 'Écran comparé à sa maquette Figma'], ['pageCtlBtn', 'Contrôles assignés à une page']] },
     { k: 'tools', icon: '🧰', name: 'Outils', ids: [['yopBtn', 'Comptes de test yopmail'], ['jtBtn', 'Exécuter des tickets de test Jira sans rédaction'], ['tagsBtn', 'Pages testées et retour de chaque module'], ['mecaBtn', 'Mécanicien : diagnostic, lecture de la page, anomalie, retours'], ['skillBtn', 'Compétences apprises (admin)']] }
   ];
-  const NAMES = { modeE2E: '🔗 Parcours E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Multi-onglets', modeVer: '🔀 Versions', pinBtn: '📌 Épingler', audit: '♿ Accessibilité', legalAgent: '⚖️ Juridique', cyberBtn: '🛡 Cyber', autoBtn: '🎭 Automatisation Playwright', jtBtn: '🧪 Tickets de test', scoutBtn: '🐺 Le Loup', exploBtn: '🔭 Exploratoire', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', yopBtn: '📧 Comptes de test', pwBtn: '🎭 Automatisation Playwright', tagsBtn: '📑 Pages testées', mecaBtn: '🔧 Mécanicien', skillBtn: '🎓 Apprentissage' };
+  const NAMES = { modeE2E: '🔗 Parcours E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Multi-onglets', modeVer: '🔀 Versions', pinBtn: '📌 Épingler', audit: '♿ Accessibilité', legalAgent: '⚖️ Juridique', cyberBtn: '🛡 Cyber', mockBtn: '🪄 Mock API', autoBtn: '🎭 Automatisation Playwright', jtBtn: '🧪 Tickets de test', scoutBtn: '🧭 L’Explorateur', exploBtn: '🔭 Exploratoire', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', yopBtn: '📧 Comptes de test', pwBtn: '🎭 Automatisation Playwright', tagsBtn: '📑 Pages testées', mecaBtn: '🔧 Mécanicien', skillBtn: '🎓 Apprentissage' };
   // ---- Ligne 2 : familles, récents, QA-ALM ----
   const row = document.createElement('div'); row.className = 'hl-row';
   const pops = {};
@@ -125,11 +125,12 @@
     pinBtn: '<path d="M12 16.5V21M6 16.5h12l-2-5V5h1V3H7v2h1v6.5z"/>',
     audit: '<circle cx="12" cy="4.6" r="1.8"/><path d="M5 8.5h14M12 8.5v5.5M9 21l3-7 3 7"/>',
     legalAgent: '<path d="M12 3v17M7.5 20.5h9M5 7h14"/><path d="M5 7l-2.6 5.5a2.8 2.8 0 0 0 5.2 0zM19 7l-2.6 5.5a2.8 2.8 0 0 0 5.2 0z"/>',
-    scoutBtn: '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 2.500l-.800 9Q20 15.500 16.500 18.500L12 22l-4.500-3.500Q4 15.500 3.800 11.500z"/><path d="M7.500 12.200l2.600 1M16.500 12.200l-2.600 1"/><path d="M10.500 17.200h3L12 18.800z"/>',
+    scoutBtn: '<circle cx="12" cy="12" r="9.500"/><path d="M15.800 8.200l-2.100 5.500-5.500 2.100 2.100-5.500z"/>',
     jtBtn: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/>',
     autoBtn: '<rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V5M9 13h.01M15 13h.01"/>',
     exploBtn: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/><path d="M8.5 11h5M11 8.5v5"/>',
     cyberBtn: '<path d="M12 3l7.5 3v5.6c0 4.7-3.2 7.8-7.5 9.4-4.3-1.6-7.5-4.7-7.5-9.4V6z"/><path d="M9 12l2 2 4-4"/>',
+    mockBtn: '<path d="M5 19l9-9M13 6l1-3 1 3 3 1-3 1-1 3-1-3-3-1zM17 14l.7-2 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7z"/>',
     trackBtn: '<path d="M3.5 11.5V4h7.5l9.5 9.5-7.5 7.5z"/><circle cx="7.6" cy="8" r="1.4"/>',
     ihmBtn: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9.5 9v11"/>',
     pageCtlBtn: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',

@@ -34,12 +34,12 @@ const pwQ = (s) => JSON.stringify(String(s ?? ''));
 function pwSkeleton(c) {
   // test.fixme : un squelette n'est jamais compté comme réussi dans le rapport (il apparaît « à corriger »)
   const L = [`test.fixme(${pwQ((c.id ? c.id + ' — ' : '') + (c.title || 'Cas'))}, async ({ page }) => {`, '  // ⚠ Squelette : ce cas n’a pas encore été exécuté dans QA Agent. Exécute-le une fois pour obtenir les vraies actions et locators.'];
-  if (c.preconditions) L.push(`  // Préconditions : ${String(c.preconditions).replace(/\n/g, ' ')}`);
-  if (c.data) L.push(`  // Données : ${String(c.data).replace(/\n/g, ' ')}`);
+  if (c.preconditions) L.push(`  // Préconditions : ${String(c.preconditions).replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
+  if (c.data) L.push(`  // Données : ${String(c.data).replace(/[\r\n\u2028\u2029]+/g, ' ')}`);
   L.push(`  await page.goto(${c.startUrl ? pwQ(c.startUrl) : "process.env.BASE_URL ?? '/'"});`);
   (c.steps || []).forEach((s, i) => {
     L.push('', `  await test.step(${pwQ(`${i + 1}. ${s.action}`)}, async () => {`, '    // TODO : localiser l’élément (getByRole / getByLabel / getByTestId) et agir');
-    if (s.expected) L.push(`    // Attendu : ${String(s.expected).replace(/\n/g, ' ')}  → await expect(…)`);
+    if (s.expected) L.push(`    // Attendu : ${String(s.expected).replace(/[\r\n\u2028\u2029]+/g, ' ')}  → await expect(…)`);
     L.push('  });');
   });
   L.push('});', '');

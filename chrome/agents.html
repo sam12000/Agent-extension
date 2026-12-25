@@ -40,7 +40,7 @@
 <body>
 <header>
   <h1>🤖 Agents des squads — QA Agent</h1>
-  <a href="guide.html#agents" target="_blank" style="margin-right:8px">❓ Aide</a><button id="export">⬇ Exporter la config</button>
+  <a href="guide.html#agents" target="_blank" style="margin-right:8px">❓ Aide</a><button id="export">⬇ Exporter la config</button> <button id="qaMd" title="Fichier Markdown décrivant tout l’agent QA : règles, comportement d’exécution, modules, tous les agents, sites, limites (sans mot de passe)">⬇ Fichier .md de tout l’agent QA</button>
   <button id="importBtn">⬆ Importer</button><input id="import" type="file" accept=".json,application/json" hidden>
   <button id="reset">↺ Valeurs d’origine</button>
 </header>
@@ -69,6 +69,8 @@
       <div id="funcBox"></div>
     </details>
 
+    <p class="mut">🧠 La <b>base de connaissances</b> (fichiers, règles, fiches métier Jira validées, scénarios validés) est un paramètre de l’outil : <a href="options.html#kb" target="_blank">Options › Base de connaissances</a>.</p>
+
     <details class="card"><summary>🧪 Prompts de base (mode expert)</summary>
       <p class="mut">Ces prompts s’appliquent à tous les agents ; les consignes propres à chaque squad s’y ajoutent. Laisse vide pour utiliser la version d’origine.</p>
       <div class="acts"><button id="pEdit">✏️ Modifier</button><button id="pSave" class="primary" disabled>💾 Sauvegarder</button><button id="pCancel" disabled>Annuler</button></div>
@@ -88,13 +90,20 @@
 <script src="agents.js"></script>
 <script src="e2e.js"></script>
 <script src="legal.js"></script>
+  <script src="rapport-html.js"></script>
 <script src="prompts.js"></script>
 <script src="testcases.js"></script>
 <script src="knowledge.js"></script>
+<script src="sitebase.js"></script>
+<script src="kb.js"></script>
+<script src="step-recover.js"></script>
 <script src="agents-page.js"></script>
-<script src="llm.js"></script>
+<script src="profile.js"></script><script src="llm.js"></script>
 <script src="bug-html.js"></script>
+<script src="anomaly-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
+<script src="need-info.js"></script>
+<script src="i18n-en.js"></script><script src="i18n.js"></script>
 </body>
 </html>

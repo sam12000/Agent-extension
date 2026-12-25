@@ -395,7 +395,7 @@ function blankCase(suite, storyKey) {
   const base = 'TC-' + (key ? key.replace('-', '') : 'US') + '-';
   let n = 1; while (suite.testCases.some(t => t.id === base + String(n).padStart(2, '0'))) n++;
   return { id: base + String(n).padStart(2, '0'), storyKey: key, title: 'Nouveau cas de test', criteria: [], type: 'Nominal', priority: 'P2',
-    preconditions: '', data: '', startUrl: 'https://int-www.dev.intermarche.com/accueil', automatable: true, status: 'draft',
+    preconditions: '', data: '', startUrl: 'https://example.com/accueil', automatable: true, status: 'draft',
     steps: [{ action: '', expected: '' }] };
 }
 

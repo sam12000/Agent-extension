@@ -57,7 +57,7 @@ mark{background:#fde68a;color:#1d1d1d}
 <div class="wrap">
 <nav id="toc" aria-label="Sommaire">
   <div class="grp">Démarrer</div>
-  <a href="#schema">🗺 Schéma de l’outil</a><a href="#premiers-pas">Premiers pas (checklist)</a><a href="#exploratoire">🔭 Exploratoire</a><a href="#rgaa">♿ RGAA 106</a><a href="#automatisation">🤖 Automatisation</a><a href="#ticket-test">🧪 Tickets de test</a><a href="#prod">🚨 Production</a><a href="#pas-en-cours">Pas en cours d’exécution</a><a href="#entete">🧭 En-tête et mes modules</a><a href="#playwright">🎭 Playwright</a><a href="#pages-testees">📑 Pages testées</a><a href="#cyber">🛡 Cyber</a><a href="#qa-intelligent">QA intelligent, oracle</a><a href="#un-module">Une page par module, action suivante</a><a href="#installation">Installation et navigateurs</a><a href="#configuration">Configuration</a><a href="#interface">Le panneau</a>
+  <a href="#schema">🗺 Schéma de l’outil</a><a href="#premiers-pas">Premiers pas (checklist)</a><a href="#exploratoire">🔭 Exploratoire</a><a href="#rgaa">♿ RGAA 106</a><a href="#mock">🪄 Mock API</a><a href="#offres">💳 Offres</a><a href="#automatisation">🤖 Automatisation</a><a href="#ticket-test">🧪 Tickets de test</a><a href="#prod">🚨 Production</a><a href="#pas-en-cours">Pas en cours d’exécution</a><a href="#entete">🧭 En-tête et mes modules</a><a href="#playwright">🎭 Playwright</a><a href="#pages-testees">📑 Pages testées</a><a href="#cyber">🛡 Cyber</a><a href="#qa-intelligent">QA intelligent, oracle</a><a href="#un-module">Une page par module, action suivante</a><a href="#installation">Installation et navigateurs</a><a href="#configuration">Configuration</a><a href="#interface">Le panneau</a>
   <div class="grp">Concevoir</div>
   <a href="#jira">Lire Jira</a><a href="#generation">Génération des cas</a><a href="#editer">Éditer, valider, enchaîner</a><a href="#figma">Maquettes Figma</a>
   <div class="grp">Exécuter</div>
@@ -132,7 +132,7 @@ mark{background:#fde68a;color:#1d1d1d}
   <h3>Checklist de démarrage (10 minutes)</h3>
   <ul class="chk">
     <li><label><input type="checkbox" data-k="c1"> Ouvrir <a href="options.html">⚙ Options</a> → choisir le modèle d’IA, coller la clé API, cliquer sur <b>🔌 Tester la connexion IA</b>.</label></li>
-    <li><label><input type="checkbox" data-k="c2"> Options → Jira : site (ex. mousquetaires.atlassian.net) puis <b>🔌 Tester l’accès Jira</b>.</label></li>
+    <li><label><input type="checkbox" data-k="c2"> Options → Jira : site (ex. monentreprise.atlassian.net) puis <b>🔌 Tester l’accès Jira</b>.</label></li>
     <li><label><input type="checkbox" data-k="c3"> Options → Compte de test : e-mail et mot de passe du compte de <b>recette</b>.</label></li>
     <li><label><input type="checkbox" data-k="c4"> Ouvrir le site de recette dans un onglet, puis l’icône de l’extension → <b>💬 Ouvrir le chat de test</b>.</label></li>
     <li><label><input type="checkbox" data-k="c5"> Onglet 📋 Ticket → cas : coller une clé Jira (ex. <code>COL-11520</code>) et envoyer.</label></li>
@@ -546,6 +546,20 @@ mark{background:#fde68a;color:#1d1d1d}
   <li><b>Conception et exécution</b> : les normes cochées guident la rédaction des cas de sécurité (cas non intrusifs) ; l’agent d’exécution n’effectue jamais d’attaque.</li></ul>
   <div class="tip">Ce module ne remplace pas un test d’intrusion ni un audit de sécurité : il repère les défauts de configuration visibles côté navigateur. Les cookies HttpOnly ne sont pas visibles (c’est justement ce qui est attendu).</div>
 </section>
+<section id="mock">
+  <h2>🪄 Mock API : simuler les appels réseau</h2>
+  <p>Sans IA. Le module observe les appels réseau (fetch et XHR) de la page ouverte, les relie à l’événement qui les a déclenchés (clic, envoi de formulaire, saisie, touche Entrée), au champ qui avait le focus et à la page, puis propose ce qu’il est utile de simuler.</p>
+  <ul><li>① Capture : ⏺ démarre l’observation ; naviguez normalement. Seuls les noms des champs envoyés sont relevés, jamais leurs valeurs ; les réponses JSON sont réduites et masquées (jetons, mots de passe, e-mails, cartes).</li>
+  <li>② Événements → appels : pour chaque page, la liste des actions de l’utilisateur (avec l’élément qui avait le focus) et des appels qu’elles ont provoqués, avec statut et durée.</li>
+  <li>③ Propositions : chaque appel est classé (mesure ou tiers, paiement, connexion, écriture, lecture) avec la raison et des scénarios adaptés : succès, réponse vide, erreur 500, 401, 422, 429, lenteur de 3 s, réseau coupé, blocage. Cochez, choisissez le scénario, puis ▶ Appliquer à la page : les appels reçoivent la réponse simulée jusqu’à ↩ Retirer.</li>
+  <li>④ Exports : 🎭 Playwright (page.route), 🧩 MSW, 📄 JSON et 🗺 carte Markdown des événements et appels par page.</li>
+  <li>Limite : la capture ne voit que les appels fetch et XHR (pas les WebSockets ni les formulaires classiques) ; les appels partis avant le démarrage de la capture sont repris sans déclencheur.</li></ul>
+</section>
+<section id="offres">
+  <h2>💳 Offres et licence</h2>
+  <p>Essai gratuit de 3 jours : modules sans IA, quelques blocs par module. Offre Pro (5 € par mois) : tous les modules, plus de blocs par module. Offre Complète (10 € par mois) : tous les blocs. Le bandeau en haut du panneau indique l’offre et le temps restant ; « Voir les offres » ouvre les offres et le champ de clé d’activation.</p>
+  <p>Les blocs hors de l’offre ne sont ni affichés ni utilisables. Une clé d’activation est signée par l’éditeur et vérifiée hors ligne ; après l’essai, sans clé, les modules sont verrouillés (Options, guide et offres restent accessibles).</p>
+</section>
 
 <section id="qa-intelligent">
   <h2>QA intelligent : irritants, oracle de tests, compétences</h2>
@@ -641,7 +655,7 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="maj">
   <h2>Mises à jour par version</h2>
   <p class="lead">Chaque version ajoute son entrée ici. La version affichée en haut de page est celle de l’extension installée.</p>
-  <div id="majList"></div>
+  <div id="majList" data-no-i18n></div>
 </section>
 
 <section id="lancer">
@@ -709,11 +723,15 @@ mark{background:#fde68a;color:#1d1d1d}
 </div>
 <script src="guide.js"></script>
 <script src="team.js"></script>
+<script src="profile.js"></script>
 <script src="llm.js"></script>
 <script src="prompts.js"></script>
 <script src="knowledge.js"></script>
 <script src="bug-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
+<script src="i18n-en.js"></script>
+<script src="i18n-guide-en.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>

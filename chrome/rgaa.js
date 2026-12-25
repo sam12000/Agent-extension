@@ -153,14 +153,16 @@ async function openRgaaCard(opts) {
   const V = () => (only ? { ...ref, criteria: ref.criteria.filter(c => only.has(c.id)) } : ref);
   const card = add('plan card-in', `<h3>♿ Audit RGAA — ${only ? only.size + ' critère(s) du ticket ' + esc((opts.ticket && opts.ticket.key) || '') : 'les 106 critères'}</h3>${only && opts.ticket ? `<div class="meta">🎫 ${esc(opts.ticket.key || '')} ${esc(opts.ticket.summary || '')} — critères à tester : ${[...only].map(esc).join(', ')}. Le reste du référentiel n’est pas affiché.</div>` : ''}
     <div class="meta">Les contrôles automatiques couvrent <b>une partie</b> des critères ; les autres se jugent à la main dans le tableau. Seuls les critères jugés (C / NC / NA) entrent dans le taux de conformité.</div>
-    <fieldset style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>📄 Page</b></legend>${ok ? `<div><b>${esc(String(tab.title || '').slice(0, 90))}</b></div><div class="meta" style="word-break:break-all">${esc(tab.url)}</div>` : '<div class="meta" style="color:#b91c1c">⚠ Ouvre une page web (http/https) puis rouvre ce module.</div>'}</fieldset>
+    <fieldset style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>📄 Page</b></legend>${ok ? `<div><b>${esc(String(tab.title || '').slice(0, 90))}</b></div><div class="meta" style="word-break:break-all">${esc(tab.url)}</div>` : '<div class="meta" style="color:#b91c1c">⚠ Ouvre une page web (http/https) puis rouvre ce module.</div>'}
+      <label>🎯 Portée <span class="meta">(vide = page entière ; sinon un bloc, sélecteur CSS)</span><input data-rg="scope" value="${esc((opts && opts.scope) || '')}" placeholder="#bloc, .zone, footer"></label>
+      <div class="meta">Avec un bloc : l’audit automatique, le clavier et le lecteur d’écran sont limités au bloc ; la collecte des 106 critères reste faite sur la page entière.</div></fieldset>
     <details style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><summary style="cursor:pointer"><b>📚 Référentiel</b> <span class="meta" data-rg="refsum"></span></summary>
       <label>URL de mise à jour (criteres.json DINUM)<input data-rg="url" value="${esc(RGAA_DEFAULT_URL)}"></label>
       <div class="acts"><button data-rg="upd">🔄 Mettre à jour depuis l’URL</button><button data-rg="imp">📂 Importer un fichier JSON</button><button data-rg="rst">↩ Version intégrée</button><button data-rg="expref">⬇ Exporter le référentiel</button></div>
       <input type="file" data-rg="file" accept=".json,application/json" hidden>
       <div class="meta">Le fichier peut aussi contenir « axeMap » ({ "règle-axe": ["1.1"] }) pour adapter le rapprochement règles ↔ critères.</div>
     </details>
-    <div class="acts"><button class="primary" data-rg="go" ${ok ? '' : 'disabled'}>▶ Lancer l’audit sur cette page</button><button data-rg="old">🗂 Pages déjà auditées</button></div>
+    <div class="acts"><button class="primary" data-rg="go" ${ok ? '' : 'disabled data-why="Ouvre d’abord une page du site (adresse http ou https) dans l’onglet à tester"'}>▶ Lancer l’audit sur cette page</button><button data-rg="old">🗂 Pages déjà auditées</button></div>
     <div class="meta" data-rg="msg"></div><div data-rg="out"></div>`, true);
   const q = (k) => card.querySelector(`[data-rg=${k}]`);
   const refSum = () => { q('refsum').textContent = `— RGAA ${ref.version} · ${ref.criteria.length} critères${ref.custom ? ' · mis à jour le ' + new Date(ref.updatedAt).toLocaleDateString('fr-FR') : ' · version intégrée'}`; };
@@ -254,7 +256,8 @@ async function openRgaaCard(opts) {
   q('go').onclick = async () => {
     q('go').disabled = true; q('msg').textContent = '▶ Audit en cours (axe-core + clavier + lecteur d’écran + collecte des 106 critères)…';
     try {
-      const audit = await runA11yAudit(tab.id, { highlight: false, cfg: { level: 'AA', version: '2.2', best: true, categories: [], impactMin: 'minor', incomplete: true, keyboard: true, reader: true } });
+      const scope = q('scope').value.trim();
+      const audit = await runA11yAudit(tab.id, { highlight: false, ...(scope ? { selector: scope, kbdSr: true } : {}), cfg: { level: 'AA', version: '2.2', best: true, categories: [], impactMin: 'minor', incomplete: true, keyboard: true, reader: true } });
       const key = typeof a11yPageKey === 'function' ? a11yPageKey(tab.url) : tab.url;
       const all = await rgaaLoadState(); const prev = all[key];
       let det = rgaaDetect(ref, audit); let miss = '';
@@ -271,7 +274,35 @@ async function openRgaaCard(opts) {
     q('out').innerHTML = `<table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Page</th><th>Date</th><th>Taux</th><th></th></tr></thead><tbody>${ks.map(k => { const s = all[k], st = rgaaStats(ref, s.det || {}, s.man || {}); return `<tr><td title="${esc(s.url)}">${esc(String(s.title || s.url).slice(0, 50))}</td><td>${esc(new Date(s.at).toLocaleString('fr-FR'))}</td><td>${st.rate != null ? st.rate + ' %' : '—'}</td><td><button data-old="${esc(k)}">Ouvrir</button></td></tr>`; }).join('')}</tbody></table>`;
     q('out').onclick = (e) => { const b = e.target.closest('[data-old]'); if (!b) return; const s = all[b.dataset.old]; show({ key: b.dataset.old, url: s.url, title: s.title, det: s.det || {}, man: s.man || {} }); };
   };
+  if (opts && opts.state) show(opts.state);
   if (opts && opts.autoRun && ok) setTimeout(() => q('go').click(), 0);
   return card;
 }
 // Ouvert depuis le module ♿ Accessibilité (bouton « Critères RGAA (106) » de la carte de diagnostic).
+
+/** Exécution « Validation RGAA » du diagnostic ♿ : collecte les critères sur la page ou sur UN bloc (appelée pour chaque bloc du diagnostic),
+ *  enregistre l'état (clé page + bloc, jugements précédents conservés), affiche le résumé et ouvre au besoin le tableau complet. */
+async function a11yRgaaRun(tab, audit, focusSel) {
+  const ref = await rgaaGetRef();
+  const base = audit || { violations: [], incomplete: [], incompleteIds: [], passIds: [] };
+  let det = rgaaDetect(ref, base), miss = '';
+  try { det = rgaaFullDetect(ref, await rgaaCollect(tab.id, focusSel || ''), det); } catch (err) { miss = err.message; }
+  if (miss && /introuvable/.test(miss)) throw new Error(miss);
+  const url = audit ? audit.url : tab.url;
+  const key = (typeof a11yPageKey === 'function' ? a11yPageKey(url) : url) + (focusSel ? ' [bloc ' + focusSel + ']' : '');
+  const all = await rgaaLoadState(), prev = all[key];
+  const S = { key, url, title: (tab.title || '') + (focusSel ? ' — bloc ' + focusSel : ''), det, man: (prev && prev.man) || {} };
+  await rgaaSaveState({ ...all, [key]: { at: new Date().toISOString(), url: S.url, title: S.title, det: S.det, man: S.man } });
+  const rows = rgaaRows(ref, S.det, S.man), st = rgaaStats(ref, S.det, S.man);
+  const ncRows = rows.filter(r => r.auto === 'nc'), chkRows = rows.filter(r => r.auto === 'check');
+  const card = add('bot', `<b>📋 Validation RGAA — ${focusSel ? 'bloc <code>' + esc(focusSel) + '</code>' : 'page entière'}</b>
+    <div class="meta">${esc(url)}</div>
+    <div style="margin:6px 0">${st.rate != null ? '<b>' + st.rate + ' %</b> de conformité provisoire · ' : ''}❌ <b>${ncRows.length}</b> non conforme(s) détecté(s) · ⚠ ${chkRows.length} à vérifier · ✍ ${st.todo} à juger <span class="meta">(couverture automatique : ${st.tooled}/${st.total} critères)</span></div>
+    ${ncRows.length ? '<ul style="margin:2px 0 2px 18px;padding:0;font-size:12px">' + ncRows.slice(0, 12).map(r => '<li><b>' + esc(r.id) + '</b> ' + esc(r.title) + '</li>').join('') + (ncRows.length > 12 ? '<li class="meta">… ' + (ncRows.length - 12) + ' autre(s) dans le tableau</li>' : '') + '</ul>' : '<div class="meta">Aucun critère non conforme détecté automatiquement — la conformité reste à juger par une personne.</div>'}
+    ${focusSel ? '<div class="meta">Bloc : les critères sont collectés dans le bloc ; ceux de la page entière (éléments obligatoires, structure du document, navigation, consultation : thèmes 8, 12, 13 et critères 9.1, 9.2) restent évalués sur la page.</div>' : ''}
+    ${miss ? '<div class="meta">⚠ Collecte des critères limitée : ' + esc(miss) + '</div>' : ''}
+    <div class="acts"><button class="primary" data-rgx="open">📋 Ouvrir le tableau, juger et rapport</button><button data-rgx="html">⬇ Rapport HTML RGAA</button></div>`, true);
+  card.querySelector('[data-rgx=open]').onclick = () => { if (typeof openRgaaCard === 'function') openRgaaCard({ scope: focusSel || '', state: S }); };
+  card.querySelector('[data-rgx=html]').onclick = () => download(rgaaHtml(ref, S, rows, st), 'rapport-rgaa-' + slug(focusSel || 'page') + '-' + slug((() => { try { return new URL(url).pathname; } catch (_) { return 'page'; } })() || 'page') + '.html', 'text/html');
+  return { key, nc: ncRows.map(r => r.id), check: chkRows.length, todo: st.todo, rate: st.rate, tooled: st.tooled, total: st.total };
+}

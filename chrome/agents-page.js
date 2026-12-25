@@ -45,6 +45,7 @@ function renderForm() {
       <label>Valeur à transmettre à la squad suivante (facultatif)<input data-e2e-f="handoff" value="${esc(o.handoff)}" placeholder="Ex. : Noter le numéro de commande"></label></fieldset>`; })() : ''}
     <div class="acts">
       <button class="primary" id="activate">${a.id === cfg.activeId ? '✔ Agent actif dans le panneau' : 'Utiliser cet agent dans le panneau'}</button>
+      <button id="agentMd" title="Fichier Markdown décrivant cet agent (périmètre, règles, conseils, sites, règles d’exécution) — sans mot de passe">⬇ .md de cet agent</button>
       <button id="dup">⧉ Dupliquer</button>
       <button class="danger" id="del">🗑 Supprimer</button>
     </div>`;
@@ -106,10 +107,11 @@ $('form').addEventListener('input', (e) => {
   save();
 });
 $('form').addEventListener('change', (e) => { if (e.target.matches('select,[type=checkbox]')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
-$('form').addEventListener('click', (e) => {
+$('form').addEventListener('click', async (e) => {
   if (!cfg || !accounts) return; // configuration encore en chargement
   const a = cfg.agents.find(x => x.id === current); if (!a) return;
   if (e.target.id === 'activate') { cfg.activeId = a.id; save(); renderAll(); }
+  if (e.target.id === 'agentMd') { const { execCfg = {} } = await chrome.storage.local.get('execCfg'); const md = agentMarkdown(a, execCfg, cfg.sites); const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); l.download = 'agent-' + String(a.id).replace(/[^a-z0-9-]/gi, '_') + '.md'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000); return; }
   if (e.target.id === 'dup') { const c = JSON.parse(JSON.stringify(a)); c.id = a.id + '-' + Date.now().toString(36); c.name += ' (copie)'; cfg.agents.push(c); current = c.id; save(); renderAll(); }
   if (e.target.id === 'del') {
     if (cfg.agents.length <= 1) return alert('Il faut garder au moins un agent.');
@@ -192,6 +194,7 @@ $('export').onclick = () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = 'qa-agent-agents-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
 };
+$('qaMd').onclick = async () => { const md = await qaAgentMarkdown(); const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' })); l.download = 'agent-QA-complet-' + new Date().toISOString().slice(0, 10) + '.md'; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000); };
 $('importBtn').onclick = () => $('import').click();
 $('import').onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;

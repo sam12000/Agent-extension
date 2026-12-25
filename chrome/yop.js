@@ -3,7 +3,7 @@
 // jamais pour des données réelles. Les adresses générées sont aléatoires pour limiter les collisions.
 
 const YOP_DOMAIN = 'yopmail.com';
-const YOP_PREFIX = 'itm'; // début obligatoire de chaque adresse yopmail générée
+const YOP_PREFIX = 'qa'; // début obligatoire de chaque adresse yopmail générée
 
 function yopRand(n, chars) {
   const a = new Uint32Array(n); crypto.getRandomValues(a);
@@ -15,7 +15,7 @@ function genYopmail(prefix = 'qa') {
   const d = new Date();
   const day = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const clean = String(prefix || 'qa').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'qa';
-  const login = `${YOP_PREFIX}-${clean}-${day}-${yopRand(5, 'abcdefghijkmnpqrstuvwxyz23456789')}`; // toute adresse générée commence par « itm »
+  const login = `${YOP_PREFIX}-${clean}-${day}-${yopRand(5, 'abcdefghijkmnpqrstuvwxyz23456789')}`; // toute adresse générée commence par « qa »
   // Mot de passe robuste : majuscule, minuscule, chiffre, caractère spécial
   const password = yopRand(1, 'ABCDEFGHJKLMNPQRSTUVWXYZ') + yopRand(6, 'abcdefghijkmnpqrstuvwxyz') + yopRand(3, '23456789') + yopRand(1, '!@#$%*?') + yopRand(1, 'ABCDEFGHJKLMNPQRSTUVWXYZ');
   return { login, email: `${login}@${YOP_DOMAIN}`, password, inbox: yopInbox(login) };

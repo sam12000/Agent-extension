@@ -45,7 +45,7 @@ function buildAnomalies(r) {
     const wc = (v.tags || []).filter(t => /^wcag/.test(t)).join(', ') || v.id;
     return {
       type: 'Accessibilité',
-      titre: `[INT][A11Y] ${v.help} (${v.id}, ${v.count} localisation${v.count > 1 ? 's' : ''})`,
+      titre: `[QA][A11Y] ${v.help} (${v.id}, ${v.count} localisation${v.count > 1 ? 's' : ''})`,
       us, gravite: IMPACT_GRAVITE[v.impact] + ' (à qualifier)',
       preconditions: r.plan.preconditions || '',
       repro: prev ? prev.repro : curRepro + `\n→ Audit axe-core ${a.a11y.level || a.level || 'WCAG AA'}${a.auto ? ' (automatique à l’arrivée sur la page)' : ''} sur ${pageUrl}`,
@@ -72,7 +72,7 @@ function buildAnomalies(r) {
     if (s.status === 'fail' && !s.figmaOnly) {
       anos.push({
         type: 'Fonctionnelle',
-        titre: `[INT] ${s.action.replace(/\.$/, '')} — ${(s.reason || 'résultat non conforme').slice(0, 90)}`,
+        titre: `[QA] ${s.action.replace(/\.$/, '')} — ${(s.reason || 'résultat non conforme').slice(0, 90)}`,
         us, gravite: i === 0 ? 'Bloquante (à qualifier)' : 'Majeure (à qualifier)',
         preconditions: r.plan.preconditions || '',
         repro: repro.join('\n'),
@@ -111,31 +111,31 @@ function buildAnomalies(r) {
     const base = { us, preconditions: r.plan.preconditions || '', repro, url: (s.screen && s.screen.url) || env.url, screenshot: s.screenshot || null, etape: i + 1, env };
     const bad = fc.wording.items.filter(x => ['casse/ponctuation', 'proche', 'absent'].includes(x.status));
     if (bad.length) anos.push({ ...base, type: 'Wording',
-      titre: `[INT][WORDING] Écran « ${fc.ref.name} » — ${bad.length} libellé(s) différent(s) de la maquette`,
+      titre: `[QA][WORDING] Écran « ${fc.ref.name} » — ${bad.length} libellé(s) différent(s) de la maquette`,
       gravite: fc.wording.score < 70 ? 'Majeure (à qualifier)' : 'Mineure (à qualifier)',
       attendu: 'Libellés de la maquette Figma :\n' + bad.map(x => `- « ${x.figma} »`).join('\n'),
       obtenu: bad.map(x => `- « ${x.figma} » → ${x.status === 'absent' ? 'absent de la page' : `« ${x.page || '?'} » (${x.status})`}`).join('\n'),
       preuves: [`Maquette : ${fc.ref.url}`, `Score wording : ${fc.wording.score} %`] });
     const ec = (fc.visual && fc.visual.ecarts) || [];
     ec.filter(x => /bloquant|majeur/i.test(x.gravite)).forEach(x => anos.push({ ...base, type: 'IHM',
-      titre: `[INT][IHM] « ${fc.ref.name} » — ${String(x.description || x.type).slice(0, 90)}`,
+      titre: `[QA][IHM] « ${fc.ref.name} » — ${String(x.description || x.type).slice(0, 90)}`,
       gravite: (/bloquant/i.test(x.gravite) ? 'Bloquante' : 'Majeure') + ' (à qualifier)',
       attendu: x.maquette || 'Conforme à la maquette Figma', obtenu: x.page || x.description || '', preuves: [`Maquette : ${fc.ref.url}`, `Type d'écart : ${x.type}`] }));
     const minors = ec.filter(x => !/bloquant|majeur/i.test(x.gravite));
-    if (minors.length) anos.push({ ...base, type: 'IHM', titre: `[INT][IHM] « ${fc.ref.name} » — ${minors.length} écart(s) mineur(s) de mise en forme`, gravite: 'Mineure (à qualifier)',
+    if (minors.length) anos.push({ ...base, type: 'IHM', titre: `[QA][IHM] « ${fc.ref.name} » — ${minors.length} écart(s) mineur(s) de mise en forme`, gravite: 'Mineure (à qualifier)',
       attendu: 'Conforme à la maquette Figma', obtenu: minors.map(x => `- ${x.type} : ${x.description}`).join('\n'), preuves: [`Maquette : ${fc.ref.url}`] });
   });
   // Vision globale E2E : incohérences majeures du parcours
   ((r.coherence && r.coherence.incoherences) || []).filter(x => /bloquant|majeur/i.test(x.gravite)).forEach(x => {
     const n = (x.ecrans || [])[0]; const st = n ? r.steps[n - 1] : null;
-    anos.push({ type: 'Cohérence parcours', titre: `[INT][E2E] ${String(x.description).slice(0, 100)}`, us,
+    anos.push({ type: 'Cohérence parcours', titre: `[QA][E2E] ${String(x.description).slice(0, 100)}`, us,
       gravite: (/bloquant/i.test(x.gravite) ? 'Bloquante' : 'Majeure') + ' (à qualifier)', preconditions: r.plan.preconditions || '',
       repro: r.steps.map((p, k) => `${k + 1}. ${p.siteLabel ? '[' + p.siteLabel + '] ' : ''}${p.action}`).join('\n'),
       attendu: x.recommandation || 'Parcours cohérent de bout en bout', obtenu: `${x.description}\nÉcrans concernés : ${(x.ecrans || []).join(', ')}`,
       url: (st && st.screen && st.screen.url) || env.url, preuves: [`Type : ${x.type}`], screenshot: st ? st.screenshot || null : null, etape: n || null, env });
   });
   if (r.error && !anos.length) {
-    anos.push({ type: 'Technique', titre: `[INT] Exécution interrompue — ${r.error.slice(0, 90)}`, us, gravite: 'À qualifier', preconditions: r.plan.preconditions || '',
+    anos.push({ type: 'Technique', titre: `[QA] Exécution interrompue — ${r.error.slice(0, 90)}`, us, gravite: 'À qualifier', preconditions: r.plan.preconditions || '',
       repro: r.steps.map((s, k) => `${k + 1}. ${s.action}`).join('\n'), attendu: 'Exécution complète du cas de test', obtenu: r.error, url: env.url, preuves: [], screenshot: null, etape: null, env });
   }
   return anos.map((a, k) => ({ id: 'ANO-' + String(k + 1).padStart(2, '0'), ...a }));

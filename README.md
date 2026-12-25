@@ -1,4 +1,4 @@
-# QA Agent — extension navigateur (version 3.167.0)
+# QA Agent — extension navigateur (version 3.191.0, Chrome)
 
 - `chrome/` : build Chrome (Manifest V3, panneau latéral)
 - `firefox/` : build Firefox (non testé dans Firefox)

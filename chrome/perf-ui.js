@@ -58,6 +58,7 @@ async function perfMeasureNow(reload, st) {
   await perfLogAdd(m);
   await perfRenderCard();
   await perfShow(0);
+  try { if (typeof recapPerfAttach === 'function') recapPerfAttach(m, cfg); } catch (_) { /* récapitulatif facultatif */ }
   return m;
 }
 
@@ -66,7 +67,7 @@ async function openPerfCard() {
   const _ptab = await getTab();
   perfCard = add('plan card-in', `<h3>⏱ Performance <span class="meta" style="font-weight:400">— test exploratoire</span></h3>
     <div class="meta">Mesure la page affichée pendant que tu navigues (Web Vitals, poids, requêtes lentes). Lecture seule, sans IA.</div>
-    <div class="acts" style="margin:6px 0"><button class="primary" data-perf="now">📏 Mesurer la page</button><button data-perf="cold" title="Recharge sans cache puis mesure (chargement à froid)">⟳ Recharger à froid + mesurer</button><button data-perf="csv">⬇ CSV</button><button data-perf="json">⬇ JSON</button><button data-perf="clear">🗑 Vider</button></div>
+    <div class="acts" style="margin:6px 0"><button class="primary" data-perf="now">📏 Mesurer la page</button><button data-perf="cold" title="Recharge sans cache puis mesure (chargement à froid)">⟳ Recharger à froid + mesurer</button><button data-perf="html" title="Rapport d’exécution HTML des mesures">🌐 Rapport HTML</button><button data-perf="ano" title="Anomalies HTML des mesures hors seuil">⬇ Anomalies HTML</button><button data-perf="csv">⬇ CSV</button><button data-perf="json">⬇ JSON</button><button data-perf="clear">🗑 Vider</button></div>
     <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-perf-auto style="width:auto"> Suivi automatique : mesurer chaque page à la fin de son chargement</label>
     <details data-perf-cfgbox style="margin:6px 0;border:1px solid var(--bd);border-radius:8px;padding:4px 8px"><summary style="cursor:pointer"><b>⚙ Paramétrage de la mesure</b> <span class="meta" data-perf-cfgsum></span></summary><div data-perf-cfg></div></details>
     <div data-perf-status class="meta"></div><div data-perf-body></div>`, true);
@@ -128,6 +129,8 @@ async function openPerfCard() {
       if (k === 'cfgreset') { const c = await getPerfConfig(); await chrome.storage.local.set({ perfCfg: { ...PERF_DEFAULT_CFG, auto: c.auto, thresh: { ...PERF_DEFAULT_THRESH } } }); await drawCfg(); await perfRenderCard(); st('↺ Paramétrage remis aux valeurs par défaut.'); return; }
       if (k === 'now' || k === 'cold') { b.disabled = true; const cold = k === 'cold' || (k === 'now' && (await getPerfConfig()).coldDefault); st(cold ? '⏳ Rechargement sans cache puis mesure…' : '⏳ Mesure en cours…'); const m = await perfMeasureNow(cold, st); st('✔ Mesure ajoutée : ' + perfPath(m.url)); b.disabled = false; }
       else if (k === 'csv') { const log = (await perfLogGet()).filter(m => m.tabId === perfCard._tab), cfg = await getPerfConfig(); download(perfCsv(log, cfg.thresh), 'performance-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv', 'text/csv'); }
+      else if (k === 'html') { const log = (await perfLogGet()).filter(m => m.tabId === perfCard._tab); download(perfReportHtml(log, (await getPerfConfig()).thresh), 'performance-rapport-execution.html', 'text/html'); }
+      else if (k === 'ano') { const log = (await perfLogGet()).filter(m => m.tabId === perfCard._tab), cfg = await getPerfConfig(); const last = log[log.length - 1]; const list = perfFindings(last, cfg.thresh); if (!list.length) { st('✅ Aucune mesure hors seuil sur la dernière mesure : pas d’anomalie à exporter.'); } else { const ctx = { module: 'Performance', title: 'Performance — ' + (last.url || ''), url: last.url || '' }; anoDownload(anomaliesFichesHtml(list.map((f, i) => modAnomalyOf(ctx, f, i)), { title: ctx.title }), 'anomalies-performance.html'); } }
       else if (k === 'json') { download(JSON.stringify((await perfLogGet()).filter(m => m.tabId === perfCard._tab), null, 2), 'performance-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json', 'application/json'); }
       else if (k === 'clear') { if (!(await panelConfirm('Vider l’historique des mesures ?', { ok: 'Vider' }))) return; await chrome.storage.local.set({ perfLog: [] }); await perfRenderCard(); }
     } catch (err) { b.disabled = false; st('❌ ' + err.message); }
@@ -155,3 +158,11 @@ async function openPerfCard() {
 
 const _perfBtn = document.getElementById('modePerf');
 if (_perfBtn) { _perfBtn.onclick = () => openPerfCard(); moduleOn('perf').then(on => { if (!on) _perfBtn.style.display = 'none'; }); }
+
+/** Constats de performance : une mesure « rouge » (hors seuil) = un constat (même format que les autres modules). */
+function perfFindings(m, thresh) {
+  if (!m || typeof perfValues !== 'function') return [];
+  const v = perfValues(m), T = thresh || (typeof PERF_DEFAULT_THRESH !== 'undefined' ? PERF_DEFAULT_THRESH : {}); const out = [];
+  Object.keys(v).forEach(k => { const r = perfRate(k, v[k], thresh); if (r === 'poor' || r === 'mid') { const t = T[k] || []; out.push({ source: '⚡ Performance', gravite: r === 'poor' ? 'Majeure' : 'Mineure', titre: `${(PERF_LABEL || {})[k] || k} hors seuil`, attendu: `${(PERF_LABEL || {})[k] || k} ≤ ${t[0]}${r === 'poor' ? '' : ' (bon) / ≤ ' + t[1] + ' (acceptable)'}`, obtenu: `${(PERF_LABEL || {})[k] || k} = ${v[k]}`, norme: 'Core Web Vitals (web.dev)', sel: k === 'lcp' && m.lcp && m.lcp.el ? m.lcp.el : '' }); } });
+  return out;
+}

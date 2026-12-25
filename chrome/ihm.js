@@ -469,7 +469,7 @@ function ihmRenderDetail(res, out, tab, shot, nImgs, proof = {}) {
   if (!list.length) { out.innerHTML = html + '<div class="meta">✅ Aucun écart de design vérifiable relevé entre la maquette et la page.</div>'; ihmBindImgs(out); return; }
   html += `<table class="ihm"><thead><tr><th></th><th>Gravité</th><th>Catégorie</th><th>Élément</th><th>Maquette</th><th>Page</th><th>Constat</th><th></th></tr></thead><tbody>` +
     list.map((c, i) => `<tr><td><input type="checkbox" data-ihmck="${i}" checked></td><td style="color:${col[c.gravite] || '#6b6b6b'};font-weight:600">${trkEsc(c.gravite || 'Info')}</td><td>${trkEsc(c.categorie || 'design')}</td><td>${trkEsc(c.element || '—')}</td><td>${sw(c.figma)}${trkEsc(c.figma || '')}</td><td>${sw(c.page)}${trkEsc(c.page || '')}</td><td>${trkEsc(c.constat || '')}</td><td>${c.element ? `<button data-ihmloc="${i}" title="Surligner sur la page">📍</button> ` : ''}<button data-ihmbug="${i}" title="Créer le bug dans QA-ALM">🐞</button></td></tr>`).join('') +
-    `</tbody></table><div class="acts"><button class="primary" data-ihmall>🐞 Créer les bugs cochés dans QA-ALM</button><button data-ihmcp>📋 Copier pour Jira</button><button data-ihmcsv>⬇ Tableau CSV</button></div>`;
+    `</tbody></table><div class="acts"><button class="primary" data-ihmall>🐞 Créer les bugs cochés dans QA-ALM</button><button data-ihmcp>📋 Copier pour Jira</button><button data-ihmcsv>⬇ Tableau CSV</button><button data-ihmhtml>🌐 Rapport d’exécution (HTML)</button></div>`;
   out.innerHTML = html;
   ihmBindImgs(out);
   // Capture jointe aux bugs : maquette et page côte à côte (sinon la capture de la page)
@@ -502,6 +502,7 @@ function ihmRenderDetail(res, out, tab, shot, nImgs, proof = {}) {
   out.querySelector('[data-ihmcp]').onclick = async (ev) => {
     try { await navigator.clipboard.writeText(checked().map(c => anomalyText(ihmAnomalyFrom(c, tab, shot, nImgs))).join('\n\n----------\n\n')); ev.target.textContent = '✔ Copié'; } catch (e) { add('err', 'Copie impossible : ' + e.message); }
   };
+  out.querySelector('[data-ihmhtml]').onclick = () => download(ihmReportHtml(list, { url: tab.url }), 'ihm-rapport-execution.html', 'text/html');
   out.querySelector('[data-ihmcsv]').onclick = () => {
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     download(['Gravité;Catégorie;Élément;Maquette;Page;Constat', ...list.map(c => [c.gravite, c.categorie, c.element, c.figma, c.page, c.constat].map(q).join(';'))].join('\n'), 'ihm-design.csv', 'text/csv');

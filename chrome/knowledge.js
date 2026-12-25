@@ -72,10 +72,11 @@ async function rulesContext() {
     rules.map(r => `- [${r.portee}${r.type === 'popin' ? ' · popin' : ''}] ${r.texte}${r.explication ? ' — ' + r.explication : ''}`).join('\n') + '\n\n';
 }
 
-async function knowledgeContext(maxChars = 12000) {
-  const rules = await rulesContext();
-  const funcs = await functionsContext();
-  const list = await listKnowledge();
+async function knowledgeContext(maxChars = 12000, opts = {}) {
+  const on = (k) => opts[k] !== false; // opts : { rules, funcs, files } — tout actif par défaut (réglé dans Options › Base de connaissances)
+  const rules = on('rules') ? await rulesContext() : '';
+  const funcs = on('funcs') ? await functionsContext() : '';
+  const list = on('files') ? await listKnowledge() : [];
   if (!list.length) return rules + funcs;
   let out = rules + funcs;
   const rep = list.filter(x => x.kind === 'reperage');
@@ -161,7 +162,7 @@ function renderSiteMapBox(box) {
   box.textContent = '';
   const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt) e.textContent = txt; return e; };
   const hint = mk('div', 'font-size:12px;margin-bottom:6px', 'Alimente la compréhension du site : architecture, rubriques, pages clés, URL (une par ligne ou arborescence libre). Ces repérages sont lus par l’agent à chaque conception et exécution pour savoir où aller. Tu peux aussi les créer depuis 🔭 Exploratoire › Site (bouton « 🧠 Alimenter l’apprentissage »).');
-  const name = mk('input'); name.placeholder = 'Nom (ex. Architecture Intermarché INT)'; name.style.cssText = 'width:100%;margin-bottom:4px';
+  const name = mk('input'); name.placeholder = 'Nom (ex. Architecture du site)'; name.style.cssText = 'width:100%;margin-bottom:4px';
   const ta = mk('textarea'); ta.rows = 6; ta.style.cssText = 'width:100%;font-family:monospace;font-size:12px'; ta.placeholder = 'Rubrique /courses\n- /courses/panier — Panier\n- /courses/livraison — Choix du mode de livraison\n\n(ou colle une liste d’URL, une par ligne)';
   const file = mk('input'); file.type = 'file'; file.accept = '.txt,.md,.csv,.json,.html,.htm,.xml,.yaml,.yml'; file.style.cssText = 'margin:4px 0';
   const msg = mk('div', 'font-size:12px;margin:6px 0');

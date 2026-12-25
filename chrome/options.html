@@ -43,7 +43,10 @@
 <link rel="stylesheet" href="theme.css">
 </head>
 <body class="opt-page">
-  <p style="margin:0 0 -8px"><a href="guide.html" target="_blank">❓ Guide d’utilisation</a></p>
+  <p style="margin:6px 0 10px;font-size:14px"><a href="guide.html" target="_blank">❓ Guide d’utilisation</a></p>
+  <h2 id="langctx">🌐 Langue & contexte d’usage</h2>
+  <div class="grp" id="i18nBox"><small>Chargement…</small></div>
+
   <h2 id="mesmodules">🧩 Mes modules affichés</h2>
   <div class="grp" id="myModBox"><small>Chargement…</small></div>
 
@@ -98,9 +101,19 @@
     <small>Ollama : lancer avec <code>OLLAMA_ORIGINS=chrome-extension://*</code> pour autoriser l’extension. Un modèle local est gratuit mais en général plus lent et moins fiable pour piloter le site.</small>
   </div>
 
+  <h2 id="kb">🧠 Base de connaissances de l’outil</h2>
+  <div class="grp" id="kbBox"></div>
+
   <h2 data-module="prompts">🧠 Prompts de l’IA</h2>
   <div class="grp">
     <div style="font-size:13px;color:var(--mut);margin-bottom:10px">Tu peux modifier chaque consigne envoyée à l’IA. Une zone vide utilise la version d’origine de l’extension. Les modifications sont enregistrées automatiquement dans ce navigateur.</div>
+    <div style="padding:8px;border:1px solid var(--bd);border-radius:8px;margin-bottom:10px">
+      <b>💾 Export et import des prompts</b>
+      <div style="font-size:12px;color:var(--mut);margin:2px 0 6px">Exporte tous les prompts personnalisés et les consignes des squads (JSON ré-importable, ou Markdown de lecture). L’import montre d’abord ce qui changerait, garde une sauvegarde et peut être annulé. Les textes qui ressemblent à un mot de passe ou à une clé sont écartés.</div>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="pioTestData" type="checkbox" style="width:auto"> Inclure aussi les jeux de données conseillés des squads (à relire : ils peuvent contenir des identifiants de test)</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button id="pioJson" type="button">⬇ Exporter (JSON)</button><button id="pioMd" type="button">⬇ Markdown</button><button id="pioPreset" type="button" title="Charge le jeu de prompts amélioré fourni avec l’extension : aperçu, sauvegarde et annulation possibles">✨ Appliquer le jeu de prompts amélioré</button><button id="pioFull" type="button" title="Texte complet réellement utilisé, y compris les prompts d’origine non modifiés">⬇ Prompts actuels complets</button><button id="pioImport" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬆ Importer (JSON ou Markdown)</button><button id="pioUndo" type="button" hidden style="background:#64748b">↩ Annuler le dernier import</button><input id="pioFile" type="file" accept="application/json,.json,.md,.markdown,text/markdown" hidden></div>
+      <div id="pioMsg" role="status" style="margin-top:6px;font-size:12px"></div><div id="pioPreview"></div>
+    </div>
     <div id="promptsBox"></div>
     <div id="promptsOk" style="font-size:13px;color:var(--mut)"></div>
   </div>
@@ -190,6 +203,13 @@
     <select id="speed"><option value="demo">🐢 Démo — surlignage et pauses (présentation)</option><option value="normal">Normal</option><option value="rapide">⚡ Rapide — sans pauses ni surlignage</option></select>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="replay" type="checkbox" style="width:auto" checked> Rejouer sans IA les étapes déjà réussies (l’IA ne reprend la main que si la page a changé)</label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="batch" type="checkbox" style="width:auto" checked> Actions groupées : l’IA peut enchaîner plusieurs actions par appel</label>
+    <h3 style="margin:14px 0 4px;font-size:15px">Pas en échec : tentatives et constat</h3>
+    <label for="maxAttempts">Tentatives maximum par pas</label>
+    <select id="maxAttempts"><option value="2" selected>2 tentatives (par défaut)</option><option value="3">3 tentatives</option></select>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="reunderstand" type="checkbox" style="width:auto" checked> Nouvelle compréhension du cas à chaque nouvelle tentative (l’IA relit les échecs précédents et change d’approche)</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="pageErrorWatch" type="checkbox" style="width:auto" checked> Détecter une page en erreur (4xx, 5xx, page vide, erreur du navigateur) et afficher son message</label>
+    <label for="onStepFail">Quand les tentatives sont épuisées</label>
+    <select id="onStepFail"><option value="constat">Afficher le constat « non conforme » et continuer sans attendre (par défaut)</option><option value="ask">S’arrêter et attendre mon ajustement du pas ou ma déclaration de bug</option></select>
     <h3 style="margin:14px 0 4px;font-size:15px">Cas en erreur</h3>
     <label for="stepPolicy">Après une étape en échec, dans un cas</label>
     <select id="stepPolicy"><option value="stop">Arrêter le cas : les étapes suivantes sont BLOQUÉES</option><option value="continue">Passer à l’étape suivante (par défaut) : l’étape non exécutée est signalée par une alerte, le cas reste en échec</option></select>
@@ -254,10 +274,15 @@
     <h3 style="margin-top:14px">🛡 Sécurité de l’IA</h3>
     <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="aiGuardOn" type="checkbox" checked style="width:auto"> Interdire les fonctions IA sur les hôtes de production (aucune page ni capture envoyée au fournisseur)</label>
     <label for="aiProdHosts">Hôtes de production (un par ligne)</label>
-    <textarea id="aiProdHosts" rows="3" placeholder="www.intermarche.com&#10;*.exemple-prod.fr"></textarea>
+    <textarea id="aiProdHosts" rows="3" placeholder="www.monsite.com&#10;*.exemple-prod.fr"></textarea>
     <div style="font-size:12px;color:var(--mut)">« www.site.fr » = cet hôte seulement ; « *.site.fr » = tous ses sous-domaines. Un environnement nommé PROD dans la page Agents est ajouté automatiquement. Les contrôles passifs (accessibilité, cyber, exploratoire, tracking) restent possibles sur PROD ; seule l’IA est coupée.</div>
     <label for="aiRunCap">Plafond d’appels IA par exécution (0 = illimité)</label>
     <input id="aiRunCap" type="number" min="0" max="2000" step="10" style="width:120px">
+    <h3 style="margin-top:14px">💳 Commande et paiement hors production</h3>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input id="payDefaultOn" type="checkbox" style="width:auto"> Cocher « 💳 Autoriser la validation de la commande et le paiement » par défaut quand l’environnement actif est hors production</label>
+    <label for="payHosts">Hôtes de paiement de test supplémentaires (un par ligne : page 3-D Secure, prestataire de paiement de recette…)</label>
+    <textarea id="payHosts" rows="2" placeholder="secure-test.exemple-psp.com&#10;*.sandbox.exemple-psp.com"></textarea>
+    <div style="font-size:12px;color:var(--mut)">La validation de commande et le paiement (carte de test uniquement) sont possibles sur les environnements configurés (environnement de recette, pré-production…) et sur ces hôtes. Un hôte de production (liste ci-dessus) est toujours refusé, même si la case 💳 est cochée. La case reste décochée pour chaque lancement sauf si l’option ci-dessus est active.</div>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Valeurs par défaut : 10 s, 25 s, 30 s, 90 s. Augmenter ces délais ralentit les échecs réels mais évite les faux échecs sur un site lent.</div>
     <label for="execProvider">Modèle d’IA pour l’exécution pas à pas</label>
     <select id="execProvider"><option value="">Le même que pour la conception</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI (ChatGPT)</option><option value="mistral">Mistral AI</option><option value="custom">Service compatible OpenAI</option></select>
@@ -375,13 +400,13 @@
   <label for="domains">Domaines autorisés</label>
   <input id="domains" type="hidden">
   <div id="domChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="domNew" placeholder="ex. intermarche.com ou *.exemple.fr" style="flex:1;min-width:200px"><button id="domAdd" type="button">➕ Ajouter le domaine</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="domNew" placeholder="ex. monsite.com ou *.exemple.fr" style="flex:1;min-width:200px"><button id="domAdd" type="button">➕ Ajouter le domaine</button></div>
   <small id="domMsg"></small>
   <h3 style="margin:12px 0 2px;font-size:14px">🌍 Environnements de navigation</h3>
-  <small>Coche les environnements utilisés automatiquement par les exécutions ; ● = environnement de départ des cas. INT est le domaine par défaut (non supprimable). Renseigne l’URL de HML et PPR, ou ajoute d’autres environnements.</small>
+  <small>Coche les environnements utilisés automatiquement par les exécutions ; ● = environnement de départ des cas. Le premier environnement (« Recette ») est celui par défaut : renseigne son URL et celles des autres, ou ajoute d’autres environnements.</small>
   <div id="navScope" style="margin-top:6px"></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="nsLabel" placeholder="nom (ex. QUALIF)" style="flex:1;min-width:110px"><input id="nsUrl" placeholder="https://…" style="flex:2;min-width:200px"><button id="nsAdd" type="button">➕ Ajouter</button></div>
-  <small>Séparés par des virgules. Sous-domaines inclus (intermarche.com couvre int-www.dev.intermarche.com). Ajoute ici le domaine de la page de connexion s’il est différent. « * » = tous les sites.</small>
+  <small>Séparés par des virgules. Sous-domaines inclus (monsite.com couvre test.monsite.com). Ajoute ici le domaine de la page de connexion s’il est différent. « * » = tous les sites.</small>
 
   <h2 data-module="smoke-models">🔍 Vérifications, affichage et modèles (Smoke et agents)</h2>
   <h3 style="margin:10px 0 4px;font-size:15px">Vérifications d’exécution</h3>
@@ -412,7 +437,7 @@
     <button id="mdlJson" type="button">⬇ JSON</button>
     <button id="mdlMd" type="button">⬇ Markdown</button>
     <button id="mdlHtml" type="button">⬇ HTML</button>
-    <button id="mdlImport" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬆ Importer un JSON</button>
+    <button id="mdlImport" type="button" style="background:#fff;color:#1d1d1d;border:1px solid #ccc">⬆ Importer (JSON ou Markdown)</button>
     <input id="mdlFile" type="file" accept="application/json,.json" hidden>
   </div>
   <div id="mdlMsg" style="margin-top:6px;font-size:12px"></div>
@@ -426,25 +451,29 @@
   <h2 id="team">👥 Équipe et droits d’administration</h2>
   <div class="grp" id="teamBox"></div>
 
-  <h2>Compte de test (environnement INT)</h2>
+  <h2>Compte de test (environnement par défaut)</h2>
   <p>Remplace <code>{{email}}</code> et <code>{{password}}</code> au moment de la saisie : ils ne sont jamais envoyés à l’IA. N’utilise pas d’identifiants de production.</p>
   <label for="email">E-mail</label><input id="email" type="email" autocomplete="off">
   <label for="password">Mot de passe</label><input id="password" type="password" autocomplete="new-password">
 
   <hr style="margin:22px 0 6px;border:0;border-top:2px solid #e3e3e6">
-  <div id="globalBar" style="position:sticky;bottom:0;background:#fff;border:1px solid #e3e3e6;border-radius:10px;padding:10px 14px;margin:10px 0;box-shadow:0 -2px 8px rgba(0,0,0,.08)">
+  <div id="globalBar" style="position:sticky;bottom:0;z-index:50;background:var(--card,#fff);border:1px solid #e3e3e6;border-radius:10px;padding:10px 14px;margin:10px 0;box-shadow:0 -2px 8px rgba(0,0,0,.08)">
     <h2 style="margin:0 0 4px;font-size:16px">💾 Enregistrement et test global</h2>
     <p style="margin:0 0 8px;font-size:12px;color:#6b6b6b">Ces boutons s’appliquent à TOUTE la page (modèle d’IA, clés, agents, compte de test…), pas seulement au compte de test ci-dessus. Tout est stocké uniquement dans le stockage local de l’extension, sur ce navigateur.</p>
     <button id="save">Enregistrer tous les paramètres</button>
     <button id="test" style="background:#7c3aed">🔌 Tester la connexion IA</button>
     <div id="ok" style="margin-top:10px;font-size:13px;white-space:pre-wrap"></div>
   </div>
-  <script src="llm.js"></script>
+  <script src="profile.js"></script><script src="llm.js"></script>
   <script src="n8n.js"></script>
   <script src="memory.js"></script>
   <script src="a11y.js"></script>
   <script src="tracking.js"></script>
   <script src="legal.js"></script>
+  <script src="anomaly-html.js"></script>
+  <script src="a11y-loc.js"></script>
+  <script src="mod-report.js"></script>
+  <script src="rapport-html.js"></script>
   <script src="team.js"></script>
   <script src="agents.js"></script>
 <script src="authbtn.js"></script>
@@ -455,6 +484,8 @@
   <script src="results-store.js"></script>
   <script src="prompts.js"></script>
   <script src="models-io.js"></script>
+  <script src="prompts-preset.js"></script>
+  <script src="prompts-io.js"></script>
   <script src="module-info.js"></script>
   <script src="ui-custom.js"></script>
   <script src="options.js"></script>
@@ -464,8 +495,13 @@
   <script src="options-majagents.js"></script>
   <script src="opstatus.js"></script>
   <script src="knowledge.js"></script>
+  <script src="sitebase.js"></script>
+  <script src="kb.js"></script>
+  <script src="kb-init.js"></script>
   <script src="bug-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
+<script src="need-info.js"></script>
+<script src="license-config.js"></script><script src="license.js"></script><script src="i18n-en.js"></script><script src="i18n.js"></script>
 </body>
 </html>

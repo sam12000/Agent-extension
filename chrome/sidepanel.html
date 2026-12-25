@@ -55,6 +55,14 @@
   .plan ol.steps li{position:relative}.plan ol.steps li.pass::after,.plan ol.steps li.fail::after,.plan ol.steps li.skip::after{content:'';position:absolute;left:-4px;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#16a34a}
   .blockx{margin:6px 0;padding:6px 8px;border-left:4px solid #dc2626;border-radius:6px;background:rgba(220,38,38,.06);font-size:12.5px}
   .fold-head .mod-reset{margin-left:auto;font-size:17px;line-height:1;min-width:34px;height:30px;padding:0 6px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;color:#dc2626;cursor:pointer}.fold-head .mod-reset:hover{background:#dc2626;color:#fff;border-color:#dc2626}.fold-head .mod-reset + .fold-btn{margin-left:0}
+  /* repères : bloc d'origine d'une localisation / d'un lien (repere-ui.js) */
+  .blk-flash{animation:blkflash .7s ease-in-out 6;outline:3px solid #f59e0b;outline-offset:1px}@keyframes blkflash{0%,100%{background-color:transparent}50%{background-color:rgba(245,158,11,.35)}}
+  @media (prefers-reduced-motion:reduce){.blk-flash{animation:none;background-color:rgba(245,158,11,.25)}}
+  .blk-origin{box-shadow:inset 4px 0 0 #f59e0b}
+  .lnk-frozen{outline:2px dashed #f59e0b;outline-offset:1px;border-radius:4px}.lnk-frozen::before{content:"📌 "}
+  #blkBack{position:fixed;right:10px;bottom:56px;z-index:50;background:#f59e0b;color:#111;border:0;border-radius:16px;padding:6px 12px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}#blkBack[hidden]{display:none}
+  .wf-head{display:flex;align-items:center;gap:6px}.wf-title{flex:1;font-weight:600;font-size:12px;cursor:pointer}.wf-head button{width:auto;padding:0 6px}
+  .wolf-b.wf-folded .wf-body{display:none}.wolf-b.wf-folded .wf-title::after{content:" · replié, clic pour déplier";font-weight:400;opacity:.65}
   .m.mod-flash{animation:modflash 1.6s ease-out}@keyframes modflash{0%{box-shadow:0 0 0 3px #7c3aed}100%{box-shadow:0 0 0 0 rgba(124,58,237,0)}}
   .pc-acts{display:flex;flex-wrap:wrap;gap:2px;max-width:150px}.pc-acts button{padding:1px 5px;margin:0;font-size:12px}
   .trk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
@@ -217,7 +225,7 @@
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-  <header><small id="verTag" title="Version de l’agent installée" style="font-size:11px;opacity:.8;font-weight:400"></small><select id="agentSel" title="Agent actif (squad ou orchestrateur)" style="max-width:150px;border:0;border-radius:6px;font-size:12px;padding:3px;font-weight:600"></select><button id="agentCfg" title="Gérer les agents, sites, comptes et prompts">⚙</button><button id="foldAll" title="Replier / déplier tous les modules affichés">⊟</button><button id="resetMods" title="Supprimer les sessions de tous les modules ouverts (pages retirées, saisies et résultats effacés)">🗑</button><button id="modeE2E" title="Test E2E : parcours de bout en bout, tests choisis par squad">🔗 E2E</button><button id="modeBuild" title="Construire un scénario en direct : une étape à la fois (jouer, valider, corriger, capter ton geste) puis enregistrer">🧱 Construire</button><button id="pinBtn" title="📌 Épingler l’agent à l’onglet actif : il continue d’y travailler même si tu regardes un autre onglet">📌</button><button id="modeTabs" title="Multi-onglets : enregistrer un parcours entre plusieurs onglets (site, boîte yopmail, back-office…), le reproduire et l’enregistrer comme scénario">🪟 Onglets</button><button id="modeVer" title="Comparaison de versions : version repère ↔ version à comparer, ou deux exécutions sur la même URL">🔀 Versions</button><button id="yopBtn" title="Comptes de test yopmail">📧</button><button id="legalAgent" title="Agent juridique : référentiel à cocher, audit IHM + IA de la page, MAJ des règles, test d’une nouvelle règle ; défauts créés dans QA-ALM">⚖️</button><button id="legalUpd" type="button" title="Mise à jour des règles juridiques" style="display:none;border:0;background:#fde68a;border-radius:6px;font-size:12px;padding:2px 6px;cursor:pointer">🔄</button><span class="badge" id="prov" hidden aria-hidden="true"></span><select id="auditLevel" title="Niveau d’audit (⚙ = réglages des Options → Accessibilité)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="">⚙</option><option value="wcag2a">A</option><option value="wcag2aa">AA</option><option value="wcag2aaa">AAA</option><option value="best">AA+</option></select><button id="audit" title="Audit accessibilité axe-core de la page">♿ Audit</button><button id="trackBtn" title="Tracking : constat des traceurs, débogueur en direct (GA4, GTM, Meta…) et comparaison à un plan CSV / Excel">🏷 Tracking</button><button id="ihmBtn" title="Test IHM : valider la page contre sa maquette Figma">🎨 IHM</button><button id="autoBtn" title="Automatisation : scénarios validés à automatiser, import / export Playwright et CI/CD">🤖</button><button id="jtBtn" title="Exécuter des tickets de test Jira (Xray ou non) sans rédaction de cas">🧪</button><button id="scoutBtn" title="Le Loup : agent explorateur en conversation libre (lit une page ou un ticket, propose un plan, exécute après ta validation)">🐺</button><button id="mecaBtn" title="Mécanicien : diagnostic, lecture de la page, anomalie, retours">🔧</button><button id="tagsBtn" title="Pages testées : chaque onglet ouvert ou testé par l’agent, avec les modules qui l’ont testé et leur retour ; repère « 🧪 QA Agent » dans la page">📑</button><button id="cyberBtn" title="Cyber : analyse passive des failles de sécurité (en-têtes, cookies, formulaires, scripts…) selon les normes cochées, sur la page ou en explorant le site ; défauts créés dans QA-ALM après approbation">🛡</button><button id="exploBtn" title="Exploratoire : session de test passive basée sur les normes (ISO 25010, Nielsen, WCAG, SEO, Core Web Vitals), sur la page ou sur un site, sans écrire de test">🔭</button><button id="pageCtlBtn" title="Contrôles par page : assigner à une page des contrôles d’agents (juridique, accessibilité, tracking, IHM, contrôles et tests libres)">🎯 Page</button><button id="skillBtn" hidden title="Apprentissage de l’agent (mode admin) : compétences proposées par les blocages résolus">🎓</button><button id="almBtn" title="Ouvrir QA-ALM (plan, lab, anomalies, import / export)">📋 QA-ALM</button><button type="button" data-figmatgl id="figmaTgl" class="figma-tgl">🎨 Avec Figma</button><select id="speedSel" title="Rythme d’exécution (Options → Vitesse)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="demo">🐢</option><option value="normal">▶</option><option value="rapide">⚡</option></select><button id="stop" hidden>■ Stop</button><button id="searchBtn" title="Loupe : rechercher une information dans le guide ou demander au mécanicien comment fonctionne l’extension">🔍</button><button id="helpBtn" title="Guide d’utilisation">❓</button><button id="sessBtn" title="Sessions : revenir sur une session (une par onglet), l’ouvrir ou la supprimer">🗂</button><button id="reset" title="Nouvelle conversation : vide la session de cet onglet (les autres onglets gardent la leur)">↺</button></header>
+  <header><small id="verTag" title="Version de l’agent installée" style="font-size:11px;opacity:.8;font-weight:400"></small><select id="agentSel" title="Agent actif (squad ou orchestrateur)" style="max-width:150px;border:0;border-radius:6px;font-size:12px;padding:3px;font-weight:600"></select><button id="agentCfg" title="Gérer les agents, sites, comptes et prompts">⚙</button><button id="foldAll" title="Replier / déplier tous les modules affichés">⊟</button><button id="resetMods" title="Supprimer les sessions de tous les modules ouverts (pages retirées, saisies et résultats effacés)">🗑</button><button id="modeE2E" title="Test E2E : parcours de bout en bout, tests choisis par squad">🔗 E2E</button><button id="modeBuild" title="Construire un scénario en direct : une étape à la fois (jouer, valider, corriger, capter ton geste) puis enregistrer">🧱 Construire</button><button id="pinBtn" title="📌 Épingler l’agent à l’onglet actif : il continue d’y travailler même si tu regardes un autre onglet">📌</button><button id="modeTabs" title="Multi-onglets : enregistrer un parcours entre plusieurs onglets (site, boîte yopmail, back-office…), le reproduire et l’enregistrer comme scénario">🪟 Onglets</button><button id="modeVer" title="Comparaison de versions : version repère ↔ version à comparer, ou deux exécutions sur la même URL">🔀 Versions</button><button id="yopBtn" title="Comptes de test yopmail">📧</button><button id="legalAgent" title="Agent juridique : référentiel à cocher, audit IHM + IA de la page, MAJ des règles, test d’une nouvelle règle ; défauts créés dans QA-ALM">⚖️</button><button id="legalUpd" type="button" title="Mise à jour des règles juridiques" style="display:none;border:0;background:#fde68a;border-radius:6px;font-size:12px;padding:2px 6px;cursor:pointer">🔄</button><span class="badge" id="prov" hidden aria-hidden="true"></span><select id="auditLevel" title="Niveau d’audit (⚙ = réglages des Options → Accessibilité)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="">⚙</option><option value="wcag2a">A</option><option value="wcag2aa">AA</option><option value="wcag2aaa">AAA</option><option value="best">AA+</option></select><button id="audit" title="Audit accessibilité axe-core de la page">♿ Audit</button><button id="trackBtn" title="Tracking : constat des traceurs, débogueur en direct (GA4, GTM, Meta…) et comparaison à un plan CSV / Excel">🏷 Tracking</button><button id="ihmBtn" title="Test IHM : valider la page contre sa maquette Figma">🎨 IHM</button><button id="autoBtn" title="Automatisation : scénarios validés à automatiser, import / export Playwright et CI/CD">🤖</button><button id="jtBtn" title="Exécuter des tickets de test Jira (Xray ou non) sans rédaction de cas">🧪</button><button id="scoutBtn" title="L’Explorateur : agent explorateur en conversation libre (lit une page ou un ticket, propose un plan, exécute après ta validation)">🧭</button><button id="mecaBtn" title="Mécanicien : diagnostic, lecture de la page, anomalie, retours">🔧</button><button id="tagsBtn" title="Pages testées : chaque onglet ouvert ou testé par l’agent, avec les modules qui l’ont testé et leur retour ; repère « 🧪 QA Agent » dans la page">📑</button><button id="cyberBtn" title="Cyber : analyse passive des failles de sécurité (en-têtes, cookies, formulaires, scripts…) selon les normes cochées, sur la page ou en explorant le site ; défauts créés dans QA-ALM après approbation">🛡</button><button id="mockBtn" title="Mock API : relie les appels réseau de la page aux événements, au focus et aux pages, propose ce qu’il faut simuler, l’applique et l’exporte (sans IA)">🪄 Mock API</button><button id="exploBtn" title="Exploratoire : session de test passive basée sur les normes (ISO 25010, Nielsen, WCAG, SEO, Core Web Vitals), sur la page ou sur un site, sans écrire de test">🔭</button><button id="pageCtlBtn" title="Contrôles par page : assigner à une page des contrôles d’agents (juridique, accessibilité, tracking, IHM, contrôles et tests libres)">🎯 Page</button><button id="skillBtn" hidden title="Apprentissage de l’agent (mode admin) : compétences proposées par les blocages résolus">🎓</button><button id="almBtn" title="Ouvrir QA-ALM (plan, lab, anomalies, import / export)">📋 QA-ALM</button><button type="button" data-figmatgl id="figmaTgl" class="figma-tgl">🎨 Avec Figma</button><select id="speedSel" title="Rythme d’exécution (Options → Vitesse)" style="border:0;border-radius:6px;font-size:11px;padding:2px"><option value="demo">🐢</option><option value="normal">▶</option><option value="rapide">⚡</option></select><button id="stop" hidden>■ Stop</button><button id="searchBtn" title="Loupe : rechercher une information dans le guide ou demander au mécanicien comment fonctionne l’extension">🔍</button><button id="helpBtn" title="Guide d’utilisation">❓</button><button id="sessBtn" title="Sessions : revenir sur une session (une par onglet), l’ouvrir ou la supprimer">🗂</button><button id="reset" title="Nouvelle conversation : vide la session de cet onglet (les autres onglets gardent la leur)">↺</button></header>
   <div id="msgs"></div>
   <div id="dockBar"><button id="dockToggle" type="button" aria-expanded="true" aria-controls="modeBar" title="Réduire ou afficher la barre du bas (modes, options d’exécution) pour gagner de la place">▾ Réduire</button><span id="dockSum"></span></div>
   <div class="hint" id="dockHint">Colle une US, des critères d’acceptation ou un cas de test. Identifiants : écris <code>{{email}}</code> / <code>{{password}}</code> (remplacés localement, jamais envoyés à l’IA). Ctrl+Entrée pour envoyer.</div>
@@ -236,7 +244,7 @@
   <div id="modeBar" style="display:flex;flex-wrap:wrap;gap:5px;padding:6px 8px 0;background:var(--card);border-top:1px solid var(--bd)"><button id="modeJira" class="mode">🔎 Jira</button><button id="modeTc" class="mode on">📋 Ticket → cas</button><button id="modeLearn" class="mode">🎬 Apprendre</button><button id="modeModels" class="mode">📚 Modèles</button><button id="modeScn" class="mode">🗂 Scénarios</button><button id="modeRun" class="mode">🧪 Libre</button><button id="modePerf" class="mode" title="Mesure de la performance de la page (test exploratoire)">⏱ Performance</button></div>
   <div id="runDock" hidden></div>
   <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="envLockRun" style="width:auto" checked> 🔒 Verrouiller l’environnement pendant l’exécution (toute sortie vers un autre environnement est refusée ; requis pour le paiement)</label></div>
-  <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400;color:#b91c1c"><input type="checkbox" id="payRun" style="width:auto"> 💳 Autoriser la validation de la commande et le paiement (carte de test, environnement de recette uniquement — valable pour ce lancement seulement)</label></div>
+  <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400;color:#b91c1c"><input type="checkbox" id="payRun" style="width:auto"> 💳 Autoriser la validation de la commande et le paiement (carte de test, environnement hors production uniquement — valable pour ce lancement seulement)</label></div>
   <div class="hint dockopt" style="padding:2px 8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="emptyCartRun" style="width:auto"> 🛒 Vider le panier avant cette exécution (désactivé par défaut, valable pour ce lancement seulement)</label></div>
   <div class="hint dockopt" id="freeChecks" style="padding:2px 8px"><b>🧪 Contrôles à ajouter au plan Libre</b>
     <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="fcCalc" style="width:auto"> 🧮 Vérifier le calcul (sous-total, remises, frais, total recalculés)</label>
@@ -245,13 +253,18 @@
     <label style="display:flex;gap:6px;align-items:center;font-weight:400">🚚 Mode de livraison <select id="fcShip" style="width:auto"><option value="">selon la demande</option><option>Livraison à domicile</option><option>Drive / retrait en magasin</option><option>Point relais</option><option>Livraison express</option><option>Livraison programmée (créneau)</option></select></label></div>
   <footer><textarea id="input" placeholder="Ex. : QA-42, QA-43 — ou : project = QA AND sprint in openSprints() AND type = Story — ou colle le texte d’une US"></textarea><button id="send">➤</button></footer>
   <script src="ui-dialog.js"></script>
-  <script src="llm.js"></script>
+  <script src="profile.js"></script><script src="llm.js"></script>
   <script src="expected-detect.js"></script>
   <script src="bug-html.js"></script>
+<script src="anomaly-html.js"></script>
   <script src="a11y.js"></script>
+ <script src="need-info.js"></script>
+  <script src="chk-tools.js"></script>
+  <script src="a11y-loc.js"></script>
   <script src="a11y-sr.js"></script>
   <script src="tracking.js"></script>
   <script src="legal.js"></script>
+  <script src="rapport-html.js"></script>
   <script src="n8n.js"></script>
   <script src="memory.js"></script>
   <script src="authbtn.js"></script>
@@ -259,6 +272,8 @@
   <script src="team.js"></script>
   <script src="agents.js"></script>
   <script src="knowledge.js"></script>
+  <script src="sitebase.js"></script>
+  <script src="kb.js"></script>
   <script src="prompts.js"></script>
   <script src="figma.js"></script>
   <script src="jira.js"></script>
@@ -275,6 +290,12 @@
   <script src="legal-card.js"></script>
   <script src="legal-footer.js"></script>
   <script src="ac-validate.js"></script>
+  <script src="rows-edit.js"></script>
+  <script src="recap-exec.js"></script>
+  <script src="a11y-recap.js"></script>
+  <script src="rapport-edit.js"></script>
+  <script src="step-recover.js"></script>
+  <script src="blocks-ui.js"></script>
   <script src="explorateur.js"></script>
   <script src="loup-pj.js"></script>
 <script src="loup.js"></script>
@@ -283,6 +304,9 @@
   <script src="a11y-card.js"></script>
   <script src="opstatus.js"></script>
   <script src="ihm.js"></script>
+  <script src="webnorms.js"></script>
+  <script src="responsive.js"></script>
+  <script src="mod-report.js"></script>
   <script src="pagectl.js"></script>
   <script src="envlock.js"></script>
   <script src="safety.js"></script>
@@ -290,6 +314,7 @@
   <script src="rgaa-full.js"></script>
   <script src="rgaa.js"></script>
   <script src="a11y-ticket.js"></script>
+  <script src="a11y-launch.js"></script>
   <script src="automate.js"></script>
   <script src="jira-exec.js"></script>
   <script src="ticket-cases.js"></script>
@@ -313,6 +338,7 @@
   <script src="pagelock.js"></script>
   <script src="cyber-norms.js"></script>
   <script src="cyber.js"></script>
+  <script src="mock.js"></script>
   <script src="explore.js"></script>
   <script src="qa-irritants.js"></script>
   <script src="perf.js"></script>
@@ -320,7 +346,7 @@
   <script src="perf-load.js"></script>
   <script src="copy-block.js"></script>
   <script src="ui-custom.js"></script>
-  <script src="blocks-ui.js"></script>
+  <script src="repere-ui.js"></script>
   <script src="tooltips.js"></script>
   <script src="tracking-debug.js"></script>
   <script src="tracking-tickets.js"></script>
@@ -333,5 +359,7 @@
   <script src="pagetag.js"></script>
   <script src="header-launcher.js"></script>
 <script src="agrandir.js"></script>
+<script src="ai-gate.js"></script><script src="license-config.js"></script><script src="license.js"></script><script src="i18n-en.js"></script><script src="i18n-frag-en.js"></script><script src="i18n.js"></script>
+<span id="qaFoldHint" hidden>replié, clic pour déplier</span>
 </body>
 </html>
