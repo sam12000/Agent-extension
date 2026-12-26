@@ -1,37 +1,193 @@
+## 3.192.2
+- Explorateur disponible en offre Pro, limité aux tests autorisés (scénarios, accessibilité, performance) ; Complète = tous les types de phases.
+
+## 3.192.1
+- Offres : blocs non inclus grisés et verrouillés (essai : 1 bloc utilisable par module ; Pro : la moitié ; Complète : tous) ; repère « Voir les offres » dédoublonné (un par module).
+
+## 3.192.0
+- Branchement à tout outil de gestion de projet (Options → 🔌) : Jira intégré + GitHub, GitLab, Azure DevOps, Trello, Redmine, YouTrack, API REST JSON ; lecture seule.
+
+## 3.191.1
+- Renommage : « agent samQA extension ».
+
+## 3.191.0
+- Offres commerciales : essai gratuit 3 jours (modules sans IA, blocs limités), Pro 5 €/mois, Complète 10 €/mois ; licence par clé signée vérifiée hors ligne (outil éditeur : outils/licence-generer.mjs, hors zip). Paiement en ligne à brancher (license-config.js).
+- Module 🪄 Mock API : événements ↔ appels API ↔ focus ↔ pages, propositions de simulation, application à la page, exports Playwright / MSW / JSON / carte.
+
+## 3.190.6
+- Traduction complète en anglais sans IA : sous-titres, libellés des rapports et du panneau (Attendu, Résultat, Pourquoi, Corriger, Localiser, impacts, rôles), plus de 900 libellés ajoutés ; texte de la page testée laissé intact ; noms des langues affichés dans la langue choisie.
+
+## 3.190.5
+- Blocs des modules repliés par défaut à l'ouverture ; messages passagers qui disparaissent seuls ; plus de 3 400 textes supplémentaires traduits (boutons, liens, champs, en-têtes de tableaux, messages d'exécution).
+
+## 3.190.4
+- Rapports téléchargés et module Explorateur traduits dans la langue choisie (anglais sans IA, autres langues via l'IA avec cache).
+
+## 3.190.3
+- Guide d'utilisation traduit (anglais intégré sans IA, autres langues via l'IA avec cache) ; textes longs et messages restants de l'interface traduits.
+
+## 3.190.2
+- Anglais intégré (dictionnaire de plus de 1 800 textes) : traduction immédiate sans IA ; autres langues via l'IA avec cache.
+
+## 3.190.1
+- Options : Tout déplier / Tout replier, lien du guide visible ; traduction appliquée dès le choix (bug corrigé) avec progression ; modules et blocs IA grisés si aucun modèle n'est configuré ; icône raffinée.
+
+## 3.190.0
+- Outil universel : plus de 110 langues (interface traduite par le modèle d'IA + réponses de l'IA dans la langue choisie), profil d'usage (type de produit, nom, description) ajouté à tous les prompts, module Loup renommé Explorateur, nouvelle icône neutre, suppression de toute référence à une enseigne (domaines, squads, prompts, exemples), runner injecté à la demande au lieu d'être déclaré sur un domaine.
+
+## 3.189.0
+- Pop-in replié + accès Options ; détection auto des modèles IA ; Options (recherche, sommaire) ; Explorateur (export bugs/résultats) ; icônes 📄/🐞 par bloc ; case « relu l'attendu » corrigée ; Responsive sous Normes web.
+
+## 3.188.7
+- Rapport d'exécution HTML + anomalies HTML avec localisation/critères/preuve sur le module Page, Juridique, Performance (mod-report.js).
+
+## 3.188.6
+- Page : contrôle « Responsive » (responsive.js) : dimensions 320→1920 px testées par émulation d'appareil, tableau des dimensions demandées/mesurées. Permission facultative « debugger » (Chrome seulement).
+
+## 3.188.5
+- Page : normes web sans doublon avec Accessibilité/Cyber ; cases « Tout cocher/décocher » et détection des cases non cliquables (chk-tools.js).
+
+## 3.188.4
+- Preuve d'accessibilité : page testée uniquement, élément entouré en rouge + position ; champs cassés corrigés (fieldset/select) ; messages d'information clignotants (need-info.js) ; module Page : règle « Normes web et responsive » (webnorms.js) ; Options : barre Enregistrer/Tester collée en bas, accordéon (un seul bloc ouvert).
+
+## 3.188.3
+- Rapports accessibilité : colonnes lien vers la localisation, critères liés WCAG/RGAA, preuve par constat en option.
+
+## 3.188.2
+- Validation RGAA intégrée au diagnostic accessibilité : case dédiée, page entière ou chaque bloc, résumé par bloc, tableau/jugement/rapport.
+
+## 3.188.1
+- Correctifs de sécurité issus de la review : injection via retour chariot dans l'export Playwright ; validation stricte des captures dans les fiches HTML.
+
+## 3.188.0
+- Exécution : constat non conforme affiché dès la 2e tentative échouée, plus d'attente humaine sur un échec de vérification ; bouton « ⬇ Anomalie HTML » sur chaque exécution échouée (tous modules).
+
+## 3.187.0
+- Prompts : import .md (round-trip de l'export Markdown), alertes de compatibilité à l'aperçu, bouton « ✨ jeu de prompts amélioré » (Smoke et Exécution corrigés).
+
+## 3.186.0
+- 🧠 Base de connaissances = paramètre de l'outil (Options) : fichiers importés, repérage, règles de gestion, fonctions, fiches métier validées (analyse Jira en lecture seule, extrait vérifié, validation manuelle) et cas validés des scénarios, injectés d'un seul bloc dans tous les agents ; réglable par source, aperçu. Options › Prompts : export des prompts actuels complets.
+
+## 3.185.0
+- 🧠 Export/import des prompts (options) ; 💳 paiement et validation de commande autorisés hors production (garde par hôte, option « cocher par défaut », hôtes de paiement de test).
+
+## 3.184.0
+- ♿ Multi-blocs + résultat par critère et par bloc (matrice), rapport HTML avec preuves, pièces jointes par bloc.
+
+## 3.183.0
+- ♿ Liste « Tester UN critère » : 106 critères RGAA (numéro + intitulé, par thème), statut RGAA, tests à dérouler, comparaison après correctif.
+
+## 3.182.0
+- ♿ Liste déroulante « Tester UN critère » (blocs Critères et Lancement) + objectif valider / valider après correctif (historique par page, bloc et critère).
+
+## 3.181.1
+- Localisation (📍) ajoutée sur la carte Attendu atteint / non atteint (bloc + constats) et sous l’avis IA d’un critère saisi.
+
+## 3.181.0 — Audit ♿ : portée page / bloc, exécutions décochables, compréhension à revalider
+- 🎯 Portée commune (page entière / bloc précis) : audit, clavier, lecteur, critères, RGAA, ticket.
+- 🚀 Exécutions décochables ; refus si rien n’est coché ou bloc vide.
+- 🧠 Compréhension éditable, validée puis à revalider après toute modification.
+
+## 3.180.0 — Audit ♿ : lancement central, page du site, confirmation
+- Bloc « 🚀 Lancement du diagnostic » séparé : récapitulatif, case « J’ai relu l’attendu », confirmation « va exécuter l’attendu du bloc … ».
+- Onglet Jira : la page du site est cherchée dans le descriptif puis repérée / ouverte (a11y-launch.js).
+
+## 3.179.0 — Explorateur : pas d’agents de squad, bloc de focus résolu, échecs expliqués
+- L’IA comprend le besoin elle-même (plus de délégation à un agent de squad).
+- Focus bloc : éléments ⟦BLOC⟧ dans l’instantané ; sélecteur introuvable signalé.
+- Détail d’échec avec raison ; critère « non conclu » si l’échec ne le concerne pas.
+
+## 3.178.0
+- Fichier .md de tout l'agent QA (page Agents) ; .md par agent conservé.
+
+## 3.177.0
+- Après 2 tentatives (3 au choix) : constat à ajuster ou à déclarer (comme avant) ; même blocage jamais retenté ni redemandé dans l'exécution ; page en erreur lue ; nouvelle compréhension à chaque essai (Options → Pas en échec).
+- Agents : fichier .md de l'agent téléchargeable (step-recover.js).
+
+## 3.175.0
+- Repères : localisation / lien figés, bloc d'origine clignotant, pas de saut en bas, retour au bloc d'origine (repere-ui.js).
+- Fermeture / suppression en cascade des blocs liés ; repli des résultats de l’Explorateur.
+- Filtres de tableau par valeurs affichées ; bug individuel sans tableau global.
+
+## 3.174.0
+- Rejeu des anomalies a11y fiabilisé (reproduit / corrigé / indéterminé, rejeu complet clavier & lecteur d'écran).
+- Filtres par colonne sur les tableaux de résultats (a11y et récapitulatif par type).
+
+## 3.173.0 — Édition des constats comme dans le tracking
+
+- `rows-edit.js` (nouveau) : formulaire d'édition d'une ligne (`rowsEditTr`, `rowsEditRead`), badge « modifié » + note, gestionnaire de colonnes réutilisable (`colsManager`, clé `recapCols`).
+- `recap-exec.js` : ✏ / 🗑 / ↺ / ⚙ Colonnes sur le récapitulatif générique ; `a11y-recap.js` : ✏ / 🗑 / ↺ (colonne « Ligne »). Notes reprises dans le CSV et dans les bugs ; lignes supprimées exclues de l'export.
+- Limite : le rapport HTML éditable (`rapport-edit.js`) garde ses propres commentaires ; les modifications de lignes ne sont pas réinjectées dans le rapport HTML complet.
+
+## 3.172.0 — Colonnes modifiables du tableau d'exécution accessibilité
+
+- `a11y-recap.js` : configuration des colonnes (`a11yRecapCols` : masquées, renommées, colonnes libres), panneau ⚙ Colonnes, cellules libres éditables ; reprise par le CSV et le HTML des bugs (`tb().outerHTML`). Non branché sur le récapitulatif générique (`recap-exec.js`) ni sur le rapport HTML éditable (`rapport-edit.js`).
+
+## 3.171.0 — Vérification anti faux positifs (clavier et lecteur d'écran)
+
+- `a11y-sr.js` : `FPCHECK` + `focusInfo` (lecture des feuilles de style : contour supprimé / remplacé) appliqués dans `add()` ; `nameOf` lit aussi aria-label / svg title des enfants. Résultat dans `audit.verif` (`checked`, `dropped[]`, `kept`, `unreadableSheets`), affiché dans la carte d'audit et le rapport HTML.
+- Limite : feuilles de style d'un autre domaine illisibles (CORS) → on ne conclut pas à un faux positif de focus ; la spécificité CSS n'est pas calculée ; le focus réel au clavier n'est pas simulé (touches non fiables via script).
+
+## 3.170.0 — Rapport HTML modifiable et versionné
+
+- `rapport-edit.js` (nouveau) : éditeur de rapport accessibilité (titre, introduction, conclusion, commentaires, éléments exclus), versions V1…Vn (brouillon / finale verrouillée, dérivation), historique, téléchargement par version. Stockage : instantané de l'audit sans capture + modifications (`reportDocs`, 25 versions au plus par rapport). Non branché sur les rapports des autres modules.
+
+## 3.169.0 — L’Explorateur délègue aux agents
+
+- `explorateur.js` : types d'étape `cyber` et `perf` (analyse passive de la page, mesure de performance) avec carte de résultat sous l'exécution et rapport HTML d'exécution ; étape `qa` avec champ `agent` (id d'un agent de `agents.js`) : l'agent actif est positionné le temps de l'exécution puis restauré.
+- `loup.js` : liste « AGENTS DE TEST » (id | nom | compétence) injectée dans le contexte du modèle ; éditeur de phase : types cyber/perf et liste « Agent appelé ».
+- Récapitulatif aussi sous les résultats des modules accessibilité (par règle WCAG et impact), cyber et juridique (`recapA11yAttach`, `recapCyberAttach`, `recapLegalAttach`) ; non branché sur IHM et performance.
+- Bug HTML : `recapCard` joint le tableau global (`bugWithGlobal`) et propose 🌐 / « Tous les bugs en HTML » ; anomalies d’exécution : `bugHtmlButton` ; performance : `recapPerfAttach`.
+- `a11y-recap.js` (nouveau) : tableau d’exécution accessibilité à 8 colonnes (norme, attendu, constat, localisation, rejouer, confirmation, validation, déclaration) ; remplace le récapitulatif générique pour l’accessibilité (module et Explorateur).
+- `recap-exec.js` (nouveau) : tableau récapitulatif par type et critère (↻ rejouer, ✔ valider, ☑ confirmer, 🐞 déclarer dans QA-ALM).
+- Carte « Résultat par bloc » (focus bloc) : manquements rattachés à chaque bloc lancé.
+- Limite : appel d'agents testé avec modèle simulé ; jamais avec un vrai LLM.
+
 ## 3.147.0
 - Exécution : étape conclue dès l'attendu prouvé, aucune action/vérification ajoutée par l'IA.
 - E2E : scénarios enregistrés en étape ou prérequis. Playwright : export CI de scénarios enregistrés, sauvegarde et import. Blocs déplaçables dans tous les modules.
 
-## 3.167.0 — Modifier les cas du Loup, tester un bloc avec consigne, champs agrandissables
+## 3.168.0 — Rapports d'exécution HTML par module
+
+- `rapport-html.js` (nouveau, chargé par le panneau, les options et les agents) : `a11yFullReportHtml(audit, opts)`, `legalReportHtml`, `cyberReportHtml`, `ihmReportHtml`, `perfReportHtml` + coquille commune `rhShell` (HTML autonome, sans script, `lang=fr`, tableaux avec `caption` et `th scope`).
+- Accessibilité : verdict vs attendu, synthèse, tableau global (position + coordonnées + avis de validation), détail par règle avec extrait HTML, vérifications IA, tableau de preuve, capture, clavier, lecteur d'écran, limites.
+- Boutons : carte d'audit a11y et carte « attendu » (remplace l'ancien rapport de preuve, qui reste en secours sans audit), Explorateur (après validation), juridique (écouteur délégué `data-rh`), cyber, IHM, performance.
+
+## 3.167.1 — Review senior (correctifs ciblés)
+
+- `loup.js` : validation immédiate du sélecteur CSS saisi (`typeBloc`) ; `esc(label)` dans la carte de validation ; avertissement au lieu d'un `catch` muet quand `bindA11yCard` échoue.
+- Revue : pas de secret réel (les 2 alertes sont des sélecteurs CSS), `axe.min.js` est la bibliothèque tierce, HTML injecté des nouveaux fichiers relu (échappé), aucune suite de tests dans le dépôt (les tests Puppeteer sont hors livrable).
+
+## 3.167.0 — Modifier les cas de l’Explorateur, tester un bloc avec consigne, champs agrandissables
 
 - `loup.js` : édition de chaque phase (✏) avant exécution ; formulaire « Ce qui est testé / Résultat attendu » pour 🧪 Tester ce bloc.
 - `explorateur.js` : bouton « ✏ Modifier les cas générés » (rouvre le jeu temporaire dans `showEditor`) ; libellé « agent QA ».
 - `agrandir.js` (nouveau, chargé par toutes les pages) : bouton ⤢ flottant au focus des champs texte/zones de texte (`data-noexpand` pour exclure), grande zone d'édition, `textarea{resize:vertical}`.
 
-## 3.166.0 — Loup : un seul audit regroupant les attendus, correctif exécution
+## 3.166.0 — Explorateur : un seul audit regroupant les attendus, correctif exécution
 
 - `scoutNormalize` regroupe les étapes a11y (et legal) en une seule ; chaque contrôle devient un « attendu » (`st.checks`) vérifié par `a11yFreeCheck` sur le bloc ciblé (ou la page) ; verdict conforme / non conforme / indéterminé (à confirmer), compté dans le résultat et l'export HTML.
 - Le HTML du bloc ciblé est fourni au modèle pour construire le plan.
 - Correctif : `runCampaign` exigeait `lastSuite` (erreur « reading 'stories' ») : `scoutExecute` fournit un jeu temporaire et restaure celui de l'utilisateur.
 
-## 3.165.0 — Mode « besoin » en accessibilité, Loup : élargir / tester ce bloc
+## 3.165.0 — Mode « besoin » en accessibilité, Explorateur : élargir / tester ce bloc
 
-- `a11y-besoin.js` : fieldset « 🧠 Décrire mon besoin » dans la carte ♿ Audit. Texte libre + pièces jointes (mêmes formats que le Loup) + bloc ciblé → compréhension, critères retenus, manque, attendu. « Appliquer à l'audit » coche critères, critère précis, preuves et attendu (à relire avant de lancer).
-- Loup : export HTML du tableau de résultats (`scoutHtmlReport`) : action, attendu, résultat, preuve par étape, constats a11y/juridiques, critères d'acceptation.
-- Loup : `▲ Élargir` (`a11yParentSelector`), `🧪 Tester ce bloc`, capture du bloc jointe automatiquement (une fois par bloc, confirmation avant envoi), consigne « déjà sur la page : ne pas ouvrir ».
+- `a11y-besoin.js` : fieldset « 🧠 Décrire mon besoin » dans la carte ♿ Audit. Texte libre + pièces jointes (mêmes formats que l’Explorateur) + bloc ciblé → compréhension, critères retenus, manque, attendu. « Appliquer à l'audit » coche critères, critère précis, preuves et attendu (à relire avant de lancer).
+- Explorateur : export HTML du tableau de résultats (`scoutHtmlReport`) : action, attendu, résultat, preuve par étape, constats a11y/juridiques, critères d'acceptation.
+- Explorateur : `▲ Élargir` (`a11yParentSelector`), `🧪 Tester ce bloc`, capture du bloc jointe automatiquement (une fois par bloc, confirmation avant envoi), consigne « déjà sur la page : ne pas ouvrir ».
 
-## 3.164.0 — Le Loup : icône déplaçable, résultats des agents comme l'agent accessibilité
+## 3.164.0 — L’Explorateur : icône déplaçable, résultats des agents comme l'agent accessibilité
 
-- L'icône flottante se déplace par glisser-déposer (position mémorisée dans `wolfFabPos`) ; un clic simple ouvre le chat. Le dessin reste un loup original.
-- Appel de l'agent accessibilité ou juridique depuis le Loup : 1) carte des constats avec positionnement (sélecteur, coordonnées, 📍 localiser, tableau global, création de bugs) ; 2) validation constat par constat ; 3) rapport détaillé `.md`.
+- L'icône flottante se déplace par glisser-déposer (position mémorisée dans `wolfFabPos`) ; un clic simple ouvre le chat. Le dessin reste un icône d’origine.
+- Appel de l'agent accessibilité ou juridique depuis l’Explorateur : 1) carte des constats avec positionnement (sélecteur, coordonnées, 📍 localiser, tableau global, création de bugs) ; 2) validation constat par constat ; 3) rapport détaillé `.md`.
 - Pièces jointes (collage, glisser, 📎 ; `loup-pj.js`) et focus sur un ou plusieurs blocs (🎯 / sélecteur) pris en compte dans le plan et l'exécution.
 - Plan modifiable : ➕ ajouter une phase (test, scénario, accessibilité, juridique), 🗑 supprimer ; les phases hors périmètre restent bloquées.
-- 🖼 : image d'icône personnalisée (`wolfIcon`, 300 Ko max), clic droit sur l'icône pour revenir au loup par défaut.
-- `bindA11yCard` accepte une fonction de sortie, pour afficher ses messages dans le chat du Loup.
+- 🖼 : image d'icône personnalisée (`wolfIcon`, 300 Ko max), clic droit sur l'icône pour revenir au icône par défaut.
+- `bindA11yCard` accepte une fonction de sortie, pour afficher ses messages dans le chat de l’Explorateur.
 
-## 3.163.0 — 🐺 Le Loup (chatbot libre)
+## 3.163.0 — 🧭 L’Explorateur (chatbot libre)
 
-- `loup.js` : conversation libre en français ; icône flottante 🐺 (module `scout` masquable) et bouton de l'en-tête ouvrent le chat d'un clic. Historique gardé (`wolfChat`, 30 messages), 🗑 pour repartir de zéro.
+- `loup.js` : conversation libre en français ; icône flottante 🧭 (module `scout` masquable) et bouton de l'en-tête ouvrent le chat d'un clic. Historique gardé (`wolfChat`, 30 messages), 🗑 pour repartir de zéro.
 - Protocole : le modèle répond en JSON (`reply`, `lire`, `plan`). `lire` = lecture de l'onglet actif ou de tickets Jira (confirmation à chaque lecture) ; `plan` = bulle « Voilà ce que j'ai compris » avec étapes cochables et bouton **Valider et exécuter** : aucune exécution sans ce clic. Correction = simple message en français.
 - Exécution identique à 3.162 (`scoutExecute` : tests avec preuves, scénarios rejoués, agents accessibilité et juridique, domaines autorisés, garde-fous paiement) ; le résultat s'affiche dans la conversation.
 - La carte à formulaire de 3.162 est remplacée par le chat.
@@ -555,7 +711,7 @@
 
 ## 3.78.0
 - Versions : scénario de référence par recherche, expression libre (avec validation) ou import .json.
-- Yopmail : adresses générées préfixées « itm ».
+- Yopmail : adresses générées préfixées « qa ».
 
 ## 3.77.0
 - Suppression de l'onglet API (et de la permission webRequest).
@@ -647,7 +803,7 @@
 - 🐞 Audit : bouton « Créer le bug » par type de constat et « Créer les N bug(s) de l’audit » (QA-ALM, sans doublon), plus « Copier pour Jira » (Jira reste en lecture seule).
 - 📧 Création de compte : choix du type (particulier, professionnel, Google, Apple). Google / Apple : l’agent s’arrête à l’authentification du fournisseur (need_human).
 
-# Intermarché QA Agent (INT) — v3.8
+# QA Agent — v3.8
 
 ## ❓ Guide intégré
 Bouton **❓** dans l'en-tête (ouvre la rubrique liée à l'onglet en cours), lien dans la fenêtre de l'extension, les Options et la page Agents ; ouvert automatiquement à la première installation. Recherche plein texte, checklist de démarrage mémorisée, impression PDF.
@@ -834,12 +990,12 @@ Le brouillon du jeu de cas est gardé dans le navigateur : à la réouverture du
 - **Dans un plan** : écrire par ex. « vérifier les contrastes et les labels du formulaire de connexion » → l'agent utilise l'action `a11y_audit` comme preuve ; FAIL si violation critique ou grave.
 - Non automatisable : parcours lecteur d'écran, pertinence des alternatives textuelles → signalés comme tests manuels.
 
-Garde-fous : identifiants jamais envoyés à l'IA, navigation limitée à `*.intermarche.com`, confirmation demandée avant tout clic « payer / valider la commande / supprimer le compte », 20 actions max par étape, bouton Stop.
+Garde-fous : identifiants jamais envoyés à l'IA, navigation limitée aux domaines autorisés dans les Options, confirmation demandée avant tout clic « payer / valider la commande / supprimer le compte », 20 actions max par étape, bouton Stop.
 
 ---
 
 
-Extension Chrome (Manifest V3) qui exécute **en mode visible** un parcours smoke sur `int-www.dev.intermarche.com`.
+Extension Chrome (Manifest V3) qui exécute **en mode visible** un parcours smoke sur le site de ton choix.
 
 ## Installation
 1. `chrome://extensions` → activer **Mode développeur**

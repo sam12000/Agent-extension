@@ -155,6 +155,7 @@ const ISSUE_FIELDS = ['summary', 'description', 'issuetype', 'status', 'priority
 
 /** Lit une US et son contexte (critères, sous-tâches, liens, commentaires, bugs liés). */
 async function fetchStory(key) {
+  if (typeof pmActive === 'function') { const pc = await pmActive(); if (pc) return pmFetchStory(pc, key); }   // outil de gestion de projet externe actif (Options → 🔌)
   key = key.toUpperCase();
   const acf = await acceptanceFields();
   const issue = await jiraGet('/rest/api/3/issue/' + key, { fields: ISSUE_FIELDS.concat(acf.map(f => f.id)).join(','), expand: 'names' });
@@ -198,6 +199,7 @@ async function fetchStory(key) {
 
 /** Recherche JQL (10 US max). */
 async function searchStoryKeys(jql, max = 10) {
+  if (typeof pmActive === 'function') { const pc = await pmActive(); if (pc) return pmSearchKeys(pc, jql, max); }
   const r = await jiraGet('/rest/api/3/search/jql', { jql, fields: 'summary', maxResults: max });
   return { keys: (r.issues || []).map(i => i.key), more: !r.isLast && r.nextPageToken ? true : false };
 }
@@ -223,7 +225,7 @@ function storyToPrompt(s) {
 /** Extrait d'un texte les références Jira, y compris dans des liens copiés depuis le navigateur :
  *  …/browse/COL-11520, …?selectedIssue=COL-11520, …/issues/?jql=…, …?filter=12345. */
 function extractJiraRefs(text) {
-  let rest = String(text || '');
+  let rest = String(text || ''); const orig = rest;
   const keys = []; let jql = null, filterId = null;
   const KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
   rest = rest.replace(/https?:\/\/[^\s,;]+/gi, (u) => {
@@ -239,6 +241,7 @@ function extractJiraRefs(text) {
   });
   (rest.toUpperCase().match(/\b[A-Z][A-Z0-9_]+-\d+\b/g) || []).forEach(k => keys.push(k));
   rest = rest.replace(/\b[A-Za-z][A-Za-z0-9_]+-\d+\b/g, ' ').replace(/[\s,;]+/g, ' ').trim();
+  if (window.__pmExt && typeof pmRefsFromText === 'function') pmRefsFromText(orig).forEach(k => keys.push(k));   // outil externe : liens, #123, numéro seul
   return { keys: [...new Set(keys)], jql, filterId, rest };
 }
 

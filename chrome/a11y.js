@@ -293,7 +293,10 @@ async function runA11yAudit(tabId, o = {}) {
   // Accès à la page : Chrome peut refuser toute injection (accès au site « au clic », stratégie d'entreprise, page protégée). On le vérifie d'abord pour un message clair.
   const probe = await a11yProbe(tabId);
   if (!probe.ok) throw new Error(a11yAccessHelp(probe));
-  try { result = await runAxeAudit(tabId, argsObj); }
+  if (o.noAxe) { // audit automatique décoché : on ne garde que les compléments demandés (clavier, lecteur d'écran)
+    const tb = await chrome.tabs.get(tabId).catch(() => ({}));
+    result = { excluded: [], incomplete: [], incompleteIds: [], passIds: [], passes: 0, ruleIds: null, testEngine: '(audit automatique décoché)', url: tb.url || probe.url, violations: [] };
+  } else try { result = await runAxeAudit(tabId, argsObj); }
   catch (axeErr) {
     try { result = await runAiA11yAudit(tabId, cfg); result.fallbackFrom = axeErr.message; }
     catch (aiErr) { throw new Error(`axe-core n’a pas pu s’exécuter sur cette page (${axeErr.message}) ; l’analyse IA de secours non plus (${aiErr.message}). La page répond pourtant (${probe.url}) : recharge-la, ou vérifie qu’une extension de sécurité ou une politique de contenu ne bloque pas les scripts d’extension.`); }
@@ -304,11 +307,12 @@ async function runA11yAudit(tabId, o = {}) {
   if (cfg.incomplete === false) result.incomplete = [];
   result.rules = o.rules || null;
   // Compléments du site testé : navigation au clavier et parcours lecteur d'écran (page entière uniquement)
-  if (!o.rules && !o.selector && typeof runA11yKbdSr === 'function' && (cfg.keyboard !== false || cfg.reader !== false)) {
+  if (!o.rules && (!o.selector || o.kbdSr) && typeof runA11yKbdSr === 'function' && (cfg.keyboard !== false || cfg.reader !== false)) {
     try {
       const axeNodes = result.violations.flatMap(v => (v.nodes || []).map(n => ({ rule: v.id, sel: String(n.sel || n.target || '') })).filter(n => n.sel));
-      const x = await runA11yKbdSr(tabId, { ...cfg, __axeNodes: axeNodes });
-      if (x) { result.violations.push(...x.violations); result.kbd = x.kbd; result.reader = x.reader; result.transcript = x.transcript; result.transcriptSel = x.transcriptSel; result.transcriptBad = x.transcriptBad; result.srZones = x.zones || null; }
+      let x = await runA11yKbdSr(tabId, { ...cfg, __axeNodes: axeNodes });
+      if (x && o.selector) x = await a11yScopeKbdSr(tabId, o.selector, x);   // portée « bloc » : l'analyse parcourt la page, seuls les constats du bloc sont gardés
+      if (x) { result.violations.push(...x.violations); result.verif = x.verif || null; result.kbd = x.kbd; result.reader = x.reader; result.transcript = x.transcript; result.transcriptSel = x.transcriptSel; result.transcriptBad = x.transcriptBad; result.srZones = x.zones || null; }
     } catch (e) { result.extraError = e.message; /* page non analysable : l'audit axe reste valable */ }
   }
   result.violations = a11yMergeViolations(result.violations); // un seul constat par type de bug sur la page
@@ -352,7 +356,7 @@ function a11yAnomalyFrom(audit, v, extra = {}) {
   const nodes = v.nodes || [];
   return {
     type: 'Accessibilité',
-    titre: `[INT][A11Y] ${axeFr(v)} (${v.id}, ${a11yLocLabel(v)})`,
+    titre: `[QA][A11Y] ${axeFr(v)} (${v.id}, ${a11yLocLabel(v)})`,
     gravite: ({ critical: 'Majeure', serious: 'Majeure', moderate: 'Mineure', minor: 'Mineure' }[v.impact] || 'Majeure') + ' (à qualifier)',
     preconditions: '',
     repro: `1. Ouvrir ${audit.url}\n2. Lancer un audit d’accessibilité (${audit.level || 'WCAG AA'})`,
@@ -408,6 +412,7 @@ function a11yHtml(r) {
   const checks = [
     ['Audit axe-core lancé', `niveau ${r.level || '?'}`, 'OK'],
     ['Règles conformes', `${r.passes} règle(s)`, 'OK'],
+    ...(r.verif && r.verif.checked ? [['Vérification anti faux positifs', `${r.verif.checked} constat(s) clavier / lecteur recontrôlé(s) : ${r.verif.dropped.length} écarté(s) comme faux positifs, ${r.verif.kept} confirmé(s)`, 'Info']] : []),
     ...(r.kbd ? [['Navigation au clavier', `${r.kbd.focusable} élément(s) atteignable(s) · lien d’évitement ${r.kbd.skipLink ? 'oui' : 'non repéré'}`, 'Info']] : []),
     ...(r.reader ? [['Parcours lecteur d’écran', `${r.reader.announcements} annonce(s) · ${r.reader.landmarks} repère(s) · ${r.reader.liveRegions} zone(s) dynamique(s)`, 'Info']] : []),
     ['Types de bugs (fusionnés par page)', r.violations.length ? `${r.violations.length} type(s), ${items.length} localisation(s) (${detail})` : 'aucun', r.violations.length ? 'Écart' : 'OK'],
@@ -482,12 +487,12 @@ async function a11yLocate(tabId, payload) {
 function a11yMarkdown(r, o = {}) {
   const L = [`# Audit d’accessibilité — ${r.url}`, '', `- Date : ${new Date().toLocaleString('fr-FR')}`, `- Niveau : ${r.level}${r.rules ? ' (règles : ' + r.rules.join(', ') + ')' : ''}`, `- Moteur : axe-core ${r.testEngine}`, `- Règles conformes : ${r.passes}`, `- Règles en violation : ${r.violations.length}`, ''];
   if (r.violations.length) {
-    L.push('| Type de bug | Impact | Localisations | Description | Critères |', '|---|---|---|---|---|');
-    r.violations.forEach(v => L.push(`| [${v.id}](${v.helpUrl}) | ${IMPACT_FR[v.impact] || v.impact} | ${v.count} | ${axeFr(v).replace(/\|/g, '/')} | ${v.tags.join(', ')} |`));
+    L.push('| Type de bug | Impact | Localisations | Description | Critères liés (WCAG · RGAA) |', '|---|---|---|---|---|');
+    r.violations.forEach(v => L.push(`| [${v.id}](${v.helpUrl}) | ${IMPACT_FR[v.impact] || v.impact} | ${v.count} | ${axeFr(v).replace(/\|/g, '/')} | ${typeof a11yLinkedCrit === 'function' ? a11yLinkedCrit(v).text.replace(/\|/g, '/') : v.tags.join(', ')} |`));
     L.push('', '## Détail');
     r.violations.forEach(v => {
       L.push('', `### ${v.id} — ${axeFr(v)}`);
-      v.nodes.forEach(n => L.push(`- \`${n.target}\`\n  - HTML : \`${n.html.replace(/`/g, "'")}\`\n  - ${n.summary.replace(/\n/g, ' ')}`));
+      v.nodes.forEach(n => L.push(`- \`${n.target}\`\n  - HTML : \`${n.html.replace(/`/g, "'")}\`\n  - ${n.summary.replace(/\n/g, ' ')}${typeof a11yLocHref === 'function' && a11yLocHref(r.url, n.sel || n.target, n.html).href ? '\n  - Lien vers la localisation : ' + a11yLocHref(r.url, n.sel || n.target, n.html).href : ''}${r.proofs && r.proofs[n.sel || n.target] ? '\n  - Preuve : capture jointe au rapport HTML' : ''}`));
     });
   }
   if (r.incomplete.length) {
@@ -503,4 +508,23 @@ function a11yMarkdown(r, o = {}) {
 /** Mémorise le dernier audit affiché : le Mécanicien peut le relire et l’expliquer (texte en français). */
 async function rememberA11yAudit(r) {
   try { await chrome.storage.local.set({ lastA11yAudit: { at: new Date().toISOString(), url: r.url || '', summary: a11ySummaryForLLM(r).slice(0, 6000) } }); } catch (_) { /* stockage indisponible */ }
+}
+
+
+/** Portée « bloc » pour le clavier et le lecteur d'écran : ne garde que les constats et annonces situés DANS le bloc. */
+async function a11yScopeKbdSr(tabId, selector, x) {
+  const sels = [...new Set([...(x.violations || []).flatMap(v => (v.nodes || []).map(n => String(n.sel || n.target || ''))), ...(x.transcriptSel || []).map(String)].filter(Boolean))];
+  let inb = {};
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, args: [selector, sels], func: (root, list) => {
+      const out = {}; let R = []; try { R = [...document.querySelectorAll(root)]; } catch (_) { return out; }
+      for (const s of list) { try { const e = document.querySelector(s); out[s] = !!e && R.some(b => b === e || b.contains(e)); } catch (_) { out[s] = false; } }
+      return out; } });
+    inb = (r && r.result) || {};
+  } catch (_) { inb = {}; }
+  const keep = (n) => !!inb[String(n.sel || n.target || '')];
+  const violations = (x.violations || []).map(v => { const nodes = (v.nodes || []).filter(keep); return { ...v, nodes, count: nodes.length }; }).filter(v => v.nodes.length);
+  const idx = []; (x.transcript || []).forEach((_, i) => { if (inb[String((x.transcriptSel || [])[i] || '')]) idx.push(i); });
+  const bad = new Set(x.transcriptBad || []);
+  return { ...x, violations, transcript: idx.map(i => x.transcript[i]), transcriptSel: idx.map(i => x.transcriptSel[i]), transcriptBad: idx.map((i, k) => bad.has(i) ? k : -1).filter(k => k >= 0), zones: null };
 }

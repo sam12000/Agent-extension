@@ -241,7 +241,7 @@ function tnrReadme(base, title, included, skipped, suite) {
     '',
     '## Variables d’environnement',
     '',
-    '- `BASE_URL` : adresse du site à tester (ex. https://int-www.dev.intermarche.com). Les chemins du Gherkin sont relatifs à cette adresse.',
+    '- `BASE_URL` : adresse du site à tester (ex. https://example.com). Les chemins du Gherkin sont relatifs à cette adresse.',
     '- `TEST_EMAIL` et `TEST_PASSWORD` : compte de test (ou `TEST_EMAIL_<ID>` / `TEST_PASSWORD_<ID>` pour un autre compte). Les mots de passe ne sont jamais écrits dans le paquet.',
     '- `HEADLESS=false` : affiche le navigateur pendant l’exécution.',
     '- `CHROME_PATH` : chemin d’un Chrome ou Chromium installé (facultatif).',

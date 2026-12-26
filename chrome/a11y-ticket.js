@@ -112,7 +112,7 @@ async function a11yTicketMount(card, tab) {
   box.style.cssText = 'border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0';
   box.innerHTML = `<legend><b>🎫 Ticket accessibilité à tester</b></legend>
     <div class="meta">Lit un ticket Jira (lecture seule), repère les <b>critères RGAA / WCAG à tester</b> qui y sont écrits, puis lance le module RGAA sur ces seuls critères. Le résultat se copie pour le coller dans le ticket ; rien n’est écrit dans Jira.</div>
-    <label>Clé ou lien du ticket<input data-at="key" placeholder="QA-456"></label>
+    <label style="display:block">Clé ou lien du ticket<input data-at="key" placeholder="QA-456 ou lien Jira" style="display:block;width:100%;box-sizing:border-box"></label>
     <div class="acts"><button data-at="tab">📥 Ticket ouvert dans cet onglet</button><button class="primary" data-at="analyse">🔍 Analyser le ticket</button><button data-at="search">🔎 Chercher les tickets accessibilité</button></div>
     <details data-at="sbox" hidden style="margin:4px 0"><summary class="meta">Recherche de tickets accessibilité</summary>
       <label>Étiquettes reconnues<input data-at="tags" value="${esc(tags.join(', '))}"></label>
@@ -126,7 +126,7 @@ async function a11yTicketMount(card, tab) {
   const chosenIds = () => { const ids = new Set([...box.querySelectorAll('[data-atc]:checked')].map(c => c.dataset.atc)); const man = (q('manual') || {}).value || ''; a11yNum(man).forEach(n => { const id = n.split('.').slice(0, 2).join('.'); if (ref && ref.criteria.some(c => c.id === id)) ids.add(id); }); return ids; };
   const pageUrl = () => { const sel = q('page'); if (!sel) return ''; return sel.value === '__other' ? ((q('other') || {}).value || '').trim() : sel.value; };
   async function fillPage() {
-    const sel = q('page'); if (!sel) return; let act = ''; try { const t = await getTab(); if (t && /^https?:/.test(t.url || '')) act = t.url; } catch (_) { /* pas d'onglet */ }
+    const sel = q('page'); if (!sel) return; let act = ''; try { const t = await getTab(); if (t && /^https?:/.test(t.url || '') && !(typeof a11yIsJiraTab === 'function' && a11yIsJiraTab(t))) act = t.url; } catch (_) { /* pas d'onglet */ }
     const opts = [...(act ? [[act, 'Page de l’onglet actif : ' + act]] : []), ...(cur.urls || []).filter(u => u !== act).map(u => [u, 'Citée dans le ticket : ' + u]), ['__other', 'Autre adresse…']];
     sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l.slice(0, 110))}</option>`).join('');
     if (!act && (cur.urls || []).length) sel.value = cur.urls[0];
@@ -135,7 +135,7 @@ async function a11yTicketMount(card, tab) {
   function sumUp() {
     const el = q('sum'); if (!el) return; const ids = [...chosenIds()]; const u = pageUrl();
     const names = ids.map(id => { const c = ref && ref.criteria.find(x => x.id === id); return `<b>${esc(id)}</b> ${esc(c ? c.title.slice(0, 70) : '')}`; });
-    el.innerHTML = `J’ai compris que le ticket <b>${esc(cur.ticket.key)}</b> demande de tester <b>${ids.length} critère(s)</b>${names.length ? ' :<ul style="margin:2px 0 2px 16px">' + names.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '.'} sur la page <b>${u ? esc(u) : '(à choisir)'}</b>.`;
+    el.innerHTML = `J’ai compris que le ticket <b>${esc(cur.ticket.key)}</b> demande de tester <b>${ids.length} critère(s)</b>${names.length ? ' :<ul style="margin:2px 0 2px 16px">' + names.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '.'} sur la page <b>${u ? esc(u) : '(à choisir)'}</b>, portée : ${(typeof card.__scopeSel === 'function' && card.__scopeSel()) ? 'bloc <code>' + esc(card.__scopeSel()) + '</code>' : '<b>page entière</b>'}.`;
     const ob = q('otherbox'); if (ob) ob.hidden = !(q('page') && q('page').value === '__other');
     const c = q('confirm'); if (c && c.checked) { c.checked = false; } const a = q('audit'); if (a) a.disabled = true;   // tout changement annule la confirmation
   }
@@ -167,6 +167,7 @@ async function a11yTicketMount(card, tab) {
       const r = a11yTicketExtract(text, ref, typeof RGAA_AXE_MAP !== 'undefined' ? RGAA_AXE_MAP : {});
       const jiraHost = (() => { try { return new URL(s.url || '').host; } catch (_) { return ''; } })();
       const urls = [...new Set((text.match(/https?:\/\/[^\s<>"')\]]+/g) || []).map(u => u.replace(/[.,;:!?]+$/, '')).filter(u => { try { const h = new URL(u).host; return h !== jiraHost && !/atlassian\.(net|com)$/.test(h); } catch (_) { return false; } }))].slice(0, 8);
+      try { if (typeof a11yPagesFromText === 'function') { const more = a11yPagesFromText(text, (await epTabs()).filter(t => !a11yIsJiraTab(t))).filter(p => p.url).map(p => p.url); more.forEach(u => { if (!urls.includes(u)) urls.push(u); }); } } catch (_) { /* pages nommées facultatives */ }
       cur = { ticket: { key: s.key, summary: s.summary, type: s.type, url: s.url }, items: r.items, unknown: r.unknown, urls, acceptance: typeof acItems === 'function' ? acItems(s) : [] };
       q('msg').textContent = `✔ ${r.items.length} critère(s) repéré(s) dans ${s.key} (${r.items.filter(x => x.how !== 'mot-clé').length} issus du texte, ${r.items.filter(x => x.how === 'mot-clé').length} déduits).`;
       render();
@@ -200,7 +201,7 @@ async function a11yTicketMount(card, tab) {
     }
     if (k === 'openpage') {
       const u = pageUrl(); if (!/^https?:\/\//.test(u)) { q('msg').textContent = '⚠ Choisis ou saisis une adresse http(s).'; return; }
-      try { if (typeof isAllowedUrl === 'function' && !(await isAllowedUrl(u))) { q('msg').textContent = '⛔ Domaine hors périmètre (Options › Domaines autorisés) : ' + u; return; } const t = await getTab(); await chrome.tabs.update(t.id, { url: u }); q('msg').textContent = '↗ Page ouverte dans l’onglet actif.'; sumUp(); } catch (err) { q('msg').textContent = '❌ ' + err.message; }
+      try { if (typeof isAllowedUrl === 'function' && !(await isAllowedUrl(u))) { q('msg').textContent = '⛔ Domaine hors périmètre (Options › Domaines autorisés) : ' + u; return; } const t0 = await getTab().catch(() => null); if (t0 && !(typeof a11yIsJiraTab === 'function' && a11yIsJiraTab(t0)) && typeof a11yTabForUrl !== 'function') { await chrome.tabs.update(t0.id, { url: u }); } else { const r = await a11yOpenSitePage(u); q('msg').textContent = r.opened ? '↗ Page du site ouverte dans un nouvel onglet (le ticket reste ouvert).' : '↗ Page du site repérée dans l’onglet déjà ouvert.'; sumUp(); return; } q('msg').textContent = '↗ Page ouverte dans l’onglet actif.'; sumUp(); } catch (err) { q('msg').textContent = '❌ ' + err.message; }
       return;
     }
     if (k === 'audit') {
@@ -216,7 +217,7 @@ async function a11yTicketMount(card, tab) {
       const want = pageUrl(); const norm = (x) => { try { const u = new URL(x); return u.origin + u.pathname.replace(/\/$/, ''); } catch (_) { return x; } };
       if (want && norm(want) !== norm(tab2.url)) { q('msg').textContent = '⚠ L’onglet actif n’est pas la page confirmée (' + tab2.url + '). Clique « ↗ Ouvrir cette page dans l’onglet actif », puis relance.'; return; }
       q('msg').textContent = `▶ Audit RGAA de ${ids.size} critère(s) lancé sur la page.`;
-      await openRgaaCard({ only: [...ids], ticket: { key: cur.ticket.key, summary: cur.ticket.summary }, autoRun: true });
+      await openRgaaCard({ only: [...ids], ticket: { key: cur.ticket.key, summary: cur.ticket.summary }, autoRun: true, scope: typeof card.__scopeSel === 'function' ? card.__scopeSel() : '' });
       if (acSel.length) { // suivi des critères d'acceptation : correspondance RGAA calculée, verdict à poser par la testeuse
         const rows = acSel.map(c => { const m = a11yTicketExtract(c.text, ref, typeof RGAA_AXE_MAP !== 'undefined' ? RGAA_AXE_MAP : {}).items.filter(x => x.how !== 'mot-clé').map(x => x.id).filter(id => ids.has(id)); return { id: c.id, text: c.text, ids: m }; });
         const el = add('bot', `<b>📋 Validation des critères d’acceptation</b><div class="meta">Le rapport RGAA ci-dessus contrôle les critères RGAA liés ; pose ton verdict pour chaque critère d’acceptation une fois le rapport relu.</div>${rows.map((r, i) => `<div style="margin:4px 0"><b>${esc(r.id)}</b> ${esc(r.text)}<br><span class="meta">${r.ids.length ? 'Critères RGAA audités : ' + r.ids.map(esc).join(', ') : 'Aucun critère RGAA reconnu dans ce texte : à valider à la main.'}</span> <select data-acv="${i}" style="width:auto"><option value="">— verdict —</option><option>✅ validé</option><option>❌ non validé</option><option>⚪ non applicable</option></select></div>`).join('')}<div class="meta" data-acs></div>`, true);

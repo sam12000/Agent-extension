@@ -84,7 +84,7 @@ fieldset[data-blk]>legend .blk-mv .blk-grip{cursor:grab}
     leg.tabIndex = 0; leg.setAttribute('role', 'button'); leg.title = 'Cliquer pour replier / déplier ce bloc';
     const k = keyOf(fs, leg); fs.dataset.blkKey = k; fs.dataset.mv = '1';
     addMove(fs, leg);
-    set(fs, state[k] !== false);
+    set(fs, state[k] === true);   // 3.190.5 : blocs repliés par défaut à l'ouverture d'un module
     const toggle = () => { const open = fs.classList.contains('blk-closed'); set(fs, open); state[k] = open; save(); };
     leg.addEventListener('click', toggle);
     leg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });

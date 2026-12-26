@@ -17,6 +17,14 @@ Object.assign(AXE_FR, {
   'qa-sr-zone-vive-absente': 'Aucune zone d’annonce dynamique (aria-live, role=status ou alert) : les mises à jour ne seront pas annoncées (à vérifier)'
 });
 /** Exécutée DANS la page : test clavier + transcription lecteur d'écran. Retourne { violations, kbd, reader, transcript }. */
+/** 3.190.6 : le nom de rôle (« lien », « bouton »…) est traduisible ; le texte de la page qui suit reste tel quel. */
+const SR_ROLES = ['bouton', 'lien', 'onglet', 'élément de menu', 'case à cocher', 'bouton radio', 'interrupteur', 'alerte', 'statut', 'boîte de dialogue', 'navigation', 'zone principale', 'bannière', 'pied de page', 'recherche', 'image', 'titre', 'liste', 'champ de saisie', 'liste déroulante', 'complémentaire'];
+function srLbl(s) {
+  const i = s.indexOf(', '); const role = i > 0 ? s.slice(0, i) : s;
+  const h = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return SR_ROLES.includes(role) ? '<span>' + h(role) + '</span>' + (i > 0 ? ', <span data-no-i18n>' + h(s.slice(i + 2)) + '</span>' : '') : h(s);
+}
+
 function __a11yKbdSrInPage(opts) {
   try {
     const out = { violations: [], kbd: null, reader: null, transcript: [] };
@@ -43,7 +51,60 @@ function __a11yKbdSrInPage(opts) {
     const node = (el, summary) => ({ target: cssPath(el), sel: cssPath(el), rect: rectOf(el), html: el.outerHTML.replace(/\s+/g, ' ').slice(0, 200), summary: String(summary || '').slice(0, 300) });
     const ours = (el) => !!el.closest('#__qa_a11y_global,#__qa_a11y_loc,#__qa_a11y_live,.__qa_a11y_box');
     const flagged = new Set();
-    const add = (id, impact, help, els, summary) => {
+    // ---- 🔎 Vérification anti faux positifs : chaque constat clavier / lecteur est recontrôlé avec une preuve plus forte avant d'être remonté ----
+    out.verif = { checked: 0, dropped: [], kept: 0, unreadableSheets: 0 };
+    let __rules = null;
+    const sheetRules = () => {
+      if (__rules) return __rules; __rules = [];
+      const walkR = (rules) => { for (const r of rules) { try { if (r.media && r.media.mediaText && !matchMedia(r.media.mediaText).matches) continue; } catch (_) { /* media illisible */ } if (r.selectorText) __rules.push(r); if (r.cssRules) walkR(r.cssRules); } };
+      for (const sh of document.styleSheets) { try { walkR(sh.cssRules); } catch (_) { out.verif.unreadableSheets++; } }
+      return __rules;
+    };
+    const NOOUT = (v) => /^\s*(none|0|0px)\b/i.test(v || '');
+    /** Que disent les feuilles de style du site sur le focus de cet élément ? { removes: contour supprimé, replaces: style de remplacement déclaré } */
+    const focusInfo = (el) => {
+      let removes = false, replaces = false;
+      for (const r of sheetRules()) {
+        if (r.type !== 1 && !r.style) continue;
+        for (const s0 of r.selectorText.split(',')) {
+          const hasF = /:focus(-visible|-within)?\b/.test(s0);
+          let base = s0.replace(/:focus-visible|:focus-within|:focus/g, '').trim(); if (!base || /[>+~]$/.test(base)) base += '*';
+          let m = false; try { m = el.matches(base) || (/:focus-within/.test(s0) && !!el.closest(base)); } catch (_) { continue; }
+          if (!m) continue;
+          const st = r.style, g = (p) => st.getPropertyValue(p);
+          const outDecl = g('outline'), outStyle = g('outline-style'), outW = g('outline-width');
+          const outNone = (outDecl && NOOUT(outDecl)) || (outStyle && NOOUT(outStyle)) || (outW && NOOUT(outW));
+          if (outNone && (hasF || /^(a|button|input|select|textarea|\*|\[[^\]]+\])?$/.test(base.replace(/[.#][\w-]+/g, '')))) removes = true;
+          if (hasF) {
+            const real = (p) => { const v = g(p); return v && !/^(none|0|0px|initial|inherit|unset|transparent)$/i.test(v.trim()); };
+            if ((outDecl && !NOOUT(outDecl)) || (outStyle && !NOOUT(outStyle)) || real('box-shadow') || real('border') || real('border-color') || real('border-bottom') || real('background') || real('background-color') || real('text-decoration') || real('text-decoration-line') || real('color') || real('filter') || real('transform') || real('--tw-ring-shadow') || real('--tw-ring-color')) replaces = true;
+          }
+        }
+      }
+      return { removes, replaces };
+    };
+    const FPCHECK = {
+      'qa-kbd-focus-invisible': (el) => {
+        const f = focusInfo(el);
+        if (f.replaces) return 'le site déclare un style de focus (:focus / :focus-visible / classe focus:) : faux positif écarté';
+        if (!f.removes && !out.verif.unreadableSheets) return 'aucune règle du site ne supprime le contour : le navigateur affiche son anneau de focus au clavier (le focus par script ne le montre pas) : faux positif écarté';
+        return '';
+      },
+      'qa-kbd-inaccessible': (el) => {
+        const c = el.closest('[role=listbox],[role=menu],[role=menubar],[role=tablist],[role=radiogroup],[role=grid],[role=tree],[role=treegrid],[role=combobox]');
+        if (c && (c.matches('[tabindex],[aria-activedescendant]') || c.querySelector('[tabindex="0"]'))) return 'composant à focus itinérant (le conteneur ou un enfant reçoit le focus, flèches du clavier) : faux positif écarté';
+        if (el.matches('[aria-hidden=true],[aria-disabled=true]')) return 'élément masqué ou désactivé pour les technologies d’assistance : faux positif écarté';
+        return '';
+      },
+      'qa-sr-icone-seule': (el) => (el.getAttribute('title') || (el.querySelector && el.querySelector('svg title,[aria-label],img[alt]:not([alt=""])'))) ? 'un nom accessible existe (title, svg title, aria-label interne ou alt) : faux positif écarté' : '',
+      'qa-sr-lien-generique': (el) => (el.getAttribute('aria-labelledby') || el.getAttribute('title')) ? 'le lien a un nom ou une description complémentaire (aria-labelledby / title) : faux positif écarté' : ''
+    };
+    const add = (id, impact, help, els0, summary) => {
+      let els = els0;
+      if (FPCHECK[id]) {
+        els = [];
+        for (const e of els0) { out.verif.checked++; let why = ''; try { why = FPCHECK[id](e); } catch (_) { why = ''; } if (why) out.verif.dropped.push({ id, sel: cssPath(e), reason: why }); else { out.verif.kept++; els.push(e); } }
+      }
       if (!els.length) return;
       els.forEach(e => flagged.add(e));
       const tags = WC[id] || [];
@@ -125,6 +186,8 @@ function __a11yKbdSrInPage(opts) {
         if (!n && el.tagName.toUpperCase() === 'SVG') n = clip(el.querySelector('title') && el.querySelector('title').textContent, 80);
         if (!n) n = clip(el.innerText || el.textContent, 120);
         if (!n) { const im = el.querySelector('img[alt]'); if (im) n = clip(im.getAttribute('alt'), 120); }
+        if (!n) { const ch = el.querySelector('[aria-label]'); if (ch) n = clip(ch.getAttribute('aria-label'), 120); }
+        if (!n) { const tt = el.querySelector('svg title'); if (tt) n = clip(tt.textContent, 120); }
         if (!n) n = clip(el.getAttribute('title'), 120);
         if (!n && el.getAttribute('placeholder')) n = clip(el.getAttribute('placeholder'), 80);
         return n;
@@ -320,7 +383,7 @@ function a11yGlobalTableHtml(audits) {
   const th = 'text-align:left;padding:4px 6px;border-bottom:2px solid #ccc', td = 'padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top';
   const by = rows.reduce((a, r) => { a[r.kind] = (a[r.kind] || 0) + r.count; return a; }, {});
   const chips = Object.entries(by).map(([k, n]) => `<span class="tag">${e(A11Y_SRC[k])} : ${n}</span>`).join(' ');
-  const body = rows.map(r => `<tr><td style="${td}">${r.n}</td><td style="${td}">${e(r.type)}</td><td style="${td};white-space:nowrap"><b style="color:${COLS[r.impact] || '#6b6b6b'}">${e(IMPACT_FR[r.impact] || r.impact)}</b></td><td style="${td}">${e(r.help)}<div class="meta">${e(r.rule)}${r.wcag ? ' · WCAG ' + e(r.wcag) : ''}</div></td><td style="${td};text-align:right">${r.count}</td><td style="${td};white-space:nowrap">${r.vi >= 0 ? `<button class="lnk" data-locrule="${r.vi}" title="Localiser les ${r.count} élément(s) dans la page">📍</button>` : ''}</td></tr>`).join('');
+  const body = rows.map(r => `<tr><td style="${td}">${r.n}</td><td style="${td}">${e(r.type)}</td><td style="${td};white-space:nowrap"><b style="color:${COLS[r.impact] || '#6b6b6b'}">${e(IMPACT_FR[r.impact] || r.impact)}</b></td><td style="${td}">${e(r.help)}<div class="meta">${e(r.rule)}${r.wcag ? ' · WCAG ' + e(r.wcag) : ''}${typeof RGAA_AXE_MAP !== 'undefined' && RGAA_AXE_MAP[r.rule] ? ' · RGAA ' + e(RGAA_AXE_MAP[r.rule].join(', ')) : ''}</div></td><td style="${td};text-align:right">${r.count}</td><td style="${td};white-space:nowrap">${r.vi >= 0 ? `<button class="lnk" data-locrule="${r.vi}" title="Localiser les ${r.count} élément(s) dans la page">📍</button>` : ''}</td></tr>`).join('');
   return `<details open style="margin:8px 0"><summary><b>📊 Tableau global des constats</b> <span class="meta">${rows.length} type(s) · ${rows.reduce((a, r) => a + r.count, 0)} localisation(s)</span></summary><div style="margin:4px 0">${chips}</div>
     <table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="${th}">N°</th><th style="${th}">Type</th><th style="${th}">Impact</th><th style="${th}">Constat</th><th style="${th};text-align:right">Loc.</th><th style="${th}"></th></tr>${body}</table>
     <div class="acts"><button data-gcsv>⬇ CSV (Excel)</button><button data-gmd>⬇ Tableau Markdown</button></div></details>`;
@@ -513,7 +576,7 @@ function a11yZoneAnomaly(audit, z) {
   const label = String(z.label || z.sel || 'zone').replace(/\s+/g, ' ').slice(0, 70);
   return {
     type: 'Accessibilité',
-    titre: `[INT][A11Y][Lecteur d’écran] Zone « ${label} » : ${z.constats.length} défaut(s)${z.constats.length > 1 ? ' — ' + z.constats.map(c => c.v.id).join(', ') : ' — ' + types[0]}`,
+    titre: `[QA][A11Y][Lecteur d’écran] Zone « ${label} » : ${z.constats.length} défaut(s)${z.constats.length > 1 ? ' — ' + z.constats.map(c => c.v.id).join(', ') : ' — ' + types[0]}`,
     gravite: ({ critical: 'Majeure', serious: 'Majeure', moderate: 'Mineure', minor: 'Mineure' }[worst]) + ' (à qualifier)',
     preconditions: '',
     repro: `1. Ouvrir ${audit.url}\n2. Parcourir la page avec un lecteur d’écran (NVDA, JAWS, VoiceOver) ou lancer l’audit d’accessibilité\n3. Atteindre la zone « ${label} »${z.sel ? ' (' + z.sel + ')' : ''}`,
@@ -540,7 +603,7 @@ function a11ySrZonesHtml(audit) {
   const multi = zones.filter(z => z.constats.length > 1).length;
   return `<details open style="margin-top:8px" data-srz-box><summary><b>🧩 Constats par zone — explications et bugs</b> <span class="meta">${zones.length} zone(s)${multi ? ` · ${multi} avec plusieurs types de défauts` : ''}</span></summary>
     <div class="meta">Chaque zone regroupe les défauts d’un même endroit de la page (annonce du lecteur ou région). <b>Un bug par zone</b> : s’il y a plusieurs types de défauts au même endroit, ils sont remontés dans un seul ticket.</div>
-    ${zones.map((z, k) => `<div class="mdl" data-srz="${k}" style="margin:6px 0"><b>📍 ${e(String(z.label || z.sel).slice(0, 90))}</b> <span class="meta">${z.line >= 0 ? 'annonce n° ' + (z.line + 1) + ' · ' : ''}${z.constats.length} type(s) de défaut${z.sel ? ` · <code>${e(String(z.sel).slice(0, 80))}</code>` : ''}</span>
+    ${zones.map((z, k) => `<div class="mdl" data-srz="${k}" style="margin:6px 0"><b>📍 ${srLbl(String(z.label || z.sel).slice(0, 90))}</b> <span class="meta">${z.line >= 0 ? 'annonce n° ' + (z.line + 1) + ' · ' : ''}${z.constats.length} type(s) de défaut${z.sel ? ` · <code>${e(String(z.sel).slice(0, 80))}</code>` : ''}</span>
       ${a11yZoneConstatsHtml(z)}
       <div class="acts">${z.sel ? `<button data-srz-loc="${k}" title="Montrer la zone sur la page">📍 Localiser</button>` : ''}<button data-srz-bug="${k}">🐞 Créer le bug de cette zone${z.constats.length > 1 ? ` (${z.constats.length} constats)` : ''}</button></div></div>`).join('')}
     <div class="acts"><button class="primary" data-srz-all>🐞 Créer les bugs (un par zone : ${zones.length})</button></div></details>`;

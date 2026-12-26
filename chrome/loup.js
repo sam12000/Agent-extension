@@ -1,16 +1,16 @@
-// 🐺 Le Loup : agent explorateur en CHATBOT LIBRE. Un clic sur l'icône ouvre la conversation.
+// 🧭 L’Explorateur : agent explorateur en CHATBOT LIBRE. Un clic sur l'icône ouvre la conversation.
 // Il converse en français, peut lire la page de l'onglet actif ou un ticket Jira (lecture seule, avec ta confirmation), dit ce qu'il a compris,
 // propose un plan que TU valides par un bouton, puis l'exécute sur les domaines autorisés (tests, scénarios enregistrés, agents accessibilité / juridique).
 // Il ne lance jamais de test sans ce clic de validation.
 const WOLF_KEY = 'wolfChat';
-const WOLF_SYSTEM = `Tu es le Loup, agent explorateur de l'outil de test QA Agent. Tu discutes librement en français courant avec une testeuse.
+const WOLF_SYSTEM = `Tu es l’Explorateur, agent explorateur de l'outil de test QA Agent. Tu discutes librement en français courant avec une testeuse.
 Tu peux : répondre à ses questions de test, lire la page de l'onglet actif ou des tickets Jira (lecture seule) pour comprendre un besoin, un ticket ou des critères d'acceptation, expliquer ce que tu as compris, puis proposer un plan de test qu'elle valide.
 FORMAT : réponds UNIQUEMENT en JSON : {"reply":"ta réponse en français naturel (court, clair)","lire":null,"plan":null}
 - "lire" : mets "onglet" pour lire la page de l'onglet actif, ou {"jira":["QA-123"]} pour lire des tickets. Tu ne lis RIEN sans le demander ainsi ; l'outil te renverra le texte lu. N'invente jamais le contenu d'une page.
-- "plan" : quand tu as de quoi proposer des tests, mets {"comprehension":"…","besoin":"…","instructions":["…"],"criteres":["critères d'acceptation écrits"],"manque":["…"],"hypotheses":["…"],"etapes":[{"titre":"…","type":"qa|scenario|a11y|legal","ref":"id EXACT d'un scénario de la liste (type scenario)","startUrl":"adresse citée dans le texte ou vide","actions":[{"action":"geste précis","expected":"résultat attendu observable"}],"critere":"critère couvert (texte exact) ou vide","pourquoi":"…"}]} (10 étapes au plus). Types : qa = tu testes toi-même sur le site ; scenario = rejoue un scénario enregistré ; a11y = audit d'accessibilité de la page courante ; legal = audit juridique de la page courante.
+- "plan" : quand tu as de quoi proposer des tests, mets {"comprehension":"…","besoin":"…","instructions":["…"],"criteres":["critères d'acceptation écrits"],"manque":["…"],"hypotheses":["…"],"etapes":[{"titre":"…","type":"qa|scenario|a11y|legal|cyber|perf","ref":"id EXACT d'un scénario de la liste (type scenario)","startUrl":"adresse citée dans le texte ou vide","actions":[{"action":"geste précis","expected":"résultat attendu observable"}],"critere":"critère couvert (texte exact) ou vide","pourquoi":"…"}]} (10 étapes au plus). Types : qa = tu testes toi-même sur le site ; scenario = rejoue un scénario enregistré ; a11y = audit d'accessibilité de la page courante ; legal = audit juridique de la page courante ; cyber = analyse passive de sécurité de la page courante ; perf = mesure de performance de la page courante. APPEL D'AGENTS : seuls les agents spécialistes a11y / legal / cyber / perf (et les scénarios enregistrés) s'appellent comme étapes. N'appelle JAMAIS un agent de squad : pour une étape qa, comprends toi-même le besoin (lis la page et le ticket) et écris les gestes et les résultats attendus à partir de ce que tu vois. Si la page ou le texte ne permet pas de comprendre, mets la question dans "manque" au lieu de deviner.
 RÈGLES : n'invente aucune donnée de test, adresse, règle ou critère absent de ce que tu as lu ou de ce que dit la testeuse ; ce qui manque va dans "manque", ou pose une question dans "reply". Tu peux recevoir des pièces jointes (texte extrait ou images) : exploite-les comme un ticket ou une spécification, sans rien inventer. Si des BLOCS CIBLÉS sont indiqués, concentre le plan sur eux : la testeuse est DÉJÀ sur la page, n'ajoute ni étape « ouvrir la page », ni startUrl, et appuie-toi sur la capture du bloc et son code. Tu ne peux PAS exécuter : la testeuse clique sur « Valider et exécuter » sur ton plan. Pour a11y et legal, fais UNE SEULE étape par agent (jamais plusieurs étapes a11y) : mets chaque contrôle voulu comme résultat attendu observable dans ses actions (expected). La testeuse veut seulement que ça s'exécute et que l'attendu soit cherché : ne propose pas d'étapes redondantes. Ne mets "plan" que si elle veut des tests ; sinon discute simplement. Si elle corrige ta compréhension, renvoie un plan corrigé.`;
 
-function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 2.500l-.800 9Q20 15.500 16.500 18.500L12 22l-4.500-3.500Q4 15.500 3.800 11.500z" fill="currentColor" fill-opacity=".18"/><path d="M7.500 12.200l2.600 1M16.500 12.200l-2.600 1"/><path d="M10.500 17.200h3L12 18.800z" fill="currentColor"/>'; }
+function wolfSvg() { return '<circle cx="12" cy="12" r="9.500" fill="currentColor" fill-opacity=".10"/><path d="M15.800 8.200l-2.100 5.500-5.500 2.100 2.100-5.500z" fill="currentColor" fill-opacity=".25"/><circle cx="12" cy="12" r="1.100" fill="currentColor"/>'; }
 
 (function () {
   if (typeof document === 'undefined') return;
@@ -20,19 +20,19 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
 
   async function ensure() {
     if (box) return box;
-    box = el(`<div id="wolfChat" class="wolf-chat" hidden role="dialog" aria-label="Le Loup, agent explorateur">
-      <div class="wolf-head"><b>🐺 Le Loup</b> <span class="meta">agent explorateur</span><span style="flex:1"></span><button data-w="icon" title="Choisir l’image de l’icône flottante (ton propre logo ou dessin) ; clic droit sur l’icône pour revenir au loup par défaut">🖼</button><button data-w="new" title="Nouvelle conversation">🗑</button><button data-w="close" title="Fermer" aria-label="Fermer">✕</button></div>
+    box = el(`<div id="wolfChat" class="wolf-chat" hidden role="dialog" aria-label="L’Explorateur, agent explorateur">
+      <div class="wolf-head"><b>🧭 L’Explorateur</b> <span class="meta">agent explorateur</span><span style="flex:1"></span><button data-w="icon" title="Choisir l’image de l’icône flottante (ton propre logo ou dessin) ; clic droit sur l’icône pour revenir au icône par défaut">🖼</button><button data-w="new" title="Nouvelle conversation">🗑</button><button data-w="close" title="Fermer" aria-label="Fermer">✕</button></div>
       <div class="wolf-msgs" data-w="msgs" aria-live="polite"></div>
       <div class="wolf-chips"><button data-w="chip" data-q="Lis cette page et dis-moi ce que tu comprends à tester.">📄 Lire cette page</button><button data-w="chip" data-q="Je vais te donner un ticket Jira à analyser : ">🎫 Un ticket</button><button data-w="chip" data-q="Que peux-tu faire pour moi ?">❓ Ce que tu sais faire</button></div>
-      <div class="wolf-tray" data-w="tray"></div><div class="wolf-tools"><button data-w="attach" title="Joindre des fichiers (texte, csv, json, html, Word, Excel, PowerPoint, PDF, images). Tu peux aussi les coller (Ctrl+V) ou les glisser dans la conversation.">📎 Joindre</button><button data-w="pick" title="Choisir en cliquant sur la page le bloc à tester (clique plusieurs fois pour en ajouter)">🎯 Bloc de la page</button><button data-w="blocsel" title="Saisir un sélecteur CSS de bloc">⌨ Sélecteur</button><button data-w="testbloc" title="Demander au Loup un plan de test sur le(s) bloc(s) choisi(s), sans rien écrire">🧪 Tester ce bloc</button><input type="file" data-w="file" multiple hidden><input type="file" data-w="iconfile" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden></div><div class="wolf-in"><textarea data-w="in" rows="2" placeholder="Écris au Loup… (Entrée = envoyer, Maj+Entrée = ligne)"></textarea><button class="primary" data-w="send">Envoyer</button></div></div>`);
+      <div class="wolf-tray" data-w="tray"></div><div class="wolf-tools"><button data-w="attach" title="Joindre des fichiers (texte, csv, json, html, Word, Excel, PowerPoint, PDF, images). Tu peux aussi les coller (Ctrl+V) ou les glisser dans la conversation.">📎 Joindre</button><button data-w="pick" title="Choisir en cliquant sur la page le bloc à tester (clique plusieurs fois pour en ajouter)">🎯 Bloc de la page</button><button data-w="blocsel" title="Saisir un sélecteur CSS de bloc">⌨ Sélecteur</button><button data-w="testbloc" title="Demander à l’Explorateur un plan de test sur le(s) bloc(s) choisi(s), sans rien écrire">🧪 Tester ce bloc</button><input type="file" data-w="file" multiple hidden><input type="file" data-w="iconfile" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden></div><div class="wolf-in"><textarea data-w="in" rows="2" placeholder="Écris à l’Explorateur… (Entrée = envoyer, Maj+Entrée = ligne)"></textarea><button class="primary" data-w="send">Envoyer</button></div></div>`);
     document.body.appendChild(box);
     const stored = (await chrome.storage.local.get(WOLF_KEY))[WOLF_KEY];
     if (Array.isArray(stored)) W.hist = stored.filter(m => m && m.role && typeof m.content === 'string');
-    paintHist(); if (!W.hist.length) bubble('bot', 'Salut, je suis le Loup 🐺. Dis-moi ce que tu veux tester, ou demande-moi de lire la page ouverte ou un ticket : je te dirai ce que je comprends, tu valideras, puis j’exécuterai sur les domaines autorisés.');
+    paintHist(); if (!W.hist.length) bubble('bot', 'Salut, je suis l’Explorateur 🧭. Dis-moi ce que tu veux tester, ou demande-moi de lire la page ouverte ou un ticket : je te dirai ce que je comprends, tu valideras, puis j’exécuterai sur les domaines autorisés.');
     box.addEventListener('click', onClick);
     const inp0 = box.querySelector('[data-w=in]'), fi = box.querySelector('[data-w=file]');
     const ic = box.querySelector('[data-w=iconfile]');
-    ic.addEventListener('change', async () => { const f = ic.files[0]; ic.value = ''; if (!f) return; if (f.size > 300000) { bubble('bot', '⚠ Image trop lourde (300 Ko au plus).'); return; } const u = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); }); try { await chrome.storage.local.set({ wolfIcon: u }); } catch (_) { /* non mémorisée */ } paintFabIcon(u); bubble('bot', '🖼 Icône changée. Clic droit sur l’icône pour revenir au loup par défaut.'); });
+    ic.addEventListener('change', async () => { const f = ic.files[0]; ic.value = ''; if (!f) return; if (f.size > 300000) { bubble('bot', '⚠ Image trop lourde (300 Ko au plus).'); return; } const u = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); }); try { await chrome.storage.local.set({ wolfIcon: u }); } catch (_) { /* non mémorisée */ } paintFabIcon(u); bubble('bot', '🖼 Icône changée. Clic droit sur l’icône pour revenir au icône par défaut.'); });
     fi.addEventListener('change', () => { addFiles([...fi.files]); fi.value = ''; });
     inp0.addEventListener('paste', (e) => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])]; if (fs.length) { e.preventDefault(); addFiles(fs); } });
     box.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
@@ -42,7 +42,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
     return box;
   }
   const msgs = () => box.querySelector('[data-w=msgs]');
-  function bubble(who, html, raw) { const d = document.createElement('div'); d.className = 'wolf-b ' + who; d.innerHTML = raw ? html : esc(html).replace(/\n/g, '<br>'); msgs().appendChild(d); msgs().scrollTop = msgs().scrollHeight; return d; }
+  function bubble(who, html, raw) { const d = document.createElement('div'); d.className = 'wolf-b ' + who; d.innerHTML = raw ? html : esc(html).replace(/\n/g, '<br>'); msgs().appendChild(d); if (!(window.__keepScroll && Date.now() < window.__keepScroll)) msgs().scrollTop = msgs().scrollHeight; return d; }
   function paintHist() { msgs().innerHTML = ''; W.hist.filter(m => !m.hidden).forEach(m => bubble(m.role === 'user' ? 'me' : 'bot', m.shown || m.content)); }
 
   // Pièces jointes + blocs de page ciblés (plateau au-dessus de la saisie)
@@ -68,7 +68,11 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
   }
   async function typeBloc() {
     const s = typeof panelPrompt === 'function' ? await panelPrompt('Sélecteur CSS du bloc à tester (ex. #cart, .panier, main > section) :', '') : '';
-    if (s && s.trim() && !W.blocs.includes(s.trim())) { W.blocs.push(s.trim()); paintTray(); }
+    const sel = (s || '').trim(); if (!sel || W.blocs.includes(sel)) return;
+    const tab = await getTab().catch(() => null), pr = tab ? await a11yBlockProbe(tab.id, sel).catch(() => null) : null;
+    if (pr && pr.error) { bubble('bot', '⚠ Sélecteur CSS invalide : « ' + esc(sel) + ' » (' + esc(pr.error) + '). Corrige-le et réessaie.'); return; }
+    W.blocs.push(sel); paintTray();
+    if (pr && pr.found === false) bubble('bot', '⚠ Aucun élément ne correspond à « ' + esc(sel) + ' » sur la page actuelle. Je le garde (la page n’est peut-être pas encore ouverte), mais vérifie-le.');
   }
 
   async function open() { await ensure(); box.hidden = false; box.querySelector('[data-w=in]').focus(); }
@@ -96,6 +100,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
   async function context() {
     const tab = await getTab().catch(() => null), doms = typeof allowedDomains === 'function' ? await allowedDomains() : [];
     const scn = (await getScenarios()).slice(0, 60).map(s => `${s.id} | ${s.name}`).join('\n') || '(aucun)';
+    const ags = (await getAgentsConfig()).agents; scoutAgents = ags.map(a => ({ id: a.id, name: a.name, scope: String(a.scope || '').slice(0, 220) }));
     return `\n\nCONTEXTE : onglet actif = ${tab && tab.url ? tab.url + ' (' + String(tab.title || '').slice(0, 60) + ')' : 'aucun'} ; domaines autorisés = ${doms.join(', ') || '(aucun : aucun test possible)'} ; agent de test actif = ${(await getActiveAgent()).name}\nSCÉNARIOS ENREGISTRÉS (id | nom) :\n${scn}${typeof testOracleText === 'function' ? await testOracleText(true) : ''}${W.blocs.length && tab && tab.id != null ? '\nBLOCS DE LA PAGE CIBLÉS PAR LA TESTEUSE (le test doit se limiter à ces blocs ; mets-les dans la compréhension du plan) :\n' + await wolfBlocsContext(tab.id, W.blocs).catch(() => W.blocs.join('\n')) : ''}`;
   }
   const ask = async () => { const raw = await callLLM(WOLF_SYSTEM + await context(), W.hist.map(m => ({ role: m.role, content: m.parts && m.parts.length ? [{ type: 'text', text: m.content }, ...m.parts] : m.content })), { maxTokens: 3000 }); let j; try { j = parseJSON(raw); } catch (_) { j = { reply: String(raw || '') }; } return j && typeof j === 'object' ? j : { reply: String(raw || '') }; };
@@ -110,18 +115,18 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
     W.hist.push({ role: 'user', content: full.slice(0, 40000), parts: atts.filter(a => a.part).map(a => a.part), shown: (text || 'Analyse les pièces jointes.') + (atts.length ? '\n' + atts.map(a => '📎 ' + a.name).join(' · ') : '') });
     bubble('me', W.hist[W.hist.length - 1].shown); saveHist(); W.busy = true;
     if (atts.length) W.src = { title: 'Pièce(s) jointe(s)', url: '', text: atts.map(a => a.name + ' : ' + (a.text || '(' + a.kind + ')')).join('\n').slice(0, 12000), src: 'pièce(s) jointe(s) : ' + atts.map(a => a.name).join(', ') };
-    const wait = bubble('bot', '🐺 …');
+    const wait = bubble('bot', '🧭 …');
     try {
       let j = await ask(), guard = 0;
       while (j.lire && guard++ < 2) {
         const what = j.lire === 'onglet' ? 'la page de l’onglet actif' : 'le(s) ticket(s) ' + ((j.lire.jira || []).join(', ') || '?');
-        wait.innerHTML = esc('🐺 ' + (j.reply || 'Je regarde…')) .replace(/\n/g, '<br>'); 
-        const okc = typeof panelConfirm === 'function' ? await panelConfirm(`Le Loup veut lire ${what}. Le texte lu sera envoyé au modèle configuré pour être analysé.\n\nAucun mot de passe ni e-mail de compte n’est transmis.`, { ok: 'Lire' }) : true;
+        wait.innerHTML = esc('🧭 ' + (j.reply || 'Je regarde…')) .replace(/\n/g, '<br>'); 
+        const okc = typeof panelConfirm === 'function' ? await panelConfirm(`L’Explorateur veut lire ${what}. Le texte lu sera envoyé au modèle configuré pour être analysé.\n\nAucun mot de passe ni e-mail de compte n’est transmis.`, { ok: 'Lire' }) : true;
         let src;
         if (!okc) { W.hist.push({ role: 'assistant', content: j.reply || 'Je regarde.' }, { role: 'user', content: '[La testeuse a refusé la lecture.]', hidden: true }); }
         else { try { src = j.lire === 'onglet' ? await scoutReadTab(await getTab()) : await scoutReadJira((j.lire.jira || []).map(String)); } catch (e) { W.hist.push({ role: 'assistant', content: j.reply || 'Je regarde.' }, { role: 'user', content: '[Lecture impossible : ' + e.message + ']', hidden: true }); bubble('bot', '⚠ Lecture impossible : ' + e.message); } }
         if (src) { W.hist.push({ role: 'assistant', content: j.reply || 'Je regarde.' }, { role: 'user', content: `[TEXTE LU — ${src.src}${src.url ? ' — ' + src.url : ''}]\n${src.text}`, hidden: true }); W.src = src; }
-        const w2 = bubble('bot', '🐺 …'); wait.remove(); j = await ask(); w2.remove();
+        const w2 = bubble('bot', '🧭 …'); wait.remove(); j = await ask(); w2.remove();
         if (!j.lire) break;
       }
       wait.remove();
@@ -134,7 +139,8 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
   }
 
   async function showPlan(rawPlan) {
-    const scenarios = (await getScenarios()).map(s => ({ id: s.id, name: s.name })), plan = scoutNormalize(rawPlan, scenarios), source = W.src || { title: 'Conversation', url: '', text: '', src: 'conversation avec le Loup' };
+    const scenarios = (await getScenarios()).map(s => ({ id: s.id, name: s.name })), plan = scoutNormalize(rawPlan, scenarios, []), scoutAl = typeof qaScoutAllowed === 'function' ? await qaScoutAllowed() : null, source = W.src || { title: 'Conversation', url: '', text: '', src: 'conversation avec l’Explorateur' };
+    if (scoutAl) { const out = plan.steps.filter(s => !scoutAl.includes(s.type)); if (out.length) plan.warn.push(out.length + ' phase(s) écartée(s) : non incluse(s) dans l’offre Pro (offre Complète)'); plan.steps = plan.steps.filter(s => scoutAl.includes(s.type)); }
     const d = bubble('bot', `<b>🧠 Voilà ce que j’ai compris</b><p style="margin:4px 0">${esc(plan.comprehension || plan.besoin)}</p>
       ${plan.criteres.length ? `<div><b>Critères d’acceptation :</b><ul style="margin:2px 0 2px 18px">${plan.criteres.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
       ${plan.manque.length ? `<div style="color:#a16207"><b>⚠ Il me manque :</b> ${plan.manque.map(esc).join(' ; ')}</div>` : ''}
@@ -144,7 +150,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
       <div class="acts"><button data-wadd>➕ Ajouter une phase</button></div>
       <div data-wform hidden class="wolf-form">
         <input data-wf="title" placeholder="Titre de la phase (ex. Vérifier le total du panier)">
-        <select data-wf="type"><option value="qa">Test sur le site (agent QA)</option><option value="scenario">Rejouer un scénario enregistré</option><option value="a11y">Audit accessibilité</option><option value="legal">Audit juridique</option></select>
+        <select data-wf="type"><option value="qa">Test sur le site (agent QA)</option><option value="scenario">Rejouer un scénario enregistré</option><option value="a11y">Audit accessibilité</option><option value="legal">Audit juridique</option><option value="cyber">Analyse cyber</option><option value="perf">Mesure de performance</option></select>
         <select data-wf="ref" hidden>${scenarios.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('') || '<option value="">(aucun scénario)</option>'}</select>
         <input data-wf="url" placeholder="Adresse de départ (facultatif)">
         <input data-wf="action" placeholder="Geste à faire (ex. ajouter 2 articles puis ouvrir le panier)">
@@ -153,6 +159,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
       </div>
       ${W.blocs.length ? `<div class="meta">🎯 Focus du test : ${W.blocs.map(esc).join(' ; ')} (accessibilité : un audit par bloc ; tests : limités à ces blocs ; juridique : page entière)</div>` : ''}
       ${plan.warn.length ? `<div class="meta">ℹ ${plan.warn.map(esc).join(' · ')}</div>` : ''}
+      ${scoutAl ? `<div class="meta">🔒 Offre Pro : tests autorisés — ${scoutAl.map(k => (window.qaScoutLabels || {})[k] || k).map(esc).join(', ')}. Les autres types de phases demandent l’offre Complète.</div>` : ''}
       <div class="meta">Pas d’accord ? Réponds-moi simplement en écrivant ta correction.</div>
       <div class="acts"><button class="primary" data-wgo>✅ Valider et exécuter</button></div>`, true);
     const blockedIds = new Set(), listEl = d.querySelector('[data-wsteps]'), go = d.querySelector('[data-wgo]');
@@ -160,7 +167,8 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
     const ta = (k, v, label, j, rows) => `<label class="wolf-l">${label}<textarea rows="${rows || 2}" data-wk="${k}"${j !== undefined ? ` data-j="${j}"` : ''}>${esc(v || '')}</textarea></label>`;
     const editorHtml = (st, i) => `<div class="wolf-edit" data-wedit="${i}">
       ${ta('title', st.title, 'Titre de la phase', undefined, 1)}
-      <label class="wolf-l">Type de phase<select data-wk="type"><option value="qa"${st.type === 'qa' ? ' selected' : ''}>Test sur le site (agent QA)</option><option value="scenario"${st.type === 'scenario' ? ' selected' : ''}>Rejouer un scénario enregistré</option><option value="a11y"${st.type === 'a11y' ? ' selected' : ''}>Audit accessibilité</option><option value="legal"${st.type === 'legal' ? ' selected' : ''}>Audit juridique</option></select></label>
+      <label class="wolf-l">Type de phase<select data-wk="type"><option value="qa"${st.type === 'qa' ? ' selected' : ''}>Test sur le site (agent QA)</option><option value="scenario"${st.type === 'scenario' ? ' selected' : ''}>Rejouer un scénario enregistré</option><option value="a11y"${st.type === 'a11y' ? ' selected' : ''}>Audit accessibilité</option><option value="legal"${st.type === 'legal' ? ' selected' : ''}>Audit juridique</option><option value="cyber"${st.type === 'cyber' ? ' selected' : ''}>Analyse cyber</option><option value="perf"${st.type === 'perf' ? ' selected' : ''}>Mesure de performance</option></select></label>
+      ${st.type === 'qa' ? `<label class="wolf-l">Agent appelé<select data-wk="agent"><option value="">Agent de test actif</option>${(typeof scoutAgents !== 'undefined' ? scoutAgents : []).map(a => `<option value="${esc(a.id)}"${st.agent === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       ${st.type === 'scenario' ? `<label class="wolf-l">Scénario<select data-wk="ref">${scenarios.map(x => `<option value="${esc(x.id)}"${x.id === st.ref ? ' selected' : ''}>${esc(x.name)}</option>`).join('') || '<option value="">(aucun scénario)</option>'}</select></label>` : ''}
       ${st.type === 'qa' ? ta('startUrl', st.startUrl, 'Adresse de départ (vide = onglet actif)', undefined, 1) + (st.actions || []).map((a, j) => `<fieldset class="wolf-act"><legend>Geste ${j + 1}</legend>${ta('action', a.action, 'Geste à faire', j)}${ta('expected', a.expected, 'Résultat attendu', j)}<button data-wdelact="${i}:${j}" style="width:auto">🗑 Supprimer ce geste</button></fieldset>`).join('') + `<button data-waddact="${i}" style="width:auto">➕ Ajouter un geste</button>` : ''}
       ${st.type === 'a11y' || st.type === 'legal' ? (st.checks || []).map((c, j) => `<fieldset class="wolf-act"><legend>Attendu ${j + 1}</legend>${ta('check', c.attendu, 'Ce que l’outil doit chercher', j)}<button data-wdelchk="${i}:${j}" style="width:auto">🗑 Supprimer cet attendu</button></fieldset>`).join('') + `<button data-waddchk="${i}" style="width:auto">➕ Ajouter un attendu</button>` : ''}
@@ -196,6 +204,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
       if (el.matches && el.matches('[data-wst]')) { plan.steps[+el.dataset.wst].off = !el.checked; return; }
       if (!box2 || !el.dataset.wk) return; const st = plan.steps[+box2.dataset.wedit], k = el.dataset.wk, j = +el.dataset.j;
       if (k === 'title') st.title = el.value.slice(0, 140); else if (k === 'startUrl') st.startUrl = el.value.trim(); else if (k === 'critere') st.critere = el.value;
+      else if (k === 'agent') st.agent = el.value;
       else if (k === 'action') st.actions[j].action = el.value; else if (k === 'expected') st.actions[j].expected = el.value;
       else if (k === 'check') st.checks[j].attendu = el.value;
       else if (k === 'ref') st.ref = el.value;
@@ -217,7 +226,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
   }
 
 
-  // Résultat d'un agent appelé par le Loup : même parcours que l'agent accessibilité (positionnement des constats → validation → rapport détaillé)
+  // Résultat d'un agent appelé par l’Explorateur : même parcours que l'agent accessibilité (positionnement des constats → validation → rapport détaillé)
   const VERD = { ok: 'Confirmé', fp: 'Faux positif', rev: 'À revoir' };
   const posTxt = (r) => r ? `x ${Math.round(r.x ?? r.left ?? 0)} · y ${Math.round(r.y ?? r.top ?? 0)} · ${Math.round(r.w ?? r.width ?? 0)}×${Math.round(r.h ?? r.height ?? 0)} px` : 'position non mesurée';
   function findingsOf(kind, res) {
@@ -228,10 +237,11 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
     const label = (kind === 'a11y' ? '♿ Accessibilité' : '⚖️ Juridique') + (bloc ? ' — bloc ' + bloc : ''), items = findingsOf(kind, res);
     // 1. Positionnement des constats (même carte que l'agent accessibilité : 📍 localiser, tableau global, bugs)
     const card = bubble('bot', kind === 'a11y' ? a11yHtml(res) : legalResultHtml(res), true);
-    if (kind === 'a11y') { try { bindA11yCard(card, res, tab.id, (cls, h, raw) => bubble(cls === 'err' ? 'bot' : 'bot', raw ? h : (cls === 'err' ? '⚠ ' : '') + h, raw)); } catch (_) { /* carte sans actions */ } }
+    if (kind === 'a11y') { try { bindA11yCard(card, res, tab.id, (cls, h, raw) => bubble(cls === 'err' ? 'bot' : 'bot', raw ? h : (cls === 'err' ? '⚠ ' : '') + h, raw)); } catch (e) { bubble('bot', '⚠ Les boutons de la carte (localiser, rapport…) n’ont pas pu s’activer : ' + esc(e.message || e) + '. Les constats ci-dessus restent valables.'); } }
+    if (kind === 'a11y') { try { a11yRecapCard(res, tab, bloc || '', (h) => bubble('bot', h, true)); } catch (e) { bubble('bot', '⚠ Tableau d’exécution indisponible : ' + esc(e.message)); } }
     if (!items.length) { bubble('bot', label + ' : aucun constat à valider.'); return; }
     // 2. Validation constat par constat
-    const v = bubble('bot', `<b>✅ Validation des constats — ${label}</b><div class="meta">Indique pour chacun s’il est confirmé, faux positif ou à revoir, puis valide.</div>
+    const v = bubble('bot', `<b>✅ Validation des constats — ${esc(label)}</b><div class="meta">Indique pour chacun s’il est confirmé, faux positif ou à revoir, puis valide.</div>
       <table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th>#</th><th>Constat</th><th>Position</th><th>Avis</th></tr>${items.map((it, i) => `<tr><td>${it.n}</td><td><b>${esc(it.titre)}</b><br><span class="meta">${esc(it.gravite)}</span></td><td><code style="font-size:11px;word-break:break-all">${esc(it.pos)}</code><br><span class="meta">${esc(it.coord)}</span></td><td><select data-wv="${i}" style="width:auto"><option value="ok">Confirmé</option><option value="fp">Faux positif</option><option value="rev">À revoir</option></select></td></tr>`).join('')}</table>
       <div class="acts"><button class="primary" data-wval>✅ Valider les constats</button></div>`, true);
     v.querySelector('[data-wval]').onclick = (ev) => {
@@ -242,16 +252,24 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
         ...av.map(x => `| ${x.n} | ${String(x.titre).replace(/\|/g, '/')} | ${x.gravite} | \`${String(x.pos).replace(/`/g, "'")}\` | ${String(x.coord).replace(/\|/g, '/')} | ${VERD[x.avis]} |`), '',
         '## Détail', '', ...av.map(x => `### ${x.n}. ${x.titre}\n- Avis : **${VERD[x.avis]}**\n- Gravité : ${x.gravite}\n- Position : \`${String(x.pos).replace(/`/g, "'")}\` (${x.coord})\n- Extrait : \`${String(x.extrait || '').replace(/`/g, "'").replace(/\n/g, ' ').slice(0, 400)}\``),
         ...(kind === 'a11y' ? ['', '## Rapport axe-core complet', '', a11yMarkdown(res)] : (res.manual || []).length ? ['', '## À vérifier à la main', ...res.manual.map(m => '- ' + m)] : [])].join('\n');
-      const r = bubble('bot', `✔ Constats validés : ${nb('ok')} confirmé(s), ${nb('fp')} faux positif(s), ${nb('rev')} à revoir.<div class="acts"><button data-wrep>📄 Rapport détaillé (.md)</button></div>`, true);
+      const r = bubble('bot', `✔ Constats validés : ${nb('ok')} confirmé(s), ${nb('fp')} faux positif(s), ${nb('rev')} à revoir.<div class="acts"><button data-wrep>📄 Rapport détaillé (.md)</button><button class="primary" data-wreph>🌐 Rapport d’exécution (HTML)</button><button data-wbug title="Une fiche d’anomalie par constat confirmé ou à revoir">🐞 Rapport de bugs (HTML)</button><button data-wlog title="Toute la conversation et les résultats de l’Explorateur">⬇ Résultats de l’Explorateur (.md)</button></div>`, true);
       const dl = () => download(md, (kind === 'a11y' ? 'a11y' : 'juridique') + '-rapport-detaille.md', 'text/markdown');
       r.querySelector('[data-wrep]').onclick = dl;
+      r.querySelector('[data-wbug]').onclick = (e2) => {
+        const keep = av.filter(x => x.avis !== 'fp'); const bt2 = e2.currentTarget; if (!keep.length) { bt2.textContent = '✅ Aucun bug (tout est faux positif)'; return; }
+        const ctx = { module: 'Explorateur — ' + label, title: 'Bugs — ' + label + ' — ' + (res.url || tab.url), url: res.url || tab.url };
+        const fs = keep.map(x => ({ source: label, gravite: ({ Critique: 'Critique', critical: 'Critique', Grave: 'Majeure', Majeure: 'Majeure', Modérée: 'Mineure', Mineure: 'Mineure' })[x.gravite] || 'Majeure', titre: x.titre, attendu: '', obtenu: x.extrait || x.titre, norme: VERD[x.avis], sel: kind === 'a11y' ? String(x.pos) : '', html: kind === 'a11y' ? x.extrait : '<x>' + String(x.coord || '').replace(/^preuve : «\s*|\s*»$/g, '') + '</x>' }));
+        anoDownload(anomaliesFichesHtml(fs.map((f, i) => modAnomalyOf(ctx, f, i)), { title: ctx.title }), (kind === 'a11y' ? 'a11y' : 'juridique') + '-explorateur-bugs.html');
+      };
+      r.querySelector('[data-wlog]').onclick = () => { const t = [...(box ? box.querySelectorAll('.wolf-b') : [])].map(n => n.innerText.trim()).filter(Boolean).join('\n\n---\n\n'); download('# Résultats de l’Explorateur — ' + new Date().toLocaleString('fr-FR') + '\n\n' + (t || md), 'explorateur-resultats.md', 'text/markdown'); };
+      r.querySelector('[data-wreph]').onclick = () => { const avis = {}; av.forEach(x => { avis[x.n] = x.avis; }); download(kind === 'a11y' ? a11yFullReportHtml(res, { focus: bloc, avis }) : legalReportHtml(res), (kind === 'a11y' ? 'a11y' : 'juridique') + '-rapport-execution.html', 'text/html'); };
     };
   }
   // Icône flottante + bouton de l'en-tête : un clic ouvre la conversation
-  function paintFabIcon(u) { const f = document.getElementById('wolfFab'); if (!f) return; f.innerHTML = u && /^data:image\//.test(u) ? `<img src="${u}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;pointer-events:none">` : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${wolfSvg()}</svg>`; }
+  function paintFabIcon(u) { const f = document.getElementById('wolfFab'); if (!f) return; f.innerHTML = u && /^data:image\//.test(u) ? `<img src="${String(u).replace(/[^A-Za-z0-9+\/=:;,.\-]/g, '')}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;pointer-events:none">` : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${wolfSvg()}</svg>`; }
   function mountFab() {
     if (document.getElementById('wolfFab')) return;
-    const f = document.createElement('button'); f.id = 'wolfFab'; f.className = 'wolf-fab'; f.title = 'Le Loup — agent explorateur (clic pour discuter)'; f.setAttribute('aria-label', 'Ouvrir le Loup, agent explorateur');
+    const f = document.createElement('button'); f.id = 'wolfFab'; f.className = 'wolf-fab'; f.title = 'L’Explorateur — agent explorateur (clic pour discuter)'; f.setAttribute('aria-label', 'Ouvrir l’Explorateur, agent explorateur');
     f.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${wolfSvg()}</svg>`;
     let moved = false;
     let dragAt = 0; f.onclick = () => { if (Date.now() - dragAt < 400) return; (box && !box.hidden ? close() : open()); }; document.body.appendChild(f);
@@ -266,7 +284,7 @@ function wolfSvg() { return '<path d="M3 2.500l5.200 4.700Q12 6 15.800 7.200L21 
     });
     try { chrome.storage.local.get('wolfIcon').then(({ wolfIcon: u }) => { if (u) paintFabIcon(u); }).catch(() => {}); } catch (_) { /* défaut */ }
     f.addEventListener('contextmenu', (e) => { e.preventDefault(); try { chrome.storage.local.remove('wolfIcon'); } catch (_) { /* défaut */ } paintFabIcon(null); });
-    f.style.touchAction = 'none'; f.title = 'Le Loup — clic : discuter · glisser : déplacer';
+    f.style.touchAction = 'none'; f.title = 'L’Explorateur — clic : discuter · glisser : déplacer';
     // module masqué dans Options › Mes modules : l'icône disparaît (vérifié après coup pour ne pas retarder l'affichage)
     if (typeof moduleOn === 'function') moduleOn('scout').then(on => { if (!on) f.style.display = 'none'; }).catch(() => {});
   }

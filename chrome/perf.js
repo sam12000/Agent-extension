@@ -147,7 +147,7 @@ function perfAnomalyFrom(m, key, thresh) {
   const slow = (m.res && m.res.slow || []).slice(0, 3).map(r => `- ${r.url} : ${r.ms} ms (${r.kb} ko)`).join('\n');
   return {
     type: 'Performance',
-    titre: `[INT][PERF] ${PERF_LABEL[key]} ${perfFmt(key, v)} (seuil ${perfFmt(key, t[0])}) — ${perfPath(m.url)}`,
+    titre: `[QA][PERF] ${PERF_LABEL[key]} ${perfFmt(key, v)} (seuil ${perfFmt(key, t[0])}) — ${perfPath(m.url)}`,
     gravite: (rate === 'poor' ? 'Majeure' : 'Mineure') + ' (à qualifier)',
     preconditions: '',
     repro: `1. Ouvrir ${m.url}\n2. Mesurer la performance de la page (QA Agent → ⏱ Performance)`,

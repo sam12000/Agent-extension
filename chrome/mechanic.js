@@ -423,7 +423,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
       const ctx = await mecaContext(q);
       const prev = history.slice(-4).map(h => (h.who === 'me' ? 'Testeuse : ' : 'Mécanicien : ') + h.text).join('\n');
       const sys = await getPrompt('mecanicien');
-      const kn = typeof knowledgeContext === 'function' ? await knowledgeContext(6000) : '';
+      const kn = typeof kbContext === 'function' ? await kbContext(null, 8000) : (typeof knowledgeContext === 'function' ? await knowledgeContext(6000) : '');
       const textDocs = docs.filter(d => d.kind === 'text').map(d => '\n\n## Fichier joint : ' + d.name + '\n' + d.text).join('');
       const text = (prev ? '## Échanges précédents\n' + prev + '\n\n' : '') + ctx + (kn ? '\n\n' + kn : '') + '\n\n## Demande de la testeuse\n' + q + textDocs + (imgs.length ? '\n\n(' + imgs.length + ' image(s) jointe(s) ci-dessous)' : '');
       const parts = [{ type: 'text', text }, ...imgs.map(im => ({ type: 'image', mime: im.mime, data: im.data })), ...docs.filter(d => d.kind === 'pdf').map(d => ({ type: 'file', mime: d.mime, data: d.data }))];
@@ -627,7 +627,8 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
       const d = ((almProject && almProject.defects) || []).find(x => x.id === id); if (!d) throw new Error('anomalie introuvable');
       const e = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${e(d.id)} — ${e(d.title)}</title><style>body{font:13px system-ui;margin:24px;max-width:1000px}pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px}img{max-width:100%;border:1px solid #ddd;border-radius:6px;margin:6px 0}</style></head><body><h1>🐞 ${e(d.id)} — ${e(d.title)}</h1><p>Gravité : ${e(d.sev)} · Statut : ${e(d.status)} · ${e(d.date)}${d.caseId ? ' · Cas : ' + e(d.caseId) : ''}</p><pre>${e(d.desc)}</pre>${(d.images || (d.shot ? [d.shot] : [])).map((u, i) => `<h3>Image ${i + 1}</h3><img src="${u}" alt="Image ${i + 1}">`).join('')}</body></html>`;
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `anomalie-${d.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const html2 = typeof qaTrDoc === 'function' ? await qaTrDoc(html, 'text/html').catch(() => html) : html;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html2], { type: 'text/html' })); a.download = `anomalie-${d.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       f.msg.textContent = `⬇ ${id} téléchargée en HTML.`;
     } catch (err) { f.msg.textContent = '⚠️ HTML impossible : ' + err.message; }
   }

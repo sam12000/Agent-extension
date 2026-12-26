@@ -3,9 +3,10 @@
 // (4) prépare le jugement assisté par IA et le parcours guidé. La décision finale (C / NC / NA) reste humaine.
 
 /** Fonction injectée dans la page (autonome, aucune dépendance). Retourne les faits par critère. */
-function __rgaaCollect() {
-  const out = { conc: {}, items: {}, nc: {}, check: {}, decided: {}, meta: { url: location.href, title: document.title, lang: document.documentElement.getAttribute('lang') || '' } };
-  const q = (s, r = document) => { try { return [...r.querySelectorAll(s)]; } catch (_) { return []; } };
+function __rgaaCollect(scopeSel) {
+  let ROOT = document; if (scopeSel) { try { ROOT = document.querySelector(scopeSel); } catch (_) { ROOT = null; } if (!ROOT) return { notFound: true, meta: { url: location.href } }; }
+  const out = { conc: {}, items: {}, nc: {}, check: {}, decided: {}, meta: { scope: scopeSel || '', url: location.href, title: document.title, lang: document.documentElement.getAttribute('lang') || '' } };
+  const q = (s, r = ROOT) => { try { return [...r.querySelectorAll(s)]; } catch (_) { return []; } };
   const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && (r.width > 0 || r.height > 0); };
   const sel = (e) => { if (e.id && /^[A-Za-z][\w-]*$/.test(e.id) && document.querySelectorAll('#' + e.id).length === 1) return '#' + e.id; const p = []; let n = e; for (let i = 0; n && n.nodeType === 1 && i < 4 && n !== document.body; i++) { const t = n.tagName.toLowerCase(); const sib = n.parentElement ? [...n.parentElement.children].filter(x => x.tagName === n.tagName) : []; p.unshift(sib.length > 1 ? `${t}:nth-of-type(${sib.indexOf(n) + 1})` : t); n = n.parentElement; } return p.join(' > '); };
   const txt = (e) => (e.getAttribute('alt') || e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || e.getAttribute('src') || e.getAttribute('href') || e.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 70);
@@ -160,10 +161,17 @@ function rgaaFullDetect(ref, facts, det) {
 }
 
 /** Injecte le collecteur dans l'onglet et retourne les faits (nécessite l'accès à la page). */
-async function rgaaCollect(tabId) {
-  const [inj] = await chrome.scripting.executeScript({ target: { tabId }, func: __rgaaCollect });
-  if (!inj || !inj.result) throw new Error('Collecte RGAA impossible (page inaccessible).');
-  return inj.result;
+async function rgaaCollect(tabId, scope) {
+  const run1 = async (sel) => { const [inj] = await chrome.scripting.executeScript({ target: { tabId }, func: __rgaaCollect, args: [sel || ''] }); if (!inj || !inj.result) throw new Error('Collecte RGAA impossible (page inaccessible).'); return inj.result; };
+  const page = await run1('');
+  if (!scope) return page;
+  // Bloc : les critères sont collectés dans le bloc ; ceux qui ne concernent que la page entière (thèmes 8, 12 et 13, et critères 9.1 et 9.2 : éléments obligatoires, structure du document, navigation, consultation) restent évalués sur la page.
+  const blk = await run1(scope);
+  if (blk.notFound) throw new Error('bloc introuvable : ' + scope);
+  const PAGE_LEVEL = /^(8\.|9\.[12]$|12\.|13\.)/;
+  for (const k of ['conc', 'items', 'nc', 'check', 'decided']) for (const id of Object.keys(page[k] || {})) if (PAGE_LEVEL.test(id)) { blk[k] = blk[k] || {}; blk[k][id] = page[k][id]; }
+  blk.meta = { ...page.meta, scope };
+  return blk;
 }
 
 /** Jugement assisté par IA : propose C / NC / NA / ? par lot de critères. Jamais appliqué sans validation humaine. */

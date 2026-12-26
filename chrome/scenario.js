@@ -1,4 +1,4 @@
-// Scénario smoke — sélecteurs relevés sur int-www.dev.intermarche.com (29/10/2026).
+// Scénario smoke — exemple de scénario (à adapter au site testé).
 // Chaque étape : { id, label, run(ctx) } ; run lève une erreur => FAIL.
 // Une étape qui déclenche une navigation renvoie { navigates: true } : le runner
 // reprend automatiquement à l'étape suivante au chargement de la page.

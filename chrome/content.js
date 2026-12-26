@@ -2,7 +2,7 @@
 // L'état est persisté dans chrome.storage.local pour survivre aux navigations.
 (() => {
   if (window.top !== window) return;
-  if (window.__SMOKE_RUNNER__) return; // déjà chargé (manifeste + injection pour un site hors intermarche.com)
+  if (window.__SMOKE_RUNNER__) return; // déjà chargé (injection à la demande)
   window.__SMOKE_RUNNER__ = true;
   if (!window.__SMOKE__) return;
   const { SCENARIO } = window.__SMOKE__;

@@ -8,7 +8,7 @@ const TEAM_LOCK_OPTIONS = '#domNew, #domAdd, #gxAdd, #gxName, #gxValue, #legalEn
   // Accès nominatif : bloc de connexion e-mail + mot de passe tant que personne n'est connecté
   await teamLoginPage();
   const { creds = {}, scope = {} } = await chrome.storage.local.get(['creds', 'scope']);
-  setDomains(scope.domains || 'intermarche.com');
+  setDomains(scope.domains || '*');
   navEnvs = await getScopeEnvs(); renderNavScope();
   await legalOptionsInit();
   const n = await getN8nConfig();
@@ -29,7 +29,7 @@ const TEAM_LOCK_OPTIONS = '#domNew, #domAdd, #gxAdd, #gxName, #gxValue, #legalEn
   LLM_FIELDS.forEach(f => { $(f).value = llm[f] || ''; });
   const { execCfg = {} } = await chrome.storage.local.get('execCfg');
   $('speed').value = execCfg.speed || 'normal'; $('replay').checked = execCfg.replay !== false; $('batch').checked = execCfg.batch !== false;
-  $('stepPolicy').value = execCfg.stepPolicy || 'continue'; $('casePolicy').value = execCfg.casePolicy || 'continue';
+  $('maxAttempts').value = String(execCfg.maxAttempts || 2); $('reunderstand').checked = execCfg.reunderstand !== false; $('pageErrorWatch').checked = execCfg.pageErrorWatch !== false; $('onStepFail').value = execCfg.onStepFail2 === 'ask' ? 'ask' : 'constat'; $('stepPolicy').value = execCfg.stepPolicy || 'continue'; $('casePolicy').value = execCfg.casePolicy || 'continue';
   $('loginFindTimeout').value = execCfg.loginFindTimeout || 6; $('loginMaxOpen').value = execCfg.loginMaxOpen || 3; $('loginFooter').checked = execCfg.loginFooter !== false; $('loginNotes').value = execCfg.loginNotes || '';
   loginProfiles = Array.isArray(execCfg.loginProfiles) ? execCfg.loginProfiles.filter(p => p && p.id) : [];
   { const { adminCfg = {} } = await chrome.storage.local.get('adminCfg'); $('adminLearn').checked = adminCfg.learning === true; $('adminLearn').onchange = () => chrome.storage.local.set({ adminCfg: { learning: $('adminLearn').checked } }); }
@@ -41,6 +41,7 @@ const TEAM_LOCK_OPTIONS = '#domNew, #domAdd, #gxAdd, #gxName, #gxValue, #legalEn
   const { timingsCfg = {} } = await chrome.storage.local.get('timingsCfg');
   $('tmElement').value = (timingsCfg.element || 10000) / 1000; $('tmPage').value = (timingsCfg.page || 25000) / 1000;
   $('tmReply').value = (timingsCfg.reply || 30000) / 1000; $('tmLlm').value = (timingsCfg.llm || 90000) / 1000;
+  { const { payCfg = {} } = await chrome.storage.local.get('payCfg'); $('payDefaultOn').checked = !!payCfg.defaultOn; $('payHosts').value = (Array.isArray(payCfg.hosts) ? payCfg.hosts : []).join('\n'); }
   { const { aiGuard = {} } = await chrome.storage.local.get('aiGuard'); $('aiGuardOn').checked = aiGuard.on !== false; $('aiProdHosts').value = (Array.isArray(aiGuard.hosts) ? aiGuard.hosts : PROD_HOSTS_DEFAULT).join('\n'); $('aiRunCap').value = aiGuard.runCap === undefined || aiGuard.runCap === '' ? 200 : aiGuard.runCap; }
   $('uiTheme').value = (() => { try { return localStorage.getItem('qaTheme') || 'auto'; } catch (_) { return 'auto'; } })();
   try { chrome.storage.local.get('qaTheme').then(x => { if (x.qaTheme) $('uiTheme').value = x.qaTheme; }); } catch (_) { /* hors extension */ }
@@ -86,10 +87,11 @@ $('save').onclick = async () => {
   await chrome.storage.local.set(await teamProtect({
     creds: { email: $('email').value.trim(), password: $('password').value },
     llm,
-    scope: { domains: $('domains').value.trim() || 'intermarche.com', envs: navEnvs },
+    scope: { domains: $('domains').value.trim() || '*', envs: navEnvs },
     n8n: { enabled: $('n8nEnabled').checked, baseUrl: $('n8nUrl').value.trim(), token: $('n8nToken').value, pollJobs: $('n8nPoll').checked, sendResults: $('n8nResults').checked, inbox: $('n8nInbox').checked, notifyEmail: $('n8nMail').value.trim() },
     memoryCfg: { enabled: $('memEnabled').checked },
-    execCfg: { speed: $('speed').value, replay: $('replay').checked, batch: $('batch').checked, stepPolicy: $('stepPolicy').value, casePolicy: $('casePolicy').value, loginFindTimeout: Math.min(30, Math.max(2, Number($('loginFindTimeout').value) || 6)), loginMaxOpen: Math.min(6, Math.max(1, Number($('loginMaxOpen').value) || 3)), loginFooter: $('loginFooter').checked, loginNotes: $('loginNotes').value.trim().slice(0, 1000), loginProfiles: loginProfiles.slice(0, 30), loginProfileDefault: $('lpDefault').value || '', loginWaitSec: Math.min(600, Math.max(30, Number($('loginWaitSec').value) || 180)), loginGuardExtra: guardExtra.filter(r => r.value).slice(0, 20) },
+    execCfg: { maxAttempts: Number($('maxAttempts').value) === 3 ? 3 : 2, reunderstand: $('reunderstand').checked, pageErrorWatch: $('pageErrorWatch').checked, onStepFail2: $('onStepFail').value === 'ask' ? 'ask' : 'constat', speed: $('speed').value, replay: $('replay').checked, batch: $('batch').checked, stepPolicy: $('stepPolicy').value, casePolicy: $('casePolicy').value, loginFindTimeout: Math.min(30, Math.max(2, Number($('loginFindTimeout').value) || 6)), loginMaxOpen: Math.min(6, Math.max(1, Number($('loginMaxOpen').value) || 3)), loginFooter: $('loginFooter').checked, loginNotes: $('loginNotes').value.trim().slice(0, 1000), loginProfiles: loginProfiles.slice(0, 30), loginProfileDefault: $('lpDefault').value || '', loginWaitSec: Math.min(600, Math.max(30, Number($('loginWaitSec').value) || 180)), loginGuardExtra: guardExtra.filter(r => r.value).slice(0, 20) },
+    payCfg: { defaultOn: $('payDefaultOn').checked, hosts: $('payHosts').value.split(/\n+/).map(x => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean) },
     aiGuard: { on: $('aiGuardOn').checked, hosts: $('aiProdHosts').value.split(/\n+/).map(x => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean), runCap: Math.max(0, Math.min(2000, parseInt($('aiRunCap').value, 10) || 0)) },
     timingsCfg: { element: secMs($('tmElement').value, 10000), page: secMs($('tmPage').value, 25000), reply: secMs($('tmReply').value, 30000), llm: secMs($('tmLlm').value, 90000) },
     a11yCfg: { enabled: $('a11yEnabled').checked, tool: $('a11yTool').value, version: $('a11yVersion').value, level: $('a11yLevel').value, best: $('a11yBest').checked, impactMin: $('a11yImpact').value, exclude: $('a11yExclude').value.trim(), auto: $('a11yAuto').value, design: $('a11yDesign').value, incomplete: $('a11yIncomplete').checked, keyboard: $('a11yKeyboard').checked, reader: $('a11yReader').checked,
@@ -239,7 +241,7 @@ async function renderTeam() {
   const team = await getTeamConfig(true); const admin = await isTeamAdmin();
   if (!team) {
     box.innerHTML = `<p style="color:#1d1d1d">Mode individuel : tous les paramètres sont modifiables. Pour partager l’extension à ton équipe avec <b>des paramètres communs que toi seule peux modifier</b> (agents et prompts, sites, domaines, site Jira, n8n, options Figma, modèles d’IA), active le mode équipe. Chacun garde ses paramètres personnels : clés API, jetons, comptes de test, mémoire, dossier de dépôt.</p>
-      <label>Nom de l’équipe</label><input id="tName" placeholder="QA Drive Intermarché">
+      <label>Nom de l’équipe</label><input id="tName" placeholder="Mon équipe QA">
       <label>Administratrice</label><input id="tAdmin" placeholder="Prénom Nom">
       <label>E-mail (affiché aux membres)</label><input id="tEmail" type="email">
       <label>Mot de passe administratrice</label><input id="tPw1" type="password" autocomplete="new-password">
@@ -363,35 +365,61 @@ $('execProvider').addEventListener('change', showProviderBoxes);
 
 // ---- Rubriques pliables (titres h2) ----
 (function foldSections() {
-  const KEY = 'optFolds';
-  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (_) { saved = {}; }
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (_) { /* rien */ } };
+  // Accordéon : UN SEUL bloc ouvert à la fois (ouvrir un bloc referme les autres). Le bloc ouvert est mémorisé.
+  const KEY = 'optOpen';
+  let openKey = null; try { openKey = localStorage.getItem(KEY); } catch (_) { openKey = null; }
+  const persist = () => { try { localStorage.setItem(KEY, openKey || ''); } catch (_) { /* rien */ } };
   const heads = [...document.querySelectorAll('body > h2')];
   const bodies = [];
   heads.forEach((h, i) => {
     const body = document.createElement('div');
     body.className = 'fold-body';
     let n = h.nextElementSibling;
-    while (n && n.tagName !== 'H2' && n.tagName !== 'SCRIPT') { const next = n.nextElementSibling; body.appendChild(n); n = next; }
+    while (n && n.tagName !== 'H2' && n.tagName !== 'SCRIPT' && n.tagName !== 'HR' && n.id !== 'globalBar') { const next = n.nextElementSibling; body.appendChild(n); n = next; }
     h.after(body);
     h.classList.add('fold-h');
     const key = h.id || ('s' + i + ':' + h.textContent.trim().slice(0, 40));
     const setOpen = (open) => { body.hidden = !open; h.classList.toggle('closed', !open); h.setAttribute('aria-expanded', String(open)); };
-    setOpen(saved[key] !== false);
     h.tabIndex = 0;
-    const toggle = () => { const open = body.hidden; setOpen(open); saved[key] = open; persist(); };
+    const toggle = () => {
+      const open = body.hidden;
+      setOpen(open); openKey = open ? key : null; persist();
+      if (open) h.scrollIntoView({ block: 'start' });
+    };
     h.onclick = toggle;
     h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
     bodies.push({ key, setOpen });
   });
+  // état initial : le bloc mémorisé, sinon le premier
+  const first = bodies.find(x => x.key === openKey) || (openKey === '' ? null : bodies[0]);
+  bodies.forEach(x => x.setOpen(x === first));
+  if (first) openKey = first.key;
+  // lien direct (#a11y, #jira…) : ouvre ce bloc
+  const fromHash = () => { const id = decodeURIComponent((location.hash || '').slice(1)); const h = id && document.getElementById(id); const x = h && bodies.find(b => b.key === id); if (x) { bodies.forEach(y => y.setOpen(y === x)); openKey = id; persist(); h.scrollIntoView(); } };
+  fromHash(); window.addEventListener('hashchange', fromHash);
+  // 🔎 Barre fixe en haut : recherche dans les rubriques + sommaire pour aller directement à une rubrique (elle s'ouvre, les autres se referment)
+  const top = document.createElement('div'); top.id = 'optTop';
+  top.innerHTML = '<input type="search" id="optSearch" placeholder="🔎 Rechercher un réglage (ex. clé, Jira, accessibilité…)" aria-label="Rechercher dans les options"><select id="optToc" aria-label="Aller à une rubrique"><option value="">📑 Aller à une rubrique…</option></select><span class="optcount" id="optCount" aria-live="polite"></span>';
+  if (heads[0]) heads[0].before(top);
+  const toc = top.querySelector('#optToc');
+  heads.forEach((h, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = (i + 1) + '. ' + h.textContent.trim().slice(0, 60); toc.appendChild(o); });
+  const openOnly = (i) => { const x = bodies[i]; bodies.forEach(y => y.setOpen(y === x)); openKey = x.key; persist(); heads[i].scrollIntoView({ block: 'start' }); };
+  toc.onchange = () => { if (toc.value !== '') openOnly(+toc.value); toc.value = ''; };
+  const search = top.querySelector('#optSearch'), cnt = top.querySelector('#optCount');
+  const doSearch = () => {
+    const t = search.value.trim().toLowerCase(); let n = 0, first = -1;
+    heads.forEach((h, i) => { const body = h.nextElementSibling; const hit = !t || (h.textContent + ' ' + (body ? body.textContent : '')).toLowerCase().includes(t); h.style.display = hit ? '' : 'none'; if (body && !hit) body.hidden = true; if (hit && t) { n++; if (first < 0) first = i; } });
+    cnt.textContent = t ? n + ' rubrique(s)' : '';
+    if (t && first >= 0) openOnly(first); else if (!t) { const x = bodies.find(b => b.key === openKey); bodies.forEach(y => y.setOpen(y === x)); }
+  };
+  search.addEventListener('input', doSearch);
   const bar = document.createElement('div');
   bar.className = 'fold-bar';
-  bar.innerHTML = '<button type="button" data-all="open">Tout déplier</button><button type="button" data-all="close">Tout replier</button>';
+  bar.innerHTML = '<button type="button" data-all="open">▾ Tout déplier</button><button type="button" data-all="close">▸ Tout replier</button><small style="align-self:center;color:var(--mut,#6b6b6b)">Clique sur un titre pour replier ou déplier la rubrique.</small>';
   if (heads[0]) heads[0].before(bar);
   bar.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
     const open = b.dataset.all === 'open';
-    bodies.forEach(x => { x.setOpen(open); saved[x.key] = open; });
-    persist();
+    bodies.forEach(x => x.setOpen(open)); openKey = open ? (bodies[0] ? bodies[0].key : '') : ''; persist();
   });
 })();
 
@@ -600,7 +628,7 @@ const DOMAIN_RE = /^(\*|(\*\.)?([a-z0-9-]+\.)+[a-z]{2,})$/;
 let domList = [];
 function setDomains(str) {
   domList = String(str || '').split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
-  if (!domList.length) domList = ['intermarche.com'];
+  if (!domList.length) domList = ['*'];
   renderDomains();
 }
 function renderDomains() {
@@ -609,19 +637,19 @@ function renderDomains() {
     const chip = document.createElement('span');
     chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px;font-size:13px';
     chip.textContent = d;
-    if (d !== 'intermarche.com') {
+    {
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = 'Retirer ce domaine';
       x.style.cssText = 'padding:0 4px;border:0;background:none;cursor:pointer';
       x.onclick = () => { domList = domList.filter(v => v !== d); renderDomains(); };
       chip.appendChild(x);
-    } else { chip.title = 'Domaine par défaut (non supprimable)'; }
+    }
     box.appendChild(chip);
   });
   $('domains').value = domList.join(', ');
 }
 $('domAdd').onclick = () => {
   const raw = $('domNew').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  if (!DOMAIN_RE.test(raw)) { $('domMsg').textContent = 'Domaine invalide (ex. intermarche.com, *.exemple.fr)'; return; }
+  if (!DOMAIN_RE.test(raw)) { $('domMsg').textContent = 'Domaine invalide (ex. monsite.com, *.exemple.fr)'; return; }
   if (domList.includes(raw)) { $('domMsg').textContent = 'Ce domaine est déjà autorisé'; return; }
   domList.push(raw); $('domNew').value = ''; $('domMsg').textContent = '✔ Domaine ajouté (pense à enregistrer)';
   renderDomains();
