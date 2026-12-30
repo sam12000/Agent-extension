@@ -128,7 +128,7 @@ async function legalCreateDefects(list, url) {
     if (dup) { out.push({ id: dup.id, titre: d.titre, sev: dup.sev, dup: true }); continue; }
     const n = Math.max(0, ...P.defects.map(x => parseInt(String(x.id).replace(/\D/g, ''), 10) || 0)) + 1;
     const id = 'ANO-' + String(n).padStart(3, '0');
-    P.defects.push({ id, title: d.titre, sev: d.sev, status: 'Ouverte', caseId: '', jira: '', desc: d.desc, date: new Date().toLocaleDateString('fr-FR') });
+    P.defects.push({ id, title: d.titre, sev: d.sev, status: 'Ouverte', caseId: '', jira: '', desc: d.desc, date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
     out.push({ id, titre: d.titre, sev: d.sev, dup: false });
   }
   if (out.some(o => !o.dup)) await chrome.storage.local.set({ almProject: P });
@@ -245,9 +245,9 @@ async function legalOptionsInit() {
   renderAbrogationBox();
   document.getElementById('legalRun').onclick = async () => {
     const out = document.getElementById('legalOut');
-    out.textContent = 'Audit en cours sur l’onglet actif…';
+    out.textContent = 'Audit en cours sur l’onglet de l’agent…';
     try {
-      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      const tab = (typeof getTab === 'function') ? await getTab() : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]; // 📌 onglet épinglé si l’agent l’est
       if (!tab) throw new Error('Aucun onglet actif.');
       const res = await runLegalAudit(tab.id, legalCfgFromUi());
       out.innerHTML = legalResultHtml(res);

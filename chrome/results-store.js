@@ -85,11 +85,11 @@ function rsIndexHtml(rows) {
   const e = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const data = rows.slice(1).reverse();
   const tot = data.length, ok = data.filter(r => r[10] === 'PASS').length;
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dépôt des résultats — QA Agent</title>
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dépôt des résultats — QA007</title>
 <style>body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#f6f6f7;color:#1d1d1d}main{max-width:1100px;margin:0 auto;padding:24px 16px}h1{font-size:22px;margin:0 0 4px}.mut{color:#6b6b6b}
 input{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%;max-width:360px;margin:12px 0}table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #e3e3e6;padding:6px 8px;text-align:left;font-size:13px}th{background:#fafafa}
 .b{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;color:#fff}.ok{background:#15803d}.ko{background:#e31e24}a{color:#0369a1}</style></head><body><main>
-<h1>📁 Dépôt local des résultats — QA Agent</h1><div class="mut">${tot} campagne(s) · ${ok} PASS · ${tot - ok} FAIL · mis à jour le ${e(new Date().toLocaleString('fr-FR'))} · fichier historique.csv ouvrable dans Excel</div>
+<h1>📁 Dépôt local des résultats — QA007</h1><div class="mut">${tot} campagne(s) · ${ok} PASS · ${tot - ok} FAIL · mis à jour le ${e(new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} · fichier historique.csv ouvrable dans Excel</div>
 <input id="f" placeholder="Filtrer (scénario, date, verdict…)">
 <table id="t"><tr>${RS_HIST_COLS.slice(0, 11).map(c => `<th>${e(c)}</th>`).join('')}<th>Rapport</th></tr>
 ${data.map(r => `<tr><td>${e(r[0])}</td><td>${e(r[1])}</td><td>${e(r[2])}</td><td>${e(r[3])}</td><td>${e(r[4])}</td><td>${e(r[5])}</td><td>${e(r[6])}</td><td>${e(r[7])}</td><td>${e(r[8])}</td><td>${e(r[9])}</td><td><span class="b ${r[10] === 'PASS' ? 'ok' : 'ko'}">${e(r[10])}</span></td><td><a href="${e(r[11])}/rapport.html">ouvrir</a> · <a href="${e(r[11])}/anomalies.csv">anomalies</a></td></tr>`).join('')}</table>

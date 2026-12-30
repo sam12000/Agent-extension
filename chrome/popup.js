@@ -218,7 +218,7 @@ loadSteps();
 
 $('run').onclick = async () => {
   const base = $('baseUrl').value.trim().replace(/\/$/, '');
-  if (!/^https?:\/\/[^/\s]+/i.test(base)) { $('status').textContent = '❌ URL de base invalide (ex. https://monsite.com).'; return; }
+  if (!/^https?:\/\/[^/\s]+/i.test(base)) { $('status').textContent = '❌ URL de base invalide (ex. https://example.com).'; return; }
   const cfg = {
     baseUrl: base,
     term: 'lait',   // produit de la recherche du parcours prédéfini (valeur fixe)
@@ -240,7 +240,7 @@ $('run').onclick = async () => {
   const run = { tabId: tab.id, cfg, plan, index: 0, status: 'running', results: [], logs: [], state: {}, startedAt: new Date().toISOString(), loginProfileId: $('loginProf').value || '' };
   await chrome.storage.local.set({ smokeRun: run, smokeCtl: {} });
   if (needsHome) await chrome.tabs.update(tab.id, { url: plan.some(s => s.kind === 'fixed') ? cfg.baseUrl + '/accueil' : cfg.baseUrl + '/' });
-  // Site à tester (ou page déjà ouverte) : l'arrière-plan injecte le runner dans l'onglet
+  // Site hors des sites autorisés (ou page déjà ouverte) : l'arrière-plan injecte le runner dans l'onglet
   try { await chrome.runtime.sendMessage({ type: 'smoke:ensure', tabId: tab.id }); } catch (_) { /* reprise au chargement */ }
   window.close();
 };

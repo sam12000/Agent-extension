@@ -1,6 +1,6 @@
 // 🧭 Agent explorateur (l’Explorateur, chatbot libre : voir loup.js) : lit une page (Jira ou autre : onglet actif), un ticket Jira (lecture seule) ou un texte collé, en tire le besoin,
 // les instructions et les critères d'acceptation, les RESTITUE EN LANGAGE NATUREL pour validation, puis exécute les tests sur les domaines
-// autorisés de l'outil. Il peut appeler d'autres agents du QA Agent : scénarios enregistrés, agent accessibilité, agent juridique.
+// autorisés de l'outil. Il peut appeler d'autres agents du QA007 : scénarios enregistrés, agent accessibilité, agent juridique.
 // Rien n'est inventé : tout vient du texte lu. Paiement : mêmes garde-fous que le reste de l'outil (case 💳 + recette).
 
 const SCOUT_SYSTEM = `Tu es l'agent EXPLORATEUR d'un outil de test logiciel. On te donne un texte lu dans une page (ticket Jira, spécification, page de site) et la liste des scénarios enregistrés et des agents appelables.
@@ -190,6 +190,6 @@ function scoutHtmlReport(res, crit, source, plan) {
   }).join('');
   const ca = crit && crit.length ? `<h2>Critères d’acceptation</h2><table><tr><th>#</th><th>Critère</th><th>Résultat</th><th>Étapes</th></tr>${crit.map(c => `<tr><td>${e(c.id)}</td><td>${e(c.text)}</td><td class="${cls[c.verdict]}">${ic[c.verdict]}</td><td>${e(c.where)}</td></tr>`).join('')}</table>` : '';
   return `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Résultats de l’exploration</title><style>body{font:14px system-ui;max-width:1100px;margin:20px auto;padding:0 12px;color:#111}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f4f4f5}.ok{color:#15803d}.ko{color:#b91c1c}.bl{color:#a16207}.mut{color:#666;font-size:12px}img.thumb{max-width:240px;border:1px solid #ccc;cursor:zoom-in}img.thumb.big{max-width:480px}img.thumb:focus,img.thumb:active{max-width:100%}code{word-break:break-all;font-size:12px}section{margin:18px 0;padding-top:6px;border-top:2px solid #ddd}</style>
-<h1>🧭 Résultats de l’exploration</h1><p><b>Source :</b> ${e(source.src)}<br><b>Besoin :</b> ${e(plan.besoin || plan.comprehension || '')}<br><b>Date :</b> ${e(new Date().toLocaleString('fr-FR'))}</p>
+<h1>🧭 Résultats de l’exploration</h1><p><b>Source :</b> ${e(source.src)}<br><b>Besoin :</b> ${e(plan.besoin || plan.comprehension || '')}<br><b>Date :</b> ${e(new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}</p>
 <h2>Tableau des résultats</h2><table><tr><th>Étape</th><th>Action</th><th>Attendu</th><th>Résultat</th><th>Détail</th></tr>${sum}</table>${ca}<h2>Détail et preuves</h2>${sect}</html>`;
 }

@@ -52,7 +52,7 @@ function smokeToReport(run, scenario) {
   };
 }
 
-/** Page HTML : rapport QA Agent + section « Retours par page » (un champ par étape, copie groupée). */
+/** Page HTML : rapport QA007 + section « Retours par page » (un champ par étape, copie groupée). */
 function smokeHtml(run, scenario) {
   const r = smokeToReport(run, scenario);
   const base = anomaliesHtml(r);

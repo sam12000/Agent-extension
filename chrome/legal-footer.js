@@ -252,7 +252,15 @@ function legalFooterRender(res, out) {
     ${(res.outside || []).length ? `<div class="meta" style="color:#b45309">⚠ Présent hors du pied de page : ${res.outside.map(o => esc(o.req) + ' (« ' + esc(o.link.t || o.link.h) + ' »)').join(' · ')}</div>` : ''}
     ${res.shot ? `<details style="margin:4px 0"><summary class="meta" style="cursor:pointer">🖼 Capture du pied de page (jointe aux bugs)</summary><img src="${res.shot}" alt="Pied de page" style="max-width:100%;border:1px solid var(--bd);border-radius:6px"></details>` : ''}
     ${legalFooterTableHtml(res)}
-    <div class="acts">${bugs.length ? `<button class="primary" data-lf="bugs">🐞 Créer les bugs (${bugs.length})</button>` : ''}<button data-lf="csv">⬇ CSV</button></div>`;
+    <div class="acts">${bugs.length ? `<button class="primary" data-lf="bugs">🐞 Créer les bugs (${bugs.length})</button>` : ''}<button data-lf="recap" title="Tableau d’exécution : localiser, rejouer, confirmer, valider et déclarer le bug de chaque lien">📋 Tableau d’exécution</button><button data-lf="csv">⬇ CSV</button></div>`;
+  { const rb = out.querySelector('[data-lf=recap]'); if (rb) rb.onclick = () => {
+    if (!bugs.length) { return; }
+    const q2 = (h) => 'a[href="' + String(h || '').replace(/"/g, '\\"') + '"]';
+    modRecapCard({ title: '📋 Tableau d’exécution — Pied de page légal', ctx: { module: 'Juridique', title: 'Pied de page légal — ' + res.url, url: res.url },
+      list: bugs.map(b => b.kind === 'missing' ? { source: '⚖️ Pied de page', gravite: b.m.grav, titre: 'Lien obligatoire absent : ' + b.m.label, attendu: 'Le pied de page propose un lien « ' + b.m.label + ' »', obtenu: 'Lien absent du pied de page', sel: 'footer, [role=contentinfo]', img: res.shot || '', details: [], _m: b.m }
+        : { source: '⚖️ Pied de page', gravite: 'Majeure', titre: 'Lien « ' + (b.r.t || b.r.h) + ' » en erreur', attendu: 'Le lien ouvre une page valide (HTTP 200) dont le contenu correspond au libellé', obtenu: b.r.pb.join(' ; ') + ' — HTTP ' + b.r.status, sel: q2(b.r.h), img: res.shot || '', details: ['Adresse : ' + b.r.h, b.r.final ? 'Redirection vers : ' + b.r.final : ''].filter(Boolean), _r: b.r }),
+      replay: async (f) => { if (f._m) return { state: 'unknown', why: 'relance le contrôle du pied de page pour revérifier un lien absent' }; try { const rp = await fetch(f._r.h, { method: 'GET', redirect: 'follow' }); return { state: rp.ok ? 'fixed' : 'repro', via: 'HTTP ' + rp.status }; } catch (e) { return { state: 'repro', via: 'requête en échec : ' + String(e.message || e).slice(0, 50) }; } } });
+  }; }
   const anoOf = (b) => {
     const title = b.kind === 'missing' ? `[Juridique][Footer] Lien obligatoire absent : ${b.m.label}` : `[Juridique][Footer] Lien « ${b.r.t || b.r.h} » en erreur`;
     const an = {
@@ -260,8 +268,8 @@ function legalFooterRender(res, out) {
       repro: `1. Ouvrir ${res.url}\n2. Descendre jusqu’au pied de page\n3. ${b.kind === 'missing' ? `Chercher le lien « ${b.m.label} »` : `Cliquer sur « ${b.r.t || b.r.h} »`}`,
       attendu: b.kind === 'missing' ? `Le pied de page propose un lien « ${b.m.label} » accessible sur chaque page` : 'Le lien ouvre une page valide (HTTP 200) dont le contenu correspond au libellé',
       obtenu: b.kind === 'missing' ? 'Lien absent du pied de page' : `${b.r.pb.join(' ; ')}\nAdresse : ${b.r.h}${b.r.final ? '\nRedirection vers : ' + b.r.final : ''}\nStatut HTTP : ${b.r.status}`,
-      url: res.url, preuves: [`Pied de page : ${res.tag || 'footer'}`, `${res.rows.length} lien(s) testé(s) le ${new Date(res.at).toLocaleString('fr-FR')}`],
-      screenshot: res.shot || null, etape: 0, env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: res.url }
+      url: res.url, preuves: [`Pied de page : ${res.tag || 'footer'}`, `${res.rows.length} lien(s) testé(s) le ${new Date(res.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`],
+      screenshot: res.shot || null, etape: 0, env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: res.url }
     };
     return typeof bugWithGlobal === 'function' ? bugWithGlobal(an, 'Tableau global des liens du pied de page', legalFooterTableHtml(res)) : an;
   };

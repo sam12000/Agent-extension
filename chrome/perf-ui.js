@@ -5,7 +5,7 @@ async function perfRenderCard() {
   if (!perfCard || !document.body.contains(perfCard)) return;
   const cfg = await getPerfConfig(), log = (await perfLogGet()).filter(m => m.tabId === perfCard._tab), keys = cfg.metrics;
   const cell = (m, k) => { const v = perfValues(m)[k]; return `<td title="${esc(PERF_HELP[k])}">${PERF_DOT[perfRate(k, v, cfg.thresh)]} ${esc(perfFmt(k, v))}</td>`; };
-  const rows = log.slice(0, 30).map((m, i) => `<tr data-i="${i}" style="cursor:pointer"><td title="${esc(m.url)}">${esc(perfPath(m.url)).slice(0, 38)}<div class="meta">${new Date(m.at).toLocaleTimeString('fr-FR')}${m.runs > 1 ? ' · médiane de ' + m.runs : ''}</div></td>${keys.map(k => cell(m, k)).join('')}</tr>`).join('');
+  const rows = log.slice(0, 30).map((m, i) => `<tr data-i="${i}" style="cursor:pointer"><td title="${esc(m.url)}">${esc(perfPath(m.url)).slice(0, 38)}<div class="meta">${new Date(m.at).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}${m.runs > 1 ? ' · médiane de ' + m.runs : ''}</div></td>${keys.map(k => cell(m, k)).join('')}</tr>`).join('');
   perfCard.querySelector('[data-perf-body]').innerHTML = log.length
     ? `<div style="overflow:auto"><table style="border-collapse:collapse;font-size:11.5px;width:100%"><thead><tr><th style="text-align:left">Page</th>${keys.map(k => `<th title="${esc(PERF_HELP[k])}">${PERF_LABEL[k]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><div class="meta">Clique sur une ligne pour le détail. 🟢 bon · 🟠 à améliorer · 🔴 mauvais (seuils Core Web Vitals).</div><div data-perf-detail></div>`
     : '<div class="meta">Aucune mesure : navigue sur le site puis clique sur « Mesurer la page » (ou active le suivi automatique).</div>';

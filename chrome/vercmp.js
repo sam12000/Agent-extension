@@ -184,7 +184,7 @@ async function openVersionCard() {
   const refOf = async (id) => (await vcSnaps()).filter(x => x.kind === 'scenario' && x.scenarioId === id && x.ref).pop();
   const showRef = async () => {
     const id = q('[data-scnlist]').value, r = id ? await refOf(id) : null, sc = id ? await getScenario(id) : null;
-    q('[data-vcref]').innerHTML = !id ? '' : r ? `⭐ Référence : <b>${esc(r.label || '')}</b> — ${new Date(r.at).toLocaleString('fr-FR')} · ${Object.keys(r.pages).length} étape(s) capturée(s)${sc && (sc.version || 1) !== r.scenarioVersion ? ' · ⚠ le scénario a changé depuis (v' + r.scenarioVersion + ' → v' + (sc.version || 1) + ') : refais la référence' : ''}` : '⚪ Pas encore de référence pour ce scénario : lance « Exécuter et définir comme référence ».';
+    q('[data-vcref]').innerHTML = !id ? '' : r ? `⭐ Référence : <b>${esc(r.label || '')}</b> — ${new Date(r.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} · ${Object.keys(r.pages).length} étape(s) capturée(s)${sc && (sc.version || 1) !== r.scenarioVersion ? ' · ⚠ le scénario a changé depuis (v' + r.scenarioVersion + ' → v' + (sc.version || 1) + ') : refais la référence' : ''}` : '⚪ Pas encore de référence pour ce scénario : lance « Exécuter et définir comme référence ».';
   };
   const fillScn = async (want) => {
     const sel = q('[data-scnlist]'), l = await getScenarios(), kw = vcNorm(q('[data-vcq]').value), keep = want || sel.value || cfg.scn;
@@ -284,7 +284,7 @@ async function openVersionCard() {
       // garde les prérequis enchaînés (« suite de ») même non cochés, pour que le parcours se rejoue entier
       const all = []; cases.forEach(t => { (typeof dependencyChain === 'function' ? dependencyChain(lastSuite, t) : []).concat([t]).forEach(x => { if (!all.includes(x)) all.push(x); }); });
       const suite = { ...lastSuite, testCases: lastSuite.testCases.filter(t => all.includes(t)) };
-      const name = q('[data-vctname]').value.trim() || 'Référence ' + new Date().toLocaleDateString('fr-FR');
+      const name = q('[data-vctname]').value.trim() || 'Référence ' + new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
       const sc = await saveScenario({ name, description: 'Version de référence créée depuis un test (' + ids.join(', ') + ')', suite, agentId: lastSuite.agent && lastSuite.agent.id });
       st(`🎯 Scénario « ${sc.name} » créé (${suite.testCases.length} cas) : lance « ▶ Exécuter et définir comme référence ».`);
       await fillScn(sc.id); return;
@@ -376,7 +376,7 @@ async function vcRunScenario(c, compare, card, st, results) {
       results.push(r);
     });
     vcRender(q('[data-vcout]'), results);
-    st(`✔ Scénario comparé à la référence du ${new Date(ref.at).toLocaleString('fr-FR')} : ${results.length} étape(s), ${results.reduce((s, r) => s + r.diffs.length, 0)} écart(s).`);
+    st(`✔ Scénario comparé à la référence du ${new Date(ref.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} : ${results.length} étape(s), ${results.reduce((s, r) => s + r.diffs.length, 0)} écart(s).`);
   } else if (!camp) st('⚠ Aucune étape exécutée : rien n’a été capturé.');
   document.querySelectorAll('[data-vcgo]').forEach(x => { x.disabled = false; }); q('[data-vcgo=csv]').disabled = !results.length;
 }
@@ -393,7 +393,7 @@ function vcRender(out, results) {
     try {
       for (const cb of out.querySelectorAll(`[data-vcck^="${i}:"]:checked`)) {
         const df = r.diffs[+cb.dataset.vcck.split(':')[1]];
-        const res = await createA11yDefect({ type: 'Comparaison de versions', titre: `[INT][VERSION] ${df.type} — ${df.element} — ${r.path}`.slice(0, 160), gravite: df.gravite || 'Mineure', preconditions: '', repro: `1. Ouvrir ${r.refUrl} (version repère)\n2. Ouvrir ${r.cmpUrl} (version à comparer)\n3. Comparer : ${df.type} — ${df.element}`, attendu: `Identique à la version repère : ${df.ref}`, obtenu: `Version à comparer : ${df.cmp}`, url: r.cmpUrl, preuves: [`Page ${r.path}`], screenshot: null, etape: 0, env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: r.cmpUrl } });
+        const res = await createA11yDefect({ type: 'Comparaison de versions', titre: `[QA][VERSION] ${df.type} — ${df.element} — ${r.path}`.slice(0, 160), gravite: df.gravite || 'Mineure', preconditions: '', repro: `1. Ouvrir ${r.refUrl} (version repère)\n2. Ouvrir ${r.cmpUrl} (version à comparer)\n3. Comparer : ${df.type} — ${df.element}`, attendu: `Identique à la version repère : ${df.ref}`, obtenu: `Version à comparer : ${df.cmp}`, url: r.cmpUrl, preuves: [`Page ${r.path}`], screenshot: null, etape: 0, env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: r.cmpUrl } });
         res.dup ? d++ : n++;
       }
       btn.textContent = n || d ? `✔ ${n} bug(s) créé(s)${d ? ' · ' + d + ' déjà existant(s)' : ''}` : 'Coche d’abord des écarts'; if (!n && !d) btn.disabled = false;

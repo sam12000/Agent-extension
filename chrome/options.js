@@ -90,7 +90,7 @@ $('save').onclick = async () => {
     scope: { domains: $('domains').value.trim() || '*', envs: navEnvs },
     n8n: { enabled: $('n8nEnabled').checked, baseUrl: $('n8nUrl').value.trim(), token: $('n8nToken').value, pollJobs: $('n8nPoll').checked, sendResults: $('n8nResults').checked, inbox: $('n8nInbox').checked, notifyEmail: $('n8nMail').value.trim() },
     memoryCfg: { enabled: $('memEnabled').checked },
-    execCfg: { maxAttempts: Number($('maxAttempts').value) === 3 ? 3 : 2, reunderstand: $('reunderstand').checked, pageErrorWatch: $('pageErrorWatch').checked, onStepFail2: $('onStepFail').value === 'ask' ? 'ask' : 'constat', speed: $('speed').value, replay: $('replay').checked, batch: $('batch').checked, stepPolicy: $('stepPolicy').value, casePolicy: $('casePolicy').value, loginFindTimeout: Math.min(30, Math.max(2, Number($('loginFindTimeout').value) || 6)), loginMaxOpen: Math.min(6, Math.max(1, Number($('loginMaxOpen').value) || 3)), loginFooter: $('loginFooter').checked, loginNotes: $('loginNotes').value.trim().slice(0, 1000), loginProfiles: loginProfiles.slice(0, 30), loginProfileDefault: $('lpDefault').value || '', loginWaitSec: Math.min(600, Math.max(30, Number($('loginWaitSec').value) || 180)), loginGuardExtra: guardExtra.filter(r => r.value).slice(0, 20) },
+    execCfg: { maxAttempts: Number($('maxAttempts').value) === 3 ? 3 : 2, reunderstand: $('reunderstand').checked, pageErrorWatch: $('pageErrorWatch').checked, onStepFail2: $('onStepFail').value === 'ask' ? 'ask' : 'constat', speed: $('speed').value,  replay: $('replay').checked, batch: $('batch').checked, stepPolicy: $('stepPolicy').value, casePolicy: $('casePolicy').value, loginFindTimeout: Math.min(30, Math.max(2, Number($('loginFindTimeout').value) || 6)), loginMaxOpen: Math.min(6, Math.max(1, Number($('loginMaxOpen').value) || 3)), loginFooter: $('loginFooter').checked, loginNotes: $('loginNotes').value.trim().slice(0, 1000), loginProfiles: loginProfiles.slice(0, 30), loginProfileDefault: $('lpDefault').value || '', loginWaitSec: Math.min(600, Math.max(30, Number($('loginWaitSec').value) || 180)), loginGuardExtra: guardExtra.filter(r => r.value).slice(0, 20) },
     payCfg: { defaultOn: $('payDefaultOn').checked, hosts: $('payHosts').value.split(/\n+/).map(x => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean) },
     aiGuard: { on: $('aiGuardOn').checked, hosts: $('aiProdHosts').value.split(/\n+/).map(x => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')).filter(Boolean), runCap: Math.max(0, Math.min(2000, parseInt($('aiRunCap').value, 10) || 0)) },
     timingsCfg: { element: secMs($('tmElement').value, 10000), page: secMs($('tmPage').value, 25000), reply: secMs($('tmReply').value, 30000), llm: secMs($('tmLlm').value, 90000) },
@@ -119,7 +119,7 @@ $('uiTheme').onchange = () => {
 async function refreshMemInfo() {
   const mem = await getMemory();
   const fails = mem.filter(m => m.verdict === 'FAIL').length;
-  $('memInfo').textContent = mem.length ? `${mem.length} exécution(s) mémorisée(s) dont ${fails} en échec — la plus récente : ${new Date(mem[mem.length - 1].date).toLocaleString('fr-FR')}` : 'Mémoire vide.';
+  $('memInfo').textContent = mem.length ? `${mem.length} exécution(s) mémorisée(s) dont ${fails} en échec — la plus récente : ${new Date(mem[mem.length - 1].date).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}` : 'Mémoire vide.';
 }
 $('memEnabled').onchange = async () => { await chrome.storage.local.set({ memoryCfg: { enabled: $('memEnabled').checked } }); };
 $('memExport').onclick = async () => {
@@ -260,7 +260,7 @@ async function renderTeam() {
     };
     return;
   }
-  const info = `<div style="font-size:13px;color:#1d1d1d">Équipe <b>${tEsc(team.name)}</b> · version ${tEsc(team.version)} du ${tEsc(new Date(team.updatedAt).toLocaleString('fr-FR'))}<br>Administratrice : ${tEsc((team.admin && team.admin.name) || '—')} ${team.admin && team.admin.email ? '(' + tEsc(team.admin.email) + ')' : ''}<br>Source : ${tEsc(team._source)}${team.updateUrl ? '<br>Mises à jour : ' + tEsc(team.updateUrl) : ''}</div>`;
+  const info = `<div style="font-size:13px;color:#1d1d1d">Équipe <b>${tEsc(team.name)}</b> · version ${tEsc(team.version)} du ${tEsc(new Date(team.updatedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}<br>Administratrice : ${tEsc((team.admin && team.admin.name) || '—')} ${team.admin && team.admin.email ? '(' + tEsc(team.admin.email) + ')' : ''}<br>Source : ${tEsc(team._source)}${team.updateUrl ? '<br>Mises à jour : ' + tEsc(team.updateUrl) : ''}</div>`;
   if (!admin) {
     box.innerHTML = info + `<p>🔒 Les paramètres d’équipe sont verrouillés. Réservé à l’administratrice :</p>
       <label>Mot de passe administratrice</label><input id="tPw" type="password" autocomplete="current-password">
@@ -383,6 +383,7 @@ $('execProvider').addEventListener('change', showProviderBoxes);
     h.tabIndex = 0;
     const toggle = () => {
       const open = body.hidden;
+      if (open) bodies.forEach(x => { if (x.key !== key) x.setOpen(false); });
       setOpen(open); openKey = open ? key : null; persist();
       if (open) h.scrollIntoView({ block: 'start' });
     };
@@ -415,11 +416,10 @@ $('execProvider').addEventListener('change', showProviderBoxes);
   search.addEventListener('input', doSearch);
   const bar = document.createElement('div');
   bar.className = 'fold-bar';
-  bar.innerHTML = '<button type="button" data-all="open">▾ Tout déplier</button><button type="button" data-all="close">▸ Tout replier</button><small style="align-self:center;color:var(--mut,#6b6b6b)">Clique sur un titre pour replier ou déplier la rubrique.</small>';
+  bar.innerHTML = '<button type="button" data-all="close">Tout replier</button><small style="align-self:center;color:var(--mut,#6b6b6b)">Un seul bloc reste ouvert à la fois.</small>';
   if (heads[0]) heads[0].before(bar);
   bar.querySelectorAll('[data-all]').forEach(b => b.onclick = () => {
-    const open = b.dataset.all === 'open';
-    bodies.forEach(x => x.setOpen(open)); openKey = open ? (bodies[0] ? bodies[0].key : '') : ''; persist();
+    bodies.forEach(x => x.setOpen(false)); openKey = ''; persist();
   });
 })();
 
@@ -637,12 +637,12 @@ function renderDomains() {
     const chip = document.createElement('span');
     chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px;font-size:13px';
     chip.textContent = d;
-    {
+    if (d !== '*') {
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = 'Retirer ce domaine';
       x.style.cssText = 'padding:0 4px;border:0;background:none;cursor:pointer';
       x.onclick = () => { domList = domList.filter(v => v !== d); renderDomains(); };
       chip.appendChild(x);
-    }
+    } else { chip.title = 'Domaine par défaut (non supprimable)'; }
     box.appendChild(chip);
   });
   $('domains').value = domList.join(', ');

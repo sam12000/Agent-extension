@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>agent samQA extension — Options</title>
+<title>QA007 — Options</title>
 <style>
   body{font:14px system-ui,sans-serif;max-width:460px;margin:32px auto;padding:0 16px;color:#1d1d1d}
   h2{color:#e31e24;margin-top:28px}
@@ -39,14 +39,11 @@
   #auBox label{font-weight:600}
   #auBox .meta label{display:inline;font-weight:400;margin:0 10px 0 0}
 </style>
-<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<script src="i18n-data.js"></script><script src="i18n-samqa.js"></script><script src="i18n.js"></script><script src="theme-init.js"></script><script src="ui-theme.js"></script>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body class="opt-page">
-  <p style="margin:6px 0 10px;font-size:14px"><a href="guide.html" target="_blank">❓ Guide d’utilisation</a></p>
-  <h2 id="langctx">🌐 Langue & contexte d’usage</h2>
-  <div class="grp" id="i18nBox"><small>Chargement…</small></div>
-
+  <p style="margin:0 0 10px;padding-top:2px"><a href="guide.html" target="_blank">❓ Guide d’utilisation</a></p>
   <h2 id="mesmodules">🧩 Mes modules affichés</h2>
   <div class="grp" id="myModBox"><small>Chargement…</small></div>
 
@@ -123,8 +120,26 @@
     <select id="uiTheme"><option value="auto">Automatique (suit le système)</option><option value="light">Clair</option><option value="dark">Sombre</option></select>
     <div style="font-size:12px;color:var(--mut);margin-top:4px">Préférence propre à ce navigateur : elle s’applique au panneau, au popup, aux Options et au guide.</div>
   </div>
+  <h2 id="langue">🌐 Langue de l’outil</h2>
+  <div class="grp" id="langBox">
+    <label for="qaLangSel">Langue de l’interface, de l’exécution, des rapports, des options et des textes rédigés par l’IA</label>
+    <select id="qaLangSel" translate="no"></select>
+    <div id="langInfo" style="font-size:12px;color:var(--mut);margin:6px 0"></div>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <select id="langScope" style="width:auto"><option value="core">Interface essentielle</option><option value="all">Tous les textes (guide compris)</option></select>
+      <button type="button" id="langBuild" style="width:auto">🌍 Générer / compléter la traduction (IA)</button>
+      <button type="button" id="langStop" style="width:auto" disabled>⏹ Arrêter</button>
+      <button type="button" id="langExp" style="width:auto">⬇ Exporter le pack</button>
+      <button type="button" id="langImp" style="width:auto">⬆ Importer un pack</button>
+      <button type="button" id="langClear" style="width:auto">🗑 Effacer le pack</button>
+      <input type="file" id="langFile" accept=".json,application/json" hidden>
+    </div>
+    <progress id="langProg" value="0" max="1" style="width:100%;margin-top:6px;display:none"></progress>
+    <div id="langMsg" role="status" style="font-size:12px;margin-top:4px"></div>
+    <div style="font-size:12px;color:var(--mut);margin-top:6px">Le français est la langue d’origine ; l’anglais est intégré. Les autres langues sont traduites par ton modèle d’IA : seuls les textes de l’outil sont envoyés, jamais de données de page, de compte ou de ticket. Le pack est gardé dans ce navigateur et peut être partagé avec l’équipe (⬇ / ⬆). Le changement s’applique tout de suite, sans enregistrer.</div>
+  </div>
   <h2 id="icones">🎭 Icônes des modules</h2>
-  <div class="grp"><div style="font-size:13px;color:var(--mut);margin:6px 0">Choisis un emoji ou importe une image pour le logo agent samQA extension et pour chaque module. Les changements sont enregistrés tout de suite et s’appliquent au panneau, au popup, aux Options et à la barre d’outils.</div><div id="iconsBox"></div></div>
+  <div class="grp"><div style="font-size:13px;color:var(--mut);margin:6px 0">Choisis un emoji ou importe une image pour le logo QA007 et pour chaque module. Les changements sont enregistrés tout de suite et s’appliquent au panneau, au popup, aux Options et à la barre d’outils.</div><div id="iconsBox"></div></div>
   <h2 id="tracking">🏷 Tracking</h2>
   <div class="card">
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="trkEnabled" type="checkbox" style="width:auto" checked> Activer l’agent tracking (constat de la page et tickets tagués)</label>
@@ -237,7 +252,7 @@
       <input id="loginWaitSec" type="number" min="30" max="600" value="180" style="width:110px">
     </div>
     <h4 style="margin:12px 0 4px;font-size:14px">🔘 Libellés des boutons de connexion et de création de compte</h4>
-    <small>Saisis le nom exact des boutons du site, pour chaque type de compte. Les agents (exécution, conception des cas, création de compte yopmail) et le Smoke Runner cherchent ces libellés en priorité. Laisse vide pour utiliser le libellé par défaut ; les champs de validation vides reprennent le libellé du bouton d’accès.</small>
+    <small>Saisis le nom exact des boutons du site, pour chaque type de compte. Les agents (exécution, conception des cas, création de compte yopmail) et le QA007 cherchent ces libellés en priorité. Laisse vide pour utiliser le libellé par défaut ; les champs de validation vides reprennent le libellé du bouton d’accès.</small>
     <div id="authBtnBox" style="margin-top:6px"></div>
     <h3 style="margin:14px 0 4px;font-size:15px">🛠 Mode admin</h3>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="adminLearn" type="checkbox" style="width:auto"> Mode apprentissage : chaque blocage résolu par l’agent ou le Smoke est proposé comme compétence (🎓 Apprentissage, à valider)</label>
@@ -357,14 +372,14 @@
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="n8nInbox" type="checkbox" style="width:auto"> 📥 Me prévenir des US prêtes pour la recette (toutes les 15 min)</label>
     <label for="n8nMail">📧 Mon e-mail : je reçois mes résultats (rapport HTML en pièce jointe) et les alertes d'erreur</label>
     <input id="n8nMail" type="email" placeholder="prenom.nom@exemple.fr" autocomplete="email">
-    <small>Nécessite le workflow « QA Agent – Automatisation » importé et activé dans n8n. Tout reste aussi disponible à la demande dans le panneau (🗂 Scénarios, 🔎 Jira, résultats).</small>
+    <small>Nécessite le workflow « QA007 – Automatisation » importé et activé dans n8n. Tout reste aussi disponible à la demande dans le panneau (🗂 Scénarios, 🔎 Jira, résultats).</small>
   </div>
   <div class="grp">
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input id="n8nEnabled" type="checkbox" style="width:auto"> Utiliser n8n pour concevoir les plans</label>
     <label for="n8nUrl">URL de n8n</label>
     <input id="n8nUrl" type="text" placeholder="http://localhost:5678 ou https://monespace.app.n8n.cloud">
     <label for="n8nToken">Jeton (en-tête X-QA-Token)</label>
-    <input id="n8nToken" type="password" autocomplete="off" placeholder="même valeur que la credential « QA Agent – jeton extension »">
+    <input id="n8nToken" type="password" autocomplete="off" placeholder="même valeur que la credential « QA007 – jeton extension »">
     <small>🔒 Jira est uniquement consulté (lecture) : aucune création, modification ni commentaire. Les anomalies se créent à la main depuis le rapport téléchargé.<br>L’exécution pas à pas reste pilotée par le modèle ci-dessus (Claude ou Gemini) ; n8n fournit le plan à partir de Jira ; il ne stocke rien.</small>
   </div>
 
@@ -405,7 +420,7 @@
   <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="domNew" placeholder="ex. monsite.com ou *.exemple.fr" style="flex:1;min-width:200px"><button id="domAdd" type="button">➕ Ajouter le domaine</button></div>
   <small id="domMsg"></small>
   <h3 style="margin:12px 0 2px;font-size:14px">🌍 Environnements de navigation</h3>
-  <small>Coche les environnements utilisés automatiquement par les exécutions ; ● = environnement de départ des cas. Le premier environnement (« Recette ») est celui par défaut : renseigne son URL et celles des autres, ou ajoute d’autres environnements.</small>
+  <small>Coche les environnements utilisés automatiquement par les exécutions ; ● = environnement de départ des cas. Le premier environnement est celui par défaut (non supprimable). Renseigne l’URL des autres environnements, ou ajoute-en.</small>
   <div id="navScope" style="margin-top:6px"></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input id="nsLabel" placeholder="nom (ex. QUALIF)" style="flex:1;min-width:110px"><input id="nsUrl" placeholder="https://…" style="flex:2;min-width:200px"><button id="nsAdd" type="button">➕ Ajouter</button></div>
   <small>Séparés par des virgules. Sous-domaines inclus (monsite.com couvre test.monsite.com). Ajoute ici le domaine de la page de connexion s’il est différent. « * » = tous les sites.</small>
@@ -466,7 +481,7 @@
     <button id="test" style="background:#7c3aed">🔌 Tester la connexion IA</button>
     <div id="ok" style="margin-top:10px;font-size:13px;white-space:pre-wrap"></div>
   </div>
-  <script src="profile.js"></script><script src="llm.js"></script>
+  <script src="llm.js"></script>
   <script src="n8n.js"></script>
   <script src="memory.js"></script>
   <script src="a11y.js"></script>
@@ -506,6 +521,8 @@
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
 <script src="need-info.js"></script>
-<script src="license-config.js"></script><script src="license.js"></script><script src="i18n-en.js"></script><script src="i18n-frag-en.js"></script><script src="i18n.js"></script>
+<script src="license-config.js"></script><script src="license.js"></script>
+<script src="i18n-ui.js"></script>
+<script src="zoom.js"></script>
 </body>
 </html>

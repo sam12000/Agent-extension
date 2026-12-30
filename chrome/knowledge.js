@@ -24,7 +24,7 @@ async function addKnowledgeFiles(files, kind) {
     if (f.size > KNOW_MAX_FILE) { rejected.push({ name: f.name, reason: 'fichier trop volumineux (max 200 Ko)' }); continue; }
     if (total + f.size > KNOW_MAX_TOTAL) { rejected.push({ name: f.name, reason: 'espace de ressources plein (max 3 Mo)' }); continue; }
     const text = await f.text();
-    const item = { id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: f.name, ext, size: f.size, text, at: new Date().toLocaleString('fr-FR'), ...(kind ? { kind } : {}) };
+    const item = { id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: f.name, ext, size: f.size, text, at: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), ...(kind ? { kind } : {}) };
     list.push(item); total += f.size; added.push(item);
   }
   if (added.length) await chrome.storage.local.set({ [KNOW_KEY]: list });
@@ -108,7 +108,7 @@ function siteMapText(r) {
   let origin = ''; try { origin = new URL(r.start).origin; } catch (_) { /* ignoré */ }
   const groups = {};
   pages.forEach(p => { const path = rel(p.url); const seg = '/' + (path.split('/')[1] || ''); (groups[seg] = groups[seg] || []).push({ p, path }); });
-  let out = `Site : ${origin}\nExploré le ${new Date(r.at || Date.now()).toLocaleString('fr-FR')} · ${pages.length} page(s)${r.truncated ? ' (exploration limitée : d’autres pages existent)' : ''}\n`;
+  let out = `Site : ${origin}\nExploré le ${new Date(r.at || Date.now()).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} · ${pages.length} page(s)${r.truncated ? ' (exploration limitée : d’autres pages existent)' : ''}\n`;
   Object.keys(groups).sort().forEach(seg => {
     out += `\nRubrique ${seg}\n`;
     groups[seg].forEach(({ p, path }) => {
@@ -150,7 +150,7 @@ async function addSiteMap(name, text, source, extra) {
   const list = (await listKnowledge()).filter(x => !(x.kind === 'reperage' && x.name === name));
   const total = list.reduce((n, x) => n + (x.size || 0), 0);
   if (total + text.length > KNOW_MAX_TOTAL) throw new Error('Espace d’apprentissage plein (max 3 Mo) : retire une ressource.');
-  list.push({ id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ext: 'txt', size: text.length, text, at: new Date().toLocaleString('fr-FR'), kind: 'reperage', source: source || 'saisie', ...(extra || {}) });
+  list.push({ id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ext: 'txt', size: text.length, text, at: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), kind: 'reperage', source: source || 'saisie', ...(extra || {}) });
   await chrome.storage.local.set({ [KNOW_KEY]: list });
   const item = list[list.length - 1];
   learnNotify(item, list.filter(x => x.kind === 'reperage').length);

@@ -94,7 +94,7 @@ async function trkSaveResult(target, rows, meta) {
 }
 
 // ---------- Comparatif attendu ↔ exécution, preuves et décision ----------
-const trkHm = (t) => { try { return new Date(t).toLocaleTimeString('fr-FR'); } catch (_) { return ''; } };
+const trkHm = (t) => { try { return new Date(t).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR')); } catch (_) { return ''; } };
 function trkParamsHtml(ps, hl) {
   const e = Object.entries(ps || {}); if (!e.length) return '<span class="meta">aucun paramètre</span>';
   return e.slice(0, 30).map(([k, v]) => `<div style="word-break:break-all${hl && hl.has(k) ? ';background:#fef3c7' : ''}"><b>${trkEsc(k)}</b>=${trkEsc(String(v).slice(0, 160))}</div>`).join('');
@@ -138,24 +138,24 @@ function trkApplyEdits(rows, edits) {
 function trkProofHtml(target, rows, meta, decision, extra = {}) {
   rows = trkApplyEdits(rows, extra.edits); decision = (extra.edits && extra.edits.decision) || decision;
   const s = trkResultSummary(rows), v = trkVerdict(s);
-  const when = new Date().toLocaleString('fr-FR');
+  const when = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
   const dec = decision === 'validé' ? '<p style="font-size:16px;color:#15803d"><b>✅ Ticket validé : tous les envois attendus sont conformes.</b></p>'
     : decision === 'bug' ? '<p style="font-size:16px;color:#e31e24"><b>🐞 Ticket non conforme : bug créé dans QA-ALM.</b></p>'
     : decision === 'corrigé' ? `<p style="font-size:16px;color:#15803d"><b>✅ Re-test conforme : le bug ${trkEsc((extra.bug && extra.bug.id) || '')} est validé comme corrigé, ticket validé.</b></p>`
     : decision === 'toujours KO' ? `<p style="font-size:16px;color:#e31e24"><b>❌ Re-test non conforme : le bug ${trkEsc((extra.bug && extra.bug.id) || '')} n’est pas validé (toujours présent), ticket non validé.</b></p>` : '';
-  const retH = (extra.retests || []).length ? `<h2 style="font-size:15px">Vérifications du bug ${trkEsc((extra.bug && extra.bug.id) || '')}</h2><table><tr><th>Date</th><th>Résultat</th><th>Détail</th></tr>${extra.retests.map(x => `<tr><td>${trkEsc(new Date(x.at).toLocaleString('fr-FR'))}</td><td><b style="color:${x.ok ? '#15803d' : '#e31e24'}">${x.ok ? '✅ corrigé' : '❌ toujours présent'}</b></td><td>${trkEsc(x.detail || '')}</td></tr>`).join('')}</table>` : '';
+  const retH = (extra.retests || []).length ? `<h2 style="font-size:15px">Vérifications du bug ${trkEsc((extra.bug && extra.bug.id) || '')}</h2><table><tr><th>Date</th><th>Résultat</th><th>Détail</th></tr>${extra.retests.map(x => `<tr><td>${trkEsc(new Date(x.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}</td><td><b style="color:${x.ok ? '#15803d' : '#e31e24'}">${x.ok ? '✅ corrigé' : '❌ toujours présent'}</b></td><td>${trkEsc(x.detail || '')}</td></tr>`).join('')}</table>` : '';
   const comH = extra.edits && extra.edits.comment ? `<h2 style="font-size:15px">Commentaire de recette</h2><p style="white-space:pre-wrap;background:#fffbeb;border-left:4px solid #d97706;padding:8px">${trkEsc(extra.edits.comment)}</p>` : '';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Preuve tracking ${trkEsc(target.key)}</title>
 <style>body{font:13px system-ui,Segoe UI,Arial;margin:24px;color:#222}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}th{border-bottom:2px solid #999}.meta{color:#6b6b6b;font-size:11.5px}details summary{cursor:pointer}</style></head><body>
 <h1>🏷 Preuve de recette tracking — ${trkEsc(target.key)}</h1>
-<p><b>${trkEsc(target.summary || '')}</b><br><span class="meta">Source de l’attendu : ${trkEsc(target.source || '')}${target.url ? ' · <a href="' + trkEsc(target.url) + '">' + trkEsc(target.url) + '</a>' : ''} · Page testée : ${trkEsc((meta && meta.pageUrl) || '')} · ${trkEsc(when)} · QA Agent (lecture seule Jira)</span></p>
-${dec}${comH}${retH}${extra.edits ? '<p class="meta">✏ Rapport modifié par la testeuse le ' + trkEsc(new Date(extra.edits.at || Date.now()).toLocaleString('fr-FR')) + ' (constats, colonnes ou statuts ajustés, signalés dans le comparatif).</p>' : ''}<p><b>Résultat : <span style="color:${v.color}">${trkEsc(v.txt)}</span></b> — ${s.ok} OK · ${s.ecart} écart(s) · ${s.absent} absent(s) · ${s.todo} non exécuté(s)${s.untested ? ` · ${s.untested} non testé(s) (traceur décoché)` : ''} / ${s.total}</p>
+<p><b>${trkEsc(target.summary || '')}</b><br><span class="meta">Source de l’attendu : ${trkEsc(target.source || '')}${target.url ? ' · <a href="' + trkEsc(target.url) + '">' + trkEsc(target.url) + '</a>' : ''} · Page testée : ${trkEsc((meta && meta.pageUrl) || '')} · ${trkEsc(when)} · QA007 (lecture seule Jira)</span></p>
+${dec}${comH}${retH}${extra.edits ? '<p class="meta">✏ Rapport modifié par la testeuse le ' + trkEsc(new Date(extra.edits.at || Date.now()).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))) + ' (constats, colonnes ou statuts ajustés, signalés dans le comparatif).</p>' : ''}<p><b>Résultat : <span style="color:${v.color}">${trkEsc(v.txt)}</span></b> — ${s.ok} OK · ${s.ecart} écart(s) · ${s.absent} absent(s) · ${s.todo} non exécuté(s)${s.untested ? ` · ${s.untested} non testé(s) (traceur décoché)` : ''} / ${s.total}</p>
 ${target.expectedShot ? `<h2 style="font-size:15px">Attendu (capture fournie)</h2><img src="${target.expectedShot}" style="max-width:100%;border:1px solid #ddd">` : ''}
 ${target.story && target.story.description ? `<h2 style="font-size:15px">Demande du ticket</h2><pre style="white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px">${trkEsc(String(target.story.description).slice(0, 4000))}</pre>` : ''}
 <h2 style="font-size:15px">Comparatif attendu ↔ exécution</h2>${trkCompareTableHtml(rows, 'open', extra.edits && extra.edits.cols)}
 ${meta && meta.hits && meta.hits.length && typeof trkHitHtml === 'function' ? `<h2 style="font-size:15px">Envois capturés des événements demandés pendant le test — vue Analytics Debugger (${meta.hits.length})</h2>` + trkHitsByPage(meta.hits, true) : ''}
 <h2 style="font-size:15px">Envois capturés (données brutes)</h2><pre style="white-space:pre-wrap;font-size:11px;background:#f7f7f7;padding:8px;border-radius:6px">${trkEsc(JSON.stringify(rows.map(r => ({ attendu: { event: r.event, vendor: r.vendor, params: r.params }, statut: r.statut, capture: r.proof && r.proof.raw })), null, 2))}</pre>
-<p class="meta">Détecté par QA Agent. Les envois sont lus dans la page (dataLayer, gtag, requêtes vers les traceurs) ; à confirmer au besoin dans l’outil d’analytics.</p></body></html>`;
+<p class="meta">Détecté par QA007. Les envois sont lus dans la page (dataLayer, gtag, requêtes vers les traceurs) ; à confirmer au besoin dans l’outil d’analytics.</p></body></html>`;
 }
 
 /** Envois groupés par page (blocs Analytics Debugger). */
@@ -199,7 +199,7 @@ function trkVerdictCard(target, rows, meta, onDone) {
       all[target.key] = cur; await trkSet({ trkTicketResults: all });
       try {
         const { almProject } = await chrome.storage.local.get('almProject'); const def = almProject && (almProject.defects || []).find(x => x.id === e.bug.id);
-        if (def) { if (ok) def.status = 'Corrigée'; else if (/Corrigée/.test(def.status || '')) def.status = 'Ouverte'; def.desc = (def.desc || '') + `\n\n🔁 Re-test du ${new Date().toLocaleString('fr-FR')} : ${ok ? 'conforme, correction validée' : 'toujours non conforme (' + detail.slice(0, 300) + ')'}.`; await chrome.storage.local.set({ almProject }); }
+        if (def) { if (ok) def.status = 'Corrigée'; else if (/Corrigée/.test(def.status || '')) def.status = 'Ouverte'; def.desc = (def.desc || '') + `\n\n🔁 Re-test du ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} : ${ok ? 'conforme, correction validée' : 'toujours non conforme (' + detail.slice(0, 300) + ')'}.`; await chrome.storage.local.set({ almProject }); }
       } catch (_) { /* QA-ALM indisponible : le rapport garde la vérification */ }
       download(trkProofHtml(target, rows, meta, ok ? 'corrigé' : 'toujours KO', await ext()), `preuve-tracking-${target.key}-retest-${stamp}.html`, 'text/html');
       msg.innerHTML = ok ? `✅ <b>Bug ${trkEsc(e.bug.id)} validé comme corrigé</b> (QA-ALM : Corrigée) ; rapport mis à jour et téléchargé (historique des vérifications).` : `❌ <b>Bug ${trkEsc(e.bug.id)} non validé</b> : il reste ouvert dans QA-ALM avec le résultat du re-test ; rapport mis à jour et téléchargé.`;
@@ -299,12 +299,12 @@ function trkVerdictCard(target, rows, meta, onDone) {
       const a = {
         type: 'Tracking', titre: `[TRACKING] ${target.key} — ${ko.map(r => r.event + ' ' + r.statut.toLowerCase()).join(', ')}`.slice(0, 160),
         gravite: ko.some(r => r.statut === 'Absent') ? 'Majeure' : 'Mineure', us: target.key + (target.url ? ' — ' + target.url : ''),
-        url: (meta && meta.pageUrl) || '', preconditions: 'Capture des envois de mesure active (QA Agent → 🏷 Tracking ciblé).',
+        url: (meta && meta.pageUrl) || '', preconditions: 'Capture des envois de mesure active (QA007 → 🏷 Tracking ciblé).',
         repro: ['1. Ouvrir ' + ((meta && meta.pageUrl) || 'la page testée'), ...R2.map((r, i) => `${i + 2}. Déclencher « ${r.event} »${TRK_EVENT_HINT[String(r.event).toLowerCase()] ? ' (' + TRK_EVENT_HINT[String(r.event).toLowerCase()] + ')' : ''}`)].join('\n'),
         attendu: R2.map(r => '- ' + fmt(r)).join('\n'),
         obtenu: ko.map(r => `- ${r.event} : ${r.statut} — ${r.detail || ''}`).join('\n'),
         preuves: ko.map(r => r.proof && r.proof.raw ? `${r.event} capturé : ${JSON.stringify(r.proof.raw.params).slice(0, 300)}` : `${r.event} : aucun envoi ; vus : ${((r.proof && r.proof.seen) || []).join(', ') || 'aucun'}`),
-        env: { date: new Date().toLocaleString('fr-FR'), navigateur: navigator.userAgent.match(/(Chrome|Firefox)\/[\d.]+/)?.[0] || 'navigateur', os: navigator.platform || '', compte: '—' },
+        env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: navigator.userAgent.match(/(Chrome|Firefox)\/[\d.]+/)?.[0] || 'navigateur', os: navigator.platform || '', compte: '—' },
         screenshot: shot && shot.shot ? shot.shot : ''
       };
       if (typeof bugWithGlobal === 'function') {
@@ -371,7 +371,7 @@ function trkTargetPane(box) {
       const v = trkVerdict(r.summary);
       return '<tr>' + TRK_TD(`<b>${trkEsc(k)}</b><div class="meta">${trkEsc(((r.demand && r.demand.summary) || '').slice(0, 70))}${r.demand && r.demand.source ? ' · ' + trkEsc(r.demand.source) : ''}</div>`)
         + TRK_TD(`<b style="color:${v.color}">${trkEsc(v.txt)}</b>`, 'white-space:nowrap') + TRK_TD(r.decision ? (r.decision.type === 'validé' ? '✅ validé (PV)' : '🐞 bug') : '—', 'white-space:nowrap')
-        + TRK_TD(trkEsc(new Date(r.at).toLocaleString('fr-FR')), 'white-space:nowrap')
+        + TRK_TD(trkEsc(new Date(r.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))), 'white-space:nowrap')
         + TRK_TD(`<button class="lnk" data-tghl="${trkEsc(k)}" title="Recharger cette demande dans le formulaire">↻ Recharger</button> <button class="lnk" data-tghv="${trkEsc(k)}" title="Rouvrir le comparatif avec ses preuves">📄 Comparatif</button>`, 'white-space:nowrap') + '</tr>';
     }).join('') + '</table>' : '<div class="meta">Aucune demande ciblée pour l’instant.</div>';
   };
@@ -469,9 +469,9 @@ function trkTargetPane(box) {
     const d = await trkStore('trkTargetDraft', null);
     if (d && ((d.ticketPlan || []).length || (d.shotPlan || []).length || (d.manual || []).length || d.expectedShot || d.key)) {
       Object.assign(T, { key: d.key || '', summary: d.summary || '', url: d.url || '', ticketPlan: d.ticketPlan || [], shotPlan: d.shotPlan || [], manual: d.manual || [], expectedShot: d.expectedShot || null, story: d.story || null });
-      if (T.key) { $g('key').value = T.key; $g('tinfo').innerHTML = `🎫 <b>${trkEsc(T.key)}</b> — ${trkEsc(T.summary)} <span class="meta">(dernière demande, ${trkEsc(new Date(d.at).toLocaleString('fr-FR'))})</span>`; }
+      if (T.key) { $g('key').value = T.key; $g('tinfo').innerHTML = `🎫 <b>${trkEsc(T.key)}</b> — ${trkEsc(T.summary)} <span class="meta">(dernière demande, ${trkEsc(new Date(d.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))})</span>`; }
       if (T.expectedShot) { $g('paste').innerHTML = `<img src="${T.expectedShot}" alt="Attendu" style="max-width:100%;max-height:220px;border-radius:6px">`; $g('read').disabled = false; }
-      if (!T.key) $g('sinfo').textContent = '↻ Dernière demande restaurée (' + new Date(d.at).toLocaleString('fr-FR') + ').';
+      if (!T.key) $g('sinfo').textContent = '↻ Dernière demande restaurée (' + new Date(d.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) + ').';
     }
     draw(); drawHist();
   })();
@@ -500,10 +500,10 @@ function trkCopyBlockHtml(target, rows, meta, x, shots) {
     shot: r.proof && r.proof.shot && /^data:image\//.test(r.proof.shot) ? `<img src="${String(r.proof.shot).replace(/[^A-Za-z0-9+\/=:;,.\-]/g, '')}" alt="Capture ${E(r.event)}" width="240" style="max-width:240px;border:1px solid #cbd5e1">` : (shots && shots.shots && shots.shots[r._i ?? i] && /^data:image\//.test(shots.shots[r._i ?? i]) ? `<img src="${shots.shots[r._i ?? i]}" alt="Capture ${E(r.event)}" width="240" style="max-width:240px;border:1px solid #cbd5e1">` : '—')
   })[k];
   const decTxt = dec === 'validé' ? '✅ Ticket validé' : dec === 'bug' ? '🐞 Ticket non conforme (bug)' : dec === 'corrigé' ? '✅ Bug corrigé, ticket validé' : dec === 'toujours KO' ? '❌ Bug toujours présent' : '';
-  return `<div data-cb="titre"><h2 style="font-size:18px;margin:0 0 4px">🏷 Recette tracking — ${E(target.key)}</h2><p style="margin:0 0 8px">${E(target.summary || '')}<br><span style="color:#64748b;font-size:12px">Page testée : ${E((meta && meta.pageUrl) || '')} · ${E(new Date().toLocaleString('fr-FR'))}</span></p></div>
+  return `<div data-cb="titre"><h2 style="font-size:18px;margin:0 0 4px">🏷 Recette tracking — ${E(target.key)}</h2><p style="margin:0 0 8px">${E(target.summary || '')}<br><span style="color:#64748b;font-size:12px">Page testée : ${E((meta && meta.pageUrl) || '')} · ${E(new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}</span></p></div>
 <div data-cb="verdict"><p style="font-size:15px;margin:0 0 8px"><b style="color:${v.color}">${E(v.txt)}</b> — ${s.ok} OK · ${s.ecart} écart(s) · ${s.absent} absent(s)${decTxt ? '<br><b>' + E(decTxt) + '</b>' : ''}${x && x.bug && x.bug.id ? ' · bug ' + E(x.bug.id) : ''}</p></div>
 ${x && x.edits && x.edits.comment ? `<div data-cb="commentaire"><p style="margin:0 0 8px;padding:8px;background:#fffbeb;border-left:4px solid #d97706"><b>Commentaire de recette :</b><br>${E(x.edits.comment).replace(/\n/g, '<br>')}</p></div>` : ''}
 <div data-cb="tableau"><table style="border-collapse:collapse;width:100%;margin:0 0 8px"><tr>${cols.map(c => `<th style="${th}">${E(c.label)}</th>`).join('')}</tr>${rows.map((r, i) => `<tr>${cols.map(c => `<td style="${td}">${c.custom ? E(((r.cx || {})[c.k]) || '') : cell(r, i, c.k)}</td>`).join('')}</tr>`).join('')}</table></div>
 ${target.expectedShot || (shots && shots.expected) ? `<div data-cb="attendu"><p style="margin:0 0 4px"><b>Attendu (capture fournie)</b></p><img src="${target.expectedShot || shots.expected}" alt="Attendu" width="480" style="max-width:480px;border:1px solid #cbd5e1"></div>` : ''}
-<div data-cb="pied"><p style="color:#64748b;font-size:11px;margin:6px 0 0">Rapport QA Agent — envois lus dans la page (dataLayer, gtag, requêtes des traceurs).</p></div>`;
+<div data-cb="pied"><p style="color:#64748b;font-size:11px;margin:6px 0 0">Rapport QA007 — envois lus dans la page (dataLayer, gtag, requêtes des traceurs).</p></div>`;
 }

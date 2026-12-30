@@ -312,7 +312,7 @@ function caseFromTc(tc, reqId) {
 $('importSuite').onclick = async () => {
   const { currentSuite } = await chrome.storage.local.get('currentSuite');
   if (!currentSuite || !(currentSuite.testCases || []).length) { alert('Aucun jeu de cas en cours dans l’agent. Génère d’abord des cas dans le panneau latéral.'); return; }
-  importSuiteObject(currentSuite, 'Jeu de l’agent ' + new Date().toLocaleDateString('fr-FR'));
+  importSuiteObject(currentSuite, 'Jeu de l’agent ' + new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')));
   await save(); renderTree(); renderDetail();
   alert(`${currentSuite.testCases.length} cas importé(s).`);
 };
@@ -348,7 +348,7 @@ function renderBlocks() {
   $('blockBox').querySelectorAll('button[data-mod]').forEach(b => b.onclick = () => { sel = { kind: 'case', id: b.dataset.mod }; showTab('Plan'); renderTree(); renderDetail(); });
   $('blockBox').querySelectorAll('button[data-unb]').forEach(b => b.onclick = async () => {
     const c = P.cases.find(x => x.id === b.dataset.unb); if (!c) return;
-    c.status = 'Non exécuté'; c.comment = ''; c.lastRun = new Date().toLocaleString('fr-FR') + ' (débloqué)';
+    c.status = 'Non exécuté'; c.comment = ''; c.lastRun = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) + ' (débloqué)';
     await save(); renderLab(); renderTree();
   });
 }
@@ -396,7 +396,7 @@ function renderLab() {
   $('labBody').querySelectorAll('button[data-run1]').forEach(b => b.onclick = () => runOneCase(b.dataset.run1));
   $('labBody').querySelectorAll('tr[data-c]').forEach(tr => {
     const c = P.cases.find(x => x.id === tr.dataset.c);
-    tr.querySelector('[data-st]').onchange = async (e) => { c.status = e.target.value; c.lastRun = new Date().toLocaleString('fr-FR'); await save(); renderLab(); };
+    tr.querySelector('[data-st]').onchange = async (e) => { c.status = e.target.value; c.lastRun = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')); await save(); renderLab(); };
     tr.querySelector('[data-cm]').onchange = async (e) => { c.comment = e.target.value; await save(); };
   });
   $('runsBody').innerHTML = P.runs.length ? P.runs.slice().reverse().map(r => `<tr>
@@ -424,7 +424,7 @@ $('closeRun').onclick = async () => {
   const results = set.caseIds.map(id => P.cases.find(c => c.id === id)).filter(Boolean).map(c => ({ caseId: c.id, title: c.title, status: c.status, comment: c.comment || '', date: c.lastRun || '', steps: c.steps || [], squad: c.squad || '', updates: c.updates || [] }));
   const counts = { PASS: 0, FAIL: 0, 'BLOQUÉ': 0, 'Non exécuté': 0 };
   results.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
-  P.runs.push({ id: uid('p'), date: new Date().toLocaleString('fr-FR'), setId: set.id, setName: set.name, counts, results });
+  P.runs.push({ id: uid('p'), date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), setId: set.id, setName: set.name, counts, results });
   await save(); renderLab(); alert(`Passage enregistré : ${counts.PASS} PASS, ${counts.FAIL} FAIL, ${counts['BLOQUÉ']} bloqué(s).`);
 };
 
@@ -487,7 +487,7 @@ function renderAnomalies() {
 }
 $('addAno').onclick = async () => {
   const title = $('aTitle').value.trim(); if (!title) { $('anoMsg').textContent = '❌ Donne un titre à l’anomalie.'; return; }
-  P.defects.push({ id: nextId('ANO', P.defects), title, sev: $('aSev').value, status: $('aStatus').value, caseId: $('aCase').value, jira: $('aJira').value.trim(), desc: $('aDesc').value.trim(), date: new Date().toLocaleDateString('fr-FR') });
+  P.defects.push({ id: nextId('ANO', P.defects), title, sev: $('aSev').value, status: $('aStatus').value, caseId: $('aCase').value, jira: $('aJira').value.trim(), desc: $('aDesc').value.trim(), date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
   await save(); $('aTitle').value = ''; $('aDesc').value = ''; $('aJira').value = ''; $('anoMsg').textContent = '✔ Anomalie ajoutée.'; renderAnomalies();
 };
 $('htmlAno').onclick = async () => { if (!P.defects.length) { $('anoMsg').textContent = 'Aucune anomalie.'; return; } try { await downloadDefectsHtml(P.defects.map(d => d.id), 'anomalies-qa-alm'); } catch (e) { $('anoMsg').textContent = '❌ ' + e.message; } };
@@ -522,8 +522,7 @@ function exportList() {
   return set ? set.caseIds.map(i => P.cases.find(c => c.id === i)).filter(Boolean) : P.cases.slice();
 }
 function scopeName() { const o = $('expSet').selectedOptions[0]; return slugA(o ? o.textContent : 'tout-le-plan'); }
-async function dl(content, name, type) {
-  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) {} }
+function dl(content, name, type) {
   const blob = content instanceof Blob ? content : new Blob([content], { type });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -591,7 +590,7 @@ function runToPlaywright(run) {
   });
   const suites = Object.entries(bySuite).map(([title, specs]) => ({ title, specs }));
   const all = run.results;
-  // Exécutions (historique du jeu) et anomalies liées aux cas du passage : même schéma que l'export QA Agent
+  // Exécutions (historique du jeu) et anomalies liées aux cas du passage : même schéma que l'export QA007
   const caseIds = new Set(run.results.map(r => r.caseId));
   const executions = P.runs.filter(x => !run.setId || x.setId === run.setId).map(x => ({ date: x.date, set: x.setName, counts: x.counts || {}, results: (x.results || []).map(r => ({ caseId: r.caseId, status: r.status, comment: r.comment || '' })) }));
   const anomalies = P.defects.filter(d => !caseIds.size || !d.caseId || caseIds.has(d.caseId)).map(d => ({ id: d.id, title: d.title, gravite: d.sev, statut: d.status, caseId: d.caseId || '', jira: d.jira || '', jiraStatus: d.jiraStatus || '', description: d.desc || '', date: d.date || '' }));
@@ -605,7 +604,7 @@ $('expFeat').onclick = () => { const l = exportList(); if (needCases(l)) { dl(su
 $('expSpec').onclick = () => { const l = exportList(); if (needCases(l)) { dl(playwrightSpec(l), scopeName() + '.spec.ts', 'text/plain'); $('expMsg').textContent = `✅ Spec Playwright : ${l.length} test(s) à compléter (locators et assertions en TODO).`; } };
 $('expResJson').onclick = () => {
   const l = exportList(); if (!needCases(l)) return;
-  const run = { setName: $('expSet').selectedOptions[0].textContent, date: new Date().toLocaleString('fr-FR'), results: l.map(c => ({ caseId: c.id, title: c.title, status: c.status, comment: c.comment || '', steps: c.steps || [] })) };
+  const run = { setName: $('expSet').selectedOptions[0].textContent, date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), results: l.map(c => ({ caseId: c.id, title: c.title, status: c.status, comment: c.comment || '', steps: c.steps || [] })) };
   dl(JSON.stringify(runToPlaywright(run), null, 2), scopeName() + '-resultats-playwright.json', 'application/json');
   $('expMsg').textContent = `✅ Résultats de ${l.length} cas (statuts actuels du Lab).`;
 };
@@ -750,7 +749,7 @@ function pwExportResults() {
   const l = pwList(); if (!l.length) { $('pwMsg').textContent = '❌ Aucun cas dans ce périmètre.'; return; }
   const set = P.sets.find(s => s.id === $('pwSet').value);
   const last = set && P.runs.slice().reverse().find(r => r.setId === set.id);
-  const run = last || { setName: set ? set.name : 'Tout le plan', date: new Date().toLocaleString('fr-FR'), results: l.map(c => ({ caseId: c.id, title: c.title, status: c.status, comment: c.comment || '', steps: c.steps || [] })) };
+  const run = last || { setName: set ? set.name : 'Tout le plan', date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), results: l.map(c => ({ caseId: c.id, title: c.title, status: c.status, comment: c.comment || '', steps: c.steps || [] })) };
   dl(JSON.stringify(runToPlaywright(run), null, 2), 'qa-alm-resultats-playwright.json', 'application/json');
   $('pwMsg').textContent = `✅ Résultats ${last ? 'du dernier passage enregistré' : 'des statuts actuels'}.`;
 }
@@ -798,7 +797,7 @@ async function pwImport() {
   } catch (e) { $('pwImpMsg').textContent = '❌ ' + e.message; }
 }
 
-/* ---------- Boîte de réception : cas envoyés depuis le QA Agent ---------- */
+/* ---------- Boîte de réception : cas envoyés depuis le QA007 ---------- */
 async function renderInbox() {
   const { almInbox } = await chrome.storage.local.get('almInbox');
   const n = almInbox && (almInbox.cases || []).length;
@@ -1061,7 +1060,7 @@ async function importJiraBug(row) {
   const ex = P.defects.find(d => d.jira === row.key);
   if (ex) { ex.jiraStatus = row.status; $('jiraMsg').textContent = `↻ ${row.key} déjà liée à ${ex.id}.`; }
   else {
-    P.defects.push({ id: nextId('ANO', P.defects), title: row.summary, sev: 'Majeure', status: 'Ouverte', caseId: '', jira: row.key, jiraStatus: row.status, desc: '', date: new Date().toLocaleDateString('fr-FR') });
+    P.defects.push({ id: nextId('ANO', P.defects), title: row.summary, sev: 'Majeure', status: 'Ouverte', caseId: '', jira: row.key, jiraStatus: row.status, desc: '', date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
     $('jiraMsg').textContent = `✅ ${row.key} ajoutée aux anomalies.`;
   }
   await save(); renderAnomalies();

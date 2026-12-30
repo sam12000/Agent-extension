@@ -28,7 +28,7 @@ const isYopmail = (email) => /@yopmail\.(com|fr|net)$/i.test(String(email || '')
 async function addYopAccount(identity, label) {
   const list = await getAccounts();
   let n = 1; while (list.some(a => a.id === 'yop-' + n)) n++;
-  const acc = { id: 'yop-' + n, label: label || ('Yopmail créé le ' + new Date().toLocaleString('fr-FR')), email: identity.email, password: identity.password, yopmail: true, createdAt: new Date().toISOString() };
+  const acc = { id: 'yop-' + n, label: label || ('Yopmail créé le ' + new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))), email: identity.email, password: identity.password, yopmail: true, createdAt: new Date().toISOString() };
   list.push(acc);
   await chrome.storage.local.set({ accounts: list });
   return acc;

@@ -91,7 +91,7 @@ const TRKDBG_MAX = 1000;
 const TRK_FOLD = 3;                 // au-delà de 3 requêtes pour une page : repli / dépli
 const trkOpenPages = new Set();     // pages dont la liste est dépliée
 const trkPageKey = (u) => { try { const x = new URL(u); return x.origin + x.pathname.replace(/\/+$/, ''); } catch (_) { return String(u || ''); } };
-const trkHms = (t) => new Date(t).toLocaleTimeString('fr-FR');
+const trkHms = (t) => new Date(t).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
 function trkDbgRender() {
   if (!trkCard) return;
   const box = trkCard.querySelector('#trkDbgList'), sum = trkCard.querySelector('#trkDbgSum'), cov = trkCard.querySelector('#trkCover');
@@ -169,7 +169,7 @@ function trkHitsReportHtml(hits, title) {
   const groups = new Map(); hits.forEach(e => { const k = trkPageKey(e.page || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
   const counts = {}; hits.forEach(e => { counts[e.vendor] = (counts[e.vendor] || 0) + 1; });
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${trkEsc(title)}</title><style>body{font:13px system-ui,Segoe UI,Arial;margin:24px;color:#222;max-width:1100px}h1{font-size:20px}h2{font-size:14px;background:#f6f6f7;padding:4px 8px;border-radius:6px;word-break:break-all}</style></head><body>
-<h1>🏷 ${trkEsc(title)}</h1><p style="color:#6b6b6b">${hits.length} envoi(s) · ${Object.entries(counts).map(([v, n]) => trkBadge(v) + ' ×' + n).join(' ')} · ${trkEsc(new Date().toLocaleString('fr-FR'))} · QA Agent (lecture seule)</p>
+<h1>🏷 ${trkEsc(title)}</h1><p style="color:#6b6b6b">${hits.length} envoi(s) · ${Object.entries(counts).map(([v, n]) => trkBadge(v) + ' ×' + n).join(' ')} · ${trkEsc(new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} · QA007 (lecture seule)</p>
 ${[...groups].map(([pg, list]) => `<h2>📄 ${trkEsc(pg || 'page inconnue')} — ${list.length} envoi(s)</h2>` + list.map(e => trkHitHtml(e, { open: true })).join('')).join('')}
 </body></html>`;
 }

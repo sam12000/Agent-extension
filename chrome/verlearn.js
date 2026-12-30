@@ -5,7 +5,7 @@
 
 /** Texte d'architecture lisible par l'agent à partir d'une arborescence vtCrawl. */
 function vlTreeText(t) {
-  let out = `Site : ${t.host}${t.scope && t.scope !== '/' ? ' (à partir de ' + t.scope + ')' : ''}\nRelevé le ${new Date(t.at).toLocaleString('fr-FR')} · profondeur ${t.depth} · ${t.pages} adresse(s) trouvée(s)${t.truncated ? ' (lecture limitée : d’autres pages existent)' : ''}\n`;
+  let out = `Site : ${t.host}${t.scope && t.scope !== '/' ? ' (à partir de ' + t.scope + ')' : ''}\nRelevé le ${new Date(t.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} · profondeur ${t.depth} · ${t.pages} adresse(s) trouvée(s)${t.truncated ? ' (lecture limitée : d’autres pages existent)' : ''}\n`;
   Object.keys(t.groups).sort().forEach(k => {
     const pages = t.groups[k];
     out += `\nRubrique ${k} — ${pages.length} page(s)\n` + pages.slice(0, 15).map(p => '- ' + p).join('\n') + (pages.length > 15 ? `\n- … et ${pages.length - 15} autre(s)` : '') + '\n';
@@ -39,7 +39,7 @@ function vlMount(card) {
         if (!old) { log('⚠ Rien d’appris pour ce site à cette profondeur : lance d’abord « 🧠 Relever et alimenter ».'); return; }
         const c = vtCompare(old.tree, t);
         const col = (s) => VT_COL[s] || '#444';
-        q('out').innerHTML = `<div style="margin-top:6px"><b>${c.ko ? '⚠ ' + c.ko + ' rubrique(s) différente(s) de ce qui a été appris' : '✅ Le site correspond à l’apprentissage'}</b> <span class="meta">· appris le ${esc(new Date(old.tree.at).toLocaleString('fr-FR'))}</span></div>
+        q('out').innerHTML = `<div style="margin-top:6px"><b>${c.ko ? '⚠ ' + c.ko + ' rubrique(s) différente(s) de ce qui a été appris' : '✅ Le site correspond à l’apprentissage'}</b> <span class="meta">· appris le ${esc(new Date(old.tree.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}</span></div>
           <table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Rubrique</th><th>Appris</th><th>Actuel</th><th>Écart</th><th>Statut</th></tr></thead><tbody>${c.rows.map(r => `<tr><td><code>${esc(r.k)}</code>${r.onlyA.length || r.onlyB.length ? `<details><summary class="meta" style="cursor:pointer">pages différentes</summary>${r.onlyA.length ? '<div class="meta">Plus sur le site : ' + r.onlyA.map(esc).join(', ') + '</div>' : ''}${r.onlyB.length ? '<div class="meta">Nouvelles : ' + r.onlyB.map(esc).join(', ') + '</div>' : ''}</details>` : ''}</td><td>${r.na}</td><td>${r.nb}</td><td>${r.d > 0 ? '+' : ''}${r.d}</td><td style="color:${col(r.statut)}">${esc(r.statut)}</td></tr>`).join('')}</tbody></table>
           <div class="meta">Pour mettre l’apprentissage à jour avec l’état actuel : « 🧠 Relever et alimenter ».</div>`;
         log(`✔ Comparaison faite : ${c.rows.length} rubrique(s), ${c.ko} différente(s).`);

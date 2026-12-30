@@ -2,46 +2,46 @@
 // Tout est modifiable dans la page « Agents » (agents.html) et stocké uniquement dans ce navigateur.
 // Les prompts de base sont aussi modifiables (mode expert), avec retour aux valeurs d'origine.
 
-const FRONT_URL = 'https://example.com'; // adresse d’exemple : à remplacer dans la page Agents ou Options → Périmètre
+const FRONT_URL = 'https://example.com';
 
 const DEFAULT_SITES = [
   { id: 'front', label: 'Site principal', url: FRONT_URL + '/accueil', account: 'client' },
-  { id: 'bo', label: 'Back-office', url: '', account: 'bo' }
+  { id: 'bo', label: 'Back-office préparation', url: '', account: 'bo' }
 ];
 
 const DEFAULT_ACCOUNTS = [
-  { id: 'client', label: 'Utilisateur de test (site)', email: '', password: '' },
-  { id: 'bo', label: 'Opérateur back-office', email: '', password: '' },
+  { id: 'client', label: 'Client de test (site)', email: '', password: '' },
+  { id: 'bo', label: 'Préparateur back-office', email: '', password: '' },
   { id: 'pro', label: 'Professionnel (site)', email: '', password: '', kind: 'professionnel' }
 ];
 
 // Périmètres indicatifs : à adapter par chaque squad dans la page Agents.
 const SQUADS = [
-  ['accueil', '🏠', 'Accueil & Compte', "Page d'accueil, en-tête et pied de page, navigation, création de compte, connexion, mot de passe oublié, espace personnel (profil, adresses), aide, contact et support."],
-  ['avantages', '🎁', 'Avantages & Promotions', "Fidélité, bons de réduction, codes promo, offres personnalisées, promotions affichées (prix barrés, remises), application des avantages au panier ou à la commande."],
+  ['accueil', '🏠', 'Accueil & Services Client', "Page d'accueil, header/footer, choix et recherche du magasin, création de compte, connexion, mot de passe oublié, espace client (infos personnelles, adresses), FAQ, contact et service client."],
+  ['avantages', '🎁', 'Avantages & Promotions', "Carte de fidélité, cagnotte, bons d'achat, coupons, codes promo, offres personnalisées, prospectus et promotions affichées (prix barrés, lots, % de remise), application des avantages au panier."],
   ['experience', '✨', 'Expérience & Optimisation', "Navigation et ergonomie, recherche et autocomplétion, filtres et tris, recommandations, personnalisation, performances perçues, accessibilité (audit WCAG), cohérence mobile / desktop."],
-  ['emerch', '🛍️', 'Mise en avant & Contenus', "Bannières, carrousels, opérations commerciales ou éditoriales, pages événementielles, mises en avant, ordre et pertinence des éléments dans les listes, cohérence entre animation et offre."],
-  ['gestion-ecom', '⚙️', 'Paramétrage & Administration', "Paramétrage du produit : options et services ouverts, disponibilités, règles de prix et de stock affichées, contenus éditoriaux, messages d'information aux utilisateurs."],
-  ['offre', '🏷️', "Catalogue & Contenus", "Catégories, listes d'éléments, pages de détail, prix, disponibilité, informations détaillées, images, variantes."],
-  ['tunnel', '🛒', "Parcours principal", "Parcours principal de l'utilisateur : sélection, panier ou formulaire, choix des options, récapitulatif, frais, validation jusqu'à la confirmation finale (paiement ou envoi définitif exclu)."],
-  ['commande', '📦', 'Suivi & Historique', "Confirmation, suivi et statuts, historique, modification et annulation dans les délais, documents (factures, reçus), e-mails et notifications (vérification manuelle)."],
-  ['prepa', '🚚', 'Back-office & Traitement', "Back-office : liste des éléments à traiter, traitement pas à pas, changements de statut, exceptions et ruptures, notifications vers les utilisateurs."],
-  ['paiement', '💳', 'Paiement & Facturation', "Moyens de paiement (cartes de test du prestataire uniquement), authentification forte, pré-autorisation, facturation, remboursements, avoirs."]
+  ['emerch', '🛍️', 'Emerch', "E-merchandising : bannières, carrousels, opérations commerciales, pages événementielles, mises en avant produits, ordre et pertinence des produits dans les listes, cohérence entre animation et offre."],
+  ['gestion-ecom', '⚙️', 'Gestion e-commerce', "Paramétrage e-commerce : magasins et services ouverts (drive, livraison), créneaux disponibles, règles de prix et de stock affichées, catalogue actif, contenus éditoriaux, messages d'information client."],
+  ['offre', '🏷️', "Exposition de l'offre", "Catalogue : rayons, listes produits (PLP), fiches produits (PDP), prix, prix au kilo, disponibilité et ruptures, informations produit (ingrédients, Nutri-Score, allergènes), images, variantes."],
+  ['tunnel', '🛒', "Tunnel d'achat", "Panier (ajout, quantités, suppression), choix du mode de retrait (drive, livraison), choix du créneau, récapitulatif, minimum de commande, frais, validation de la commande jusqu'au paiement (exclu)."],
+  ['commande', '📦', 'Gestion Commande', "Confirmation de commande, suivi et statuts, historique des commandes, modification et annulation dans les délais, factures, e-mails et notifications de commande (vérification manuelle)."],
+  ['prepa', '🚚', 'Préparation et Livraison', "Back-office de préparation : liste des commandes à préparer, picking, substitutions et ruptures, passage aux statuts « préparée » / « prête », retrait drive, livraison à domicile, créneaux et tournées."],
+  ['paiement', '💳', 'Paiement & Valorisation', "Moyens de paiement (cartes de test du PSP uniquement), 3-D Secure, pré-autorisation, valorisation finale après préparation (ajustement du montant, substitutions), remboursements, paiement avec cagnotte."]
 ];
 
 const DEFAULT_AGENTS = [
   ...SQUADS.map(([id, icon, name, scope]) => ({
     id, icon, name, kind: 'squad',
     scope,
-    jiraJql: '',                    // ex. project = ECOM AND component = "Parcours principal" AND statusCategory != 3
+    jiraJql: '',                    // ex. project = ECOM AND component = "Tunnel d'achat" AND statusCategory != 3
     sites: ['front'],
     designRules: '',                // consignes métier ajoutées au prompt de conception
     execHints: '',                  // conseils ajoutés au prompt d'exécution
     testData: ''                    // jeux de données conseillés
   })),
   {
-    id: 'juridique', icon: '⚖️', name: 'Juridique & conformité', kind: 'legal',
-    scope: "Conformité juridique des pages (référentiel à adapter à votre pays et à votre activité) : mentions légales, CGV, informations précontractuelles, droit de rétractation, bouton de commande avec obligation de paiement, prix et réductions, cookies et consentement, RGPD, médiation, avis. Référentiel et gravité : Options → ⚖️ Juridique e-commerce.",
+    id: 'juridique', icon: '⚖️', name: 'Juridique e-commerce', kind: 'legal',
+    scope: "Conformité juridique des pages e-commerce : mentions légales, CGV, informations précontractuelles, droit de rétractation, bouton de commande avec obligation de paiement, prix et réductions, cookies et consentement, RGPD, médiation, avis. Référentiel et gravité : Options → ⚖️ Juridique e-commerce.",
     jiraJql: '',
     sites: ['front'],
     designRules: 'Chaque cas juridique cite la règle (article du Code de la consommation, LCEN, RGPD ou recommandation CNIL) et une preuve observable sur la page.',
@@ -50,7 +50,7 @@ const DEFAULT_AGENTS = [
   },
   {
     id: 'orchestrateur', icon: '🎯', name: 'Orchestrateur E2E', kind: 'orchestrator',
-    scope: "Parcours de bout en bout traversant plusieurs squads et plusieurs sites : utilisateur (accueil, recherche, catalogue, promotions, parcours principal, paiement de test) puis back-office (traitement) puis retour utilisateur (suivi).",
+    scope: "Parcours de bout en bout traversant plusieurs squads et plusieurs sites : client (accueil, recherche, offre, promotions, panier, créneau, paiement de test) puis back-office (préparation, valorisation) puis retour client (suivi de commande).",
     jiraJql: '',
     sites: ['front', 'bo'],
     designRules: "Construis des scénarios E2E enchaînant les squads dans l'ordre du parcours réel. Chaque étape indique la squad responsable (champ squad) et le site sur lequel elle se joue (champ site : front ou bo). Capture les données à transmettre entre sites (numéro de commande, montant, créneau) avec une étape « Noter le numéro de commande » et réutilise-les sous la forme {{var.nom}}.",
@@ -63,6 +63,15 @@ const DEFAULT_AGENTS = [
     jiraJql: '',
     sites: ['front', 'bo'],
     designRules: 'Pour chaque blocage, sépare le constat (preuve) de l’hypothèse (cause à vérifier). Un contournement ne masque jamais un défaut produit.',
+    execHints: '',
+    testData: ''
+  },
+  {
+    id: 'analyste', icon: '🔬', name: 'Analyste QA (analyse de bug)', kind: 'analyst',
+    scope: "Analyse d’un bug à partir d’un constat, d’un défaut, d’un ticket ou d’une reproduction humaine : observe la page (appels service, erreurs, événements, état de l’élément), relie l’action, l’appel, l’erreur et le message vu, explique la cause en langage simple et la localise. Jamais de modification de la page, aucune valeur saisie conservée, aucune création sans validation. Prompt (avis IA facultatif) : Options → 🧠 Prompts de l’IA (Analyste).",
+    jiraJql: '',
+    sites: ['front', 'bo'],
+    designRules: 'Sépare toujours le constat (preuve observée) de l’hypothèse (cause à vérifier). Une cause n’est « haute confiance » que si une action, un appel ou une erreur observés l’expliquent.',
     execHints: '',
     testData: ''
   }
@@ -83,6 +92,7 @@ async function getAgentsConfig() {
       // Configurations existantes : l’agent juridique est ajouté une fois, sans écraser les réglages déjà saisis
       if (!list.some(a => a.id === 'juridique')) list.push(JSON.parse(JSON.stringify(DEFAULT_AGENTS.find(a => a.id === 'juridique'))));
       if (!list.some(a => a.id === 'mecanicien')) list.push(JSON.parse(JSON.stringify(DEFAULT_AGENTS.find(a => a.id === 'mecanicien'))));
+      if (!list.some(a => a.id === 'analyste')) list.push(JSON.parse(JSON.stringify(DEFAULT_AGENTS.find(a => a.id === 'analyste'))));
       return list;
     })(),
     sites: Array.isArray(cfg.sites) && cfg.sites.length ? cfg.sites : JSON.parse(JSON.stringify(DEFAULT_SITES)),
@@ -140,7 +150,7 @@ async function activeEnv() {
   const list = await getScopeEnvs();
   return list.find(e => e.active && e.enabled && e.url) || list.find(e => e.enabled && e.url) || ENV_PRESETS[0];
 }
-/** « int », « hml »… utilisés par l'IA comme identifiant de site. */
+/** « recette », « hml »… utilisés par l'IA comme identifiant de site. */
 async function resolveEnvSite(id) {
   let key = String(id || '').toLowerCase();
   if (typeof envPin !== 'undefined' && envPin && (await getScopeEnvs()).some(x => x.id === key)) key = envPin.id; // exécution verrouillée : jamais un autre environnement

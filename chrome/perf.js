@@ -150,14 +150,14 @@ function perfAnomalyFrom(m, key, thresh) {
     titre: `[QA][PERF] ${PERF_LABEL[key]} ${perfFmt(key, v)} (seuil ${perfFmt(key, t[0])}) — ${perfPath(m.url)}`,
     gravite: (rate === 'poor' ? 'Majeure' : 'Mineure') + ' (à qualifier)',
     preconditions: '',
-    repro: `1. Ouvrir ${m.url}\n2. Mesurer la performance de la page (QA Agent → ⏱ Performance)`,
+    repro: `1. Ouvrir ${m.url}\n2. Mesurer la performance de la page (QA007 → ⏱ Performance)`,
     attendu: `${PERF_LABEL[key]} ≤ ${perfFmt(key, t[0])} — ${PERF_NORM[key].norme}`,
     obtenu: (() => { const d = perfDiagnose(m, thresh).find(r => r.key === key); return `${d.constat}${d.why ? '\nExplication probable : ' + d.why : ''}${d.fix ? '\nPiste : ' + d.fix : ''}` + (slow ? `\nRessources les plus lentes :\n${slow}` : ''); })(),
     url: m.url,
-    preuves: [`Mesure du ${new Date(m.at).toLocaleString('fr-FR')} — ${m.res ? m.res.count + ' requêtes, ' + m.res.kb + ' ko' : ''}`],
+    preuves: [`Mesure du ${new Date(m.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} — ${m.res ? m.res.count + ' requêtes, ' + m.res.kb + ' ko' : ''}`],
     screenshot: null,
     etape: 0,
-    env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: m.url }
+    env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: m.url }
   };
 }
 
@@ -200,7 +200,7 @@ function perfDiagnose(m, thresh) {
       return { why: parts.join(' ; ') || 'cause non isolée par la mesure', fix: m.lcp && m.lcp.url ? 'Réduire/compresser l’image (WebP/AVIF), la dimensionner à sa taille d’affichage, la précharger (fetchpriority="high") et éviter le chargement différé (lazy) pour l’image principale.' : 'Alléger le CSS/JS bloquant le rendu, réduire le temps serveur et précharger la police ou le visuel principal.' };
     },
     fcp: () => ({ why: `${v.ttfb != null ? 'Le serveur répond en ' + perfFmt('ttfb', v.ttfb) + ' puis ' : ''}le navigateur attend le CSS/JS nécessaire avant de dessiner${m.nav ? ' (DOM prêt à ' + perfFmt('lcp', m.nav.dcl) + ')' : ''}.`, fix: 'Réduire le CSS/JS qui bloque le rendu, différer les scripts non critiques (defer/async), inliner le CSS critique.' }),
-    ttfb: () => ({ why: m.nav ? `Délais réseau : DNS ${m.nav.dns} ms, connexion ${m.nav.connect} ms ; le reste est le temps de traitement côté serveur${m.nav.type === 'reload' ? ' (rechargement)' : ''}.` : 'Temps de traitement serveur ou redirections.', fix: 'Vérifier le temps de réponse du serveur/API en INT, la mise en cache (CDN), et supprimer les redirections inutiles. À comparer avec la PPR : un environnement INT est souvent plus lent.' }),
+    ttfb: () => ({ why: m.nav ? `Délais réseau : DNS ${m.nav.dns} ms, connexion ${m.nav.connect} ms ; le reste est le temps de traitement côté serveur${m.nav.type === 'reload' ? ' (rechargement)' : ''}.` : 'Temps de traitement serveur ou redirections.', fix: 'Vérifier le temps de réponse du serveur/API en recette, la mise en cache (CDN), et supprimer les redirections inutiles. À comparer avec la préproduction : un environnement de recette est souvent plus lent.' }),
     cls: () => ({ why: 'Des éléments changent de taille ou de place après leur affichage (images sans dimensions, bandeaux ou bannières chargés tard, polices qui se substituent, contenu injecté au-dessus).', fix: 'Réserver la place (width/height ou aspect-ratio) pour images, bannières et publicités ; éviter d’insérer du contenu au-dessus de ce qui est déjà affiché.' }),
     inp: () => ({ why: `${m.longTasks ? m.longTasks + ' tâche(s) longue(s) JavaScript ont occupé le navigateur' : 'Le traitement du clic est long'}${v.tbt ? ` (blocage cumulé ${perfFmt('tbt', v.tbt)})` : ''}.`, fix: 'Découper les traitements JavaScript longs, différer les scripts tiers, éviter les rendus lourds lors d’un clic.' }),
     tbt: () => ({ why: `${m.longTasks || 0} tâche(s) longue(s) de plus de 50 ms ; les scripts tiers représentent ${res.third.n} requête(s) / ${res.third.kb} ko${res.third.hosts[0] ? ' (principal : ' + res.third.hosts[0].host + ')' : ''}.`, fix: 'Réduire/différer le JavaScript (tags marketing, trackers), découper les bundles, charger à la demande.' }),
@@ -236,6 +236,6 @@ function perfSummary(rows) {
 /** Texte complet (copie / bug). */
 function perfReportText(m, thresh) {
   const rows = perfDiagnose(m, thresh), s = perfSummary(rows);
-  return [`PERFORMANCE — ${m.url}`, `Mesuré le ${new Date(m.at).toLocaleString('fr-FR')}${m.cold ? ' (chargement à froid, sans cache)' : ''}`, s.text, '',
+  return [`PERFORMANCE — ${m.url}`, `Mesuré le ${new Date(m.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}${m.cold ? ' (chargement à froid, sans cache)' : ''}`, s.text, '',
     ...rows.map(r => `${PERF_DOT[r.rate]} ${r.nom}\n   Valeur : ${r.valeur} — ${r.verdict}\n   Norme : ${r.norme}\n   Constat : ${r.constat}${r.why ? '\n   Explication : ' + r.why : ''}${r.fix ? '\n   Piste : ' + r.fix : ''}`)].join('\n');
 }

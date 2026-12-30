@@ -1,4 +1,4 @@
-// Connexion au workflow n8n « QA Agent – Plan » (lecture Jira). n8n ne stocke rien.
+// Connexion au workflow n8n « QA007 – Plan » (lecture Jira). n8n ne stocke rien.
 
 async function getN8nConfig() {
   const { n8n = {} } = await chrome.storage.local.get('n8n');
@@ -20,7 +20,7 @@ async function n8nPost(path, body, timeoutMs = 120000) {
     });
     const txt = await res.text();
     if (res.status === 404) throw new Error('Webhook n8n introuvable (' + path + ') : le workflow est-il importé et ACTIVÉ ?');
-    if (res.status === 401 || res.status === 403) throw new Error('n8n refuse le jeton (vérifie la credential « QA Agent – jeton extension », en-tête X-QA-Token)');
+    if (res.status === 401 || res.status === 403) throw new Error('n8n refuse le jeton (vérifie la credential « QA007 – jeton extension », en-tête X-QA-Token)');
     if (!res.ok) throw new Error('n8n ' + res.status + ' : ' + txt.slice(0, 300));
     try { return JSON.parse(txt); } catch (_) { return parseJSON(txt); }
   } catch (e) {

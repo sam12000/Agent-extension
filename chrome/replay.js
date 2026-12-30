@@ -1,4 +1,4 @@
-// Rejeu de scénarios depuis le chat (sans IA) : « rejoue les scénarios de la squad Parcours principal »,
+// Rejeu de scénarios depuis le chat (sans IA) : « rejoue les scénarios de la squad Tunnel d'achat »,
 // « rejoue tous les E2E », « relance les scénarios en échec », « rejoue TNR Ajout panier sans Chrome », « /rejouer ».
 // Fichier SANS DOM : analyse de la demande + sélection des scénarios (testable seul).
 

@@ -1,5 +1,5 @@
 // 🔒 Verrou d'environnement — pendant une exécution (cas, campagne, parcours E2E), l'agent reste sur l'environnement actif
-// au lancement (environnement par défaut). Toute navigation vers un autre environnement configuré (autres environnements…) est refusée,
+// au lancement (environnement par défaut). Toute navigation vers un autre environnement configuré (autres environnements configurés…) est refusée,
 // et le lancement est bloqué si un site (front, back-office…) ou l'onglet pointe déjà vers un autre environnement.
 
 let envPin = null;          // { id, label, host } figé pour la durée de l'exécution
@@ -64,7 +64,7 @@ async function envPreflight(cases, tab) {
 
 
 // 💳 Validation de commande et paiement : possible UNIQUEMENT hors production.
-//  Hors production = hôte d'un environnement configuré (environnements configurés…), ou d'un hôte de paiement de test ajouté en Options,
+//  Hors production = hôte d'un environnement configuré (environnement de recette, pré-production…), ou d'un hôte de paiement de test ajouté en Options,
 //  ou (garde de production active) d'un hôte du périmètre qui n'est pas listé comme production. Un hôte de production est toujours refusé.
 async function payCfg() { try { const { payCfg: c = {} } = await chrome.storage.local.get('payCfg'); return { defaultOn: !!c.defaultOn, hosts: Array.isArray(c.hosts) ? c.hosts : [] }; } catch (_) { return { defaultOn: false, hosts: [] }; } }
 const payHostMatch = (h, p) => { p = String(p || '').trim().toLowerCase().replace(/^www\./, ''); h = String(h || '').toLowerCase().replace(/^www\./, ''); if (!p || !h) return false; return p.startsWith('*.') ? h.endsWith(p.slice(1)) : h === p; };

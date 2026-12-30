@@ -1,7 +1,7 @@
-// Icônes personnalisables : emoji ou image importée, pour le logo QA Agent et chaque module.
+// Icônes personnalisables : emoji ou image importée, pour le logo QA007 et chaque module.
 // Stockage : chrome.storage.local.uiIcons = { clé: { type: 'emoji' | 'image', value } } (par navigateur, jamais envoyé à l'IA).
 const UI_ICONS = [
-  { key: 'app', label: 'QA Agent (logo du panneau, du popup et de la barre d’outils)', emoji: '🛡️', imgs: ['header > img', 'h1 > img'] },
+  { key: 'app', label: 'QA007 (logo du panneau, du popup et de la barre d’outils)', emoji: '🛡️', imgs: ['header > img', 'h1 > img'] },
   { key: 'tc', label: 'Ticket → cas de test', emoji: '📋', sel: ['#modeTc'] },
   { key: 'jira', label: 'Jira', emoji: '🔎', sel: ['#modeJira', 'h2[data-module=jira]'] },
   { key: 'learn', label: 'Apprendre par démonstration', emoji: '🎬', sel: ['#modeLearn'] },

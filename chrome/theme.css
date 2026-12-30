@@ -1,4 +1,4 @@
-/* QA Agent — thème v3.9 : surcharge légère chargée après les styles de chaque page.
+/* QA007 — thème v3.9 : surcharge légère chargée après les styles de chaque page.
    Couleurs en jetons (variables) : modifiables ici pour toute l'extension. */
 :root {
   --red: #e31e24;
@@ -81,10 +81,10 @@ ul.meta-list{margin:4px 0;padding-left:18px;font-size:12px}
 .ihm-src{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;margin:6px 0;font-size:12px}
 .ihm-src select{width:100%;box-sizing:border-box;margin:4px 0}
 
-/* 🐺 Le Loup : agent explorateur en chatbot libre */
+/* 🧭 L’Explorateur : agent explorateur en chatbot libre */
 .wolf-fab{position:fixed;right:12px;bottom:84px;z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid var(--bd);background:#1e1b4b;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3);padding:0}
 .wolf-fab:hover{background:#312e81}
-.wolf-chat{position:fixed;left:0;right:0;bottom:0;top:12%;z-index:70;display:flex;flex-direction:column;background:var(--bg,#fff);color:var(--fg,#111);border-top:2px solid #7c3aed;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
+.wolf-chat{position:fixed;left:0;right:0;bottom:0;top:12%;z-index:70;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--txt,#111);border-top:2px solid #7c3aed;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3)}
 .wolf-chat[hidden]{display:none}
 .wolf-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--bd)}
 .wolf-head button{width:auto;padding:2px 8px}
@@ -143,16 +143,8 @@ body.opt-page .fold-body small, body.opt-page .fold-body .meta { color: var(--mu
 #globalBar p { display: none; }
 #globalBar button { width: auto; margin: 2px 6px 2px 0; padding: 6px 12px; }
 #globalBar #ok:empty { display: none; }
-
-/* ---- 3.190.1 : éléments grisés quand l'IA n'est pas configurée (ai-gate.js) ---- */
-.qa-ai-off, .hl-item.qa-ai-off-item { opacity: .45; filter: grayscale(1); cursor: help; }
-.hl-item.qa-ai-off-item .hl-txt::after, #scoutBtn.qa-ai-off::after { content: " 🔒"; }
-fieldset.qa-ai-block-off > :not(legend):not(.qa-ai-note) { opacity: .5; filter: grayscale(.9); pointer-events: none; user-select: none; }
-.qa-ai-note { margin: 6px 0; padding: 8px 10px; border: 1px dashed #94a3b8; border-radius: 8px; background: #f8fafc; color: #334155; font-size: 12.5px; }
-.qa-ai-note button { margin-left: 6px; padding: 3px 9px; font-size: 12px; border-radius: 6px; cursor: pointer; }
-
-/* 3.190.5 : texte du repli traduisible (la variable est renseignée par i18n.js) */
-.m.folded .fold-title::after, .wolf-b.wf-folded .wf-title::after { content: var(--qa-fold-hint, ' · replié, clic pour déplier'); }
+/* Options : le bouton flottant (↩ / 🔧) ne masque plus le contenu sur les fenêtres étroites */
+@media (max-width: 900px) { body.opt-page { padding-right: 60px; } }
 
 /* 3.191.0 : offres et licence (classes nouvelles uniquement) */
 .qa-lic-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 4px 8px; font-size: 12px; background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d; }
@@ -179,3 +171,29 @@ button.qa-lic-off, .hl-item.qa-lic-off-item { opacity: .5; filter: grayscale(.8)
 .qa-lic-row { display: flex; gap: 6px; } .qa-lic-row input { flex: 1; min-width: 0; }
 .qa-lic-msg { font-size: 12.5px; min-height: 18px; margin-top: 4px; } .qa-lic-msg.ok { color: #047857; } .qa-lic-msg.ko { color: #b91c1c; }
 .qa-lic-x { position: absolute; top: 8px; right: 8px; border: 0; background: transparent; font-size: 16px; cursor: pointer; }
+/* 🚦 Porte de lancement (bouton grisé + message clignotant en gras) */
+@keyframes qaBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.qa-blink{font-weight:800;color:#b91c1c;animation:qaBlink 1s ease-in-out infinite}
+.qa-ready{font-weight:700;color:#15803d}
+@media (prefers-reduced-motion:reduce){.qa-blink{animation:none;text-decoration:underline}}
+button.qa-off,button.qa-off:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(1)}
+.qa-chip{display:inline-block;border:1px solid var(--violet);border-radius:999px;padding:0 8px;margin:1px 2px;font-size:12px;font-weight:600}
+/* 🌙 Contraste en thème sombre (aussi en navigation privée) : les couleurs écrites « en dur » dans les cartes sont éclaircies */
+:root[data-theme="dark"] .qa-blink{color:#fca5a5}:root[data-theme="dark"] .qa-ready{color:#86efac}
+:root[data-theme="dark"] [style*="color:#b91c1c"],:root[data-theme="dark"] [style*="color: #b91c1c"]{color:#fca5a5 !important}
+:root[data-theme="dark"] [style*="color:#b45309"],:root[data-theme="dark"] [style*="color:#92400e"]{color:#fcd34d !important}
+:root[data-theme="dark"] [style*="color:#15803d"],:root[data-theme="dark"] [style*="color:#166534"]{color:#86efac !important}
+:root[data-theme="dark"] [style*="color:#1d4ed8"],:root[data-theme="dark"] [style*="color:#1e40af"]{color:#93c5fd !important}
+:root[data-theme="dark"] [style*="color:#6d28d9"],:root[data-theme="dark"] [style*="color:#5b21b6"]{color:#c4b5fd !important}
+:root[data-theme="dark"] [style*="color:#555"],:root[data-theme="dark"] [style*="color:#666"],:root[data-theme="dark"] [style*="color:#444"],:root[data-theme="dark"] [style*="color:#333"],:root[data-theme="dark"] [style*="color:#1d1d1d"],:root[data-theme="dark"] [style*="color:#111"]{color:var(--txt) !important}
+:root[data-theme="dark"] code{color:#e8eaf0;background:#232834}
+:root[data-theme="dark"] .meta{color:var(--mut)}
+:root[data-theme="dark"] .qa-dlg button.ok{color:#fff}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .qa-blink{color:#fca5a5}:root:not([data-theme="light"]) .qa-ready{color:#86efac}
+  :root:not([data-theme="light"]) [style*="color:#b91c1c"]{color:#fca5a5 !important}
+  :root:not([data-theme="light"]) [style*="color:#b45309"],:root:not([data-theme="light"]) [style*="color:#92400e"]{color:#fcd34d !important}
+  :root:not([data-theme="light"]) [style*="color:#15803d"],:root:not([data-theme="light"]) [style*="color:#166534"]{color:#86efac !important}
+  :root:not([data-theme="light"]) [style*="color:#555"],:root:not([data-theme="light"]) [style*="color:#666"],:root:not([data-theme="light"]) [style*="color:#444"],:root:not([data-theme="light"]) [style*="color:#333"],:root:not([data-theme="light"]) [style*="color:#1d1d1d"],:root:not([data-theme="light"]) [style*="color:#111"]{color:var(--txt) !important}
+  :root:not([data-theme="light"]) code{color:#e8eaf0;background:#232834}
+}

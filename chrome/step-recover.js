@@ -68,12 +68,12 @@ function stepConstatCard(step, i, verdict, pageErr, attempts, maxA, seenAt) {
 function agentMarkdown(a, cfg, sites) {
   const L = [];
   const sec = (t, v) => { if (v && String(v).trim()) L.push('', '## ' + t, '', String(v).trim()); };
-  L.push(`# ${a.icon || '🤖'} ${a.name}`, '', `- Rôle : ${a.kind === 'orchestrator' ? 'Orchestrateur E2E (parcours multi-squads et multi-sites)' : 'Agent de squad (conçoit et exécute les tests de son périmètre)'}`, `- Identifiant : \`${a.id}\``, `- Généré le : ${new Date().toLocaleString('fr-FR')}`);
+  L.push(`# ${a.icon || '🤖'} ${a.name}`, '', `- Rôle : ${a.kind === 'orchestrator' ? 'Orchestrateur E2E (parcours multi-squads et multi-sites)' : 'Agent de squad (conçoit et exécute les tests de son périmètre)'}`, `- Identifiant : \`${a.id}\``, `- Généré le : ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`);
   sec('Périmètre fonctionnel', a.scope); sec('Règles métier / consignes de conception', a.designRules); sec('Conseils d’exécution', a.execHints); sec('Données de test conseillées', a.testData);
   if (a.jiraJql) sec('Filtre Jira (lecture seule)', '`' + a.jiraJql + '`');
   const ss = (sites || []).filter(s => (a.sites || []).includes(s.id)); if (ss.length) sec('Sites utilisés', ss.map(s => `- ${s.label}${s.url ? ' — ' + s.url : ''}`).join('\n'));
   sec('Règles d’exécution communes', `- Un pas qui échoue est retenté au plus ${cfg && cfg.maxAttempts || 2} fois, avec une nouvelle compréhension du cas à chaque essai, puis le constat est affiché pour ajustement ou déclaration de bug ; un même blocage n'est ni retenté ni redemandé dans une exécution.\n- Une page en erreur (4xx/5xx, page vide, erreur du navigateur) est constatée avec son message exact : c'est un défaut du site, à déclarer.\n- Jira en lecture seule ; aucune donnée inventée ; jamais de paiement ni de validation finale de commande sans case dédiée cochée et environnement de recette confirmé.\n- Les identifiants ne sont jamais envoyés à un service externe.`);
-  L.push('', '---', '> Fichier généré par QA Agent (extension). Il décrit le comportement de l’agent ; il ne contient aucun mot de passe.');
+  L.push('', '---', '> Fichier généré par QA007 (extension). Il décrit le comportement de l’agent ; il ne contient aucun mot de passe.');
   return L.join('\n') + '\n';
 }
 
@@ -84,7 +84,7 @@ async function qaAgentMarkdown() {
   const { execCfg = {} } = await chrome.storage.local.get('execCfg');
   const cfg = typeof getAgentsConfig === 'function' ? await getAgentsConfig() : { agents: [], sites: [] };
   const mods = typeof MODULE_LABELS !== 'undefined' ? Object.values(MODULE_LABELS) : [];
-  L.push(`# QA Agent — extension de test navigateur (Chrome / Firefox)`, '', `- Version : ${ver || 'inconnue'}`, `- Généré le : ${new Date().toLocaleString('fr-FR')}`, '- Langue de l’interface : français', '- Usage : recette d’un site e-commerce (tests fonctionnels, accessibilité, juridique, cyber passive, tracking, performance, IHM), conception et exécution pilotées par IA, anomalies dans QA-ALM.');
+  L.push(`# QA007 — extension de test navigateur (Chrome / Firefox)`, '', `- Version : ${ver || 'inconnue'}`, `- Généré le : ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`, '- Langue de l’interface : français', '- Usage : recette d’un site e-commerce (tests fonctionnels, accessibilité, juridique, cyber passive, tracking, performance, IHM), conception et exécution pilotées par IA, anomalies dans QA-ALM.');
   L.push('', '## 1. Règles impératives', '',
     '- Jira en lecture seule (chemins GET autorisés uniquement) ; aucune écriture, aucun agent Rovo.',
     '- Aucune donnée de test inventée : seules les valeurs de l’étape, du champ Données ou {{var.nom}} sont utilisées.',
@@ -116,6 +116,6 @@ async function qaAgentMarkdown() {
     '- Firefox : la version est construite à partir de la version Chrome mais demande un contrôle dans Firefox.',
     '- Un audit automatique couvre environ un tiers des critères d’accessibilité ; le reste se vérifie à la main.',
     '- La détection de page en erreur repose sur des mots-clés et le statut HTTP de la navigation.',
-    '', '---', '> Fichier généré par QA Agent. Il ne contient ni mot de passe ni adresse e-mail.');
+    '', '---', '> Fichier généré par QA007. Il ne contient ni mot de passe ni adresse e-mail.');
   return L.join('\n') + '\n';
 }

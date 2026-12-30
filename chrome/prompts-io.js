@@ -33,14 +33,14 @@ async function pioBuild(withTestData) {
   return { format: PIO_FORMAT, version: 1, appVersion: pioVersion(), exportedAt: new Date().toISOString(), prompts, squads, basePrompts, skipped };
 }
 function pioMarkdown(m) {
-  const L = ['# Prompts QA Agent', '', `Exporté le ${new Date(m.exportedAt).toLocaleString('fr-FR')} (QA Agent ${m.appVersion}).`, ''];
+  const L = ['# Prompts QA007', '', `Exporté le ${new Date(m.exportedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} (QA007 ${m.appVersion}).`, ''];
   m.prompts.forEach(p => { L.push(`## ${p.label}`, `Clé : \`${p.key}\` — ${p.modified ? 'version personnalisée' : 'version d’origine (non modifiée)'}`, ''); if (p.modified) L.push('```text', p.text, '```', ''); });
   if (m.squads.length) { L.push('# Consignes des squads', ''); m.squads.forEach(s => { L.push(`## ${s.icon} ${s.name} (\`${s.id}\`)`, ''); PIO_SQUAD_FIELDS.concat(['testData']).forEach(f => { if (s[f]) L.push(`**${f}** :`, '', s[f], ''); }); }); }
   return L.join('\n');
 }
 /** Markdown des prompts ACTUELS COMPLETS : texte réellement utilisé (version personnalisée sinon version d'origine), + consignes des squads. */
 async function pioEffective() {
-  const L = ['# Prompts actuels de QA Agent (texte complet réellement utilisé)', '', `Exporté le ${new Date().toLocaleString('fr-FR')} (QA Agent ${pioVersion()}).`, ''], skipped = [];
+  const L = ['# Prompts actuels de QA007 (texte complet réellement utilisé)', '', `Exporté le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} (QA007 ${pioVersion()}).`, ''], skipped = [];
   for (const d of PROMPT_DEFS) {
     const over = await getPromptOverride(d.key), text = over || defaultPrompt(d.key);
     if (PIO_SECRET.test(text)) { skipped.push(d.label); continue; }
@@ -97,7 +97,7 @@ function pioParseMd(md) {
     }
     i++;
   }
-  return { format: PIO_FORMAT, version: 1, appVersion: (/QA Agent ([\d.]+)/.exec(md) || [])[1] || '?', prompts, squads, fromMd: true };
+  return { format: PIO_FORMAT, version: 1, appVersion: (/QA007 ([\d.]+)/.exec(md) || [])[1] || '?', prompts, squads, fromMd: true };
 }
 let pioPending = null;
 /** Lit le fichier, le vérifie et affiche ce qui changerait. Rien n'est écrit avant « Appliquer ». */
@@ -110,7 +110,7 @@ async function pioPreview(file) {
     let m;
     if (isMd) { m = pioParseMd(await file.text()); if (!m.prompts.length && !m.squads.length) { pioMsg('⚠ Aucun prompt reconnu : le Markdown doit suivre le format exporté (« ## Titre », « Clé : `clé` », bloc ```text).', true); return; } }
     else { try { m = JSON.parse(await file.text()); } catch (_) { pioMsg('⚠ Fichier JSON illisible.', true); return; } }
-    if (!m || m.format !== PIO_FORMAT || !Array.isArray(m.prompts)) { pioMsg('⚠ Ce fichier n’est pas un export de prompts QA Agent.', true); return; }
+    if (!m || m.format !== PIO_FORMAT || !Array.isArray(m.prompts)) { pioMsg('⚠ Ce fichier n’est pas un export de prompts QA007.', true); return; }
     if (await promptsLocked()) { pioMsg('🔒 Prompts réservés à l’administratrice d’équipe : déverrouille le mode administratrice pour importer.', true); return; }
     const cur = await getPromptCfg(), rows = [], set = {}, warn = [];
     for (const p of m.prompts) {
@@ -139,7 +139,7 @@ async function pioPreview(file) {
     });
     pioPending = { set, squads: sq, file: file.name };
     const chg = rows.filter(r => r.state !== 'identique').length;
-    pioEl('pioPreview').innerHTML = `<div style="margin:8px 0;padding:8px;border:1px solid var(--bd);border-radius:8px"><b>Aperçu de l’import</b> — ${pioEsc(file.name)} (QA Agent ${pioEsc(m.appVersion || '?')})
+    pioEl('pioPreview').innerHTML = `<div style="margin:8px 0;padding:8px;border:1px solid var(--bd);border-radius:8px"><b>Aperçu de l’import</b> — ${pioEsc(file.name)} (QA007 ${pioEsc(m.appVersion || '?')})
       <table style="border-collapse:collapse;width:100%;font-size:12px;margin:6px 0">${rows.map(r => `<tr><td style="border:1px solid var(--bd);padding:2px 5px">${pioEsc(r.label)}</td><td style="border:1px solid var(--bd);padding:2px 5px"><b>${pioEsc(r.state)}</b>${r.orig ? '<br>' + pioEsc(r.orig) : ''}</td></tr>`).join('')}</table>
       ${sq.length ? `<div>Squads modifiées : ${sq.map(s => pioEsc(s.name || s.id) + ' (' + Object.keys(s.upd).join(', ') + ')').join(' ; ')}</div>` : '<div>Aucune squad modifiée.</div>'}
       ${warn.length ? `<div style="color:#a16207;margin-top:4px">⚠ ${warn.map(pioEsc).join('<br>⚠ ')}</div>` : ''}
@@ -177,7 +177,7 @@ async function pioUndo() {
     const ac = await getAgentsConfig();
     await saveAgentsConfig({ ...ac, agents: ac.agents.map(a => { const s = (b.squads || []).find(x => x.id === a.id); return s ? { ...a, ...Object.fromEntries([...PIO_SQUAD_FIELDS, 'testData'].map(f => [f, s[f]])) } : a; }) });
     await chrome.storage.local.remove('promptsBackup'); pioEl('pioUndo').hidden = true;
-    pioMsg('↩ État d’avant l’import restauré (' + new Date(b.at).toLocaleString('fr-FR') + ').'); if (typeof renderPrompts === 'function') renderPrompts();
+    pioMsg('↩ État d’avant l’import restauré (' + new Date(b.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) + ').'); if (typeof renderPrompts === 'function') renderPrompts();
   } catch (e) { pioMsg('⚠ Restauration impossible : ' + e.message, true); }
 }
 pioEl('pioJson').addEventListener('click', () => pioExport('json'));

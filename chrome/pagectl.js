@@ -115,7 +115,7 @@ async function pcRun(r, opts = {}) {
   const checks = pcChecksOf(r).filter(([k]) => !opts.auto || (k !== 'tests' && k !== 'ihm'));
   const sum = add('bot', `<b>🎯 Contrôles de la page — ${esc(r.name || r.page)}</b> <span class="meta">${esc(tab.url)}${opts.auto ? ' · déclenchés par l’exécution' : ''}</span><table class="ihm" data-pcsum><thead><tr><th>Contrôle</th><th>Résultat</th><th>Détail</th></tr></thead><tbody></tbody></table><div data-pcfree></div>`, true);
   const row = (label, res, det) => sum.querySelector('[data-pcsum] tbody').insertAdjacentHTML('beforeend', `<tr><td>${label}</td><td>${res}</td><td>${det || ''}</td></tr>`);
-  const constats = []; // constats de tous les contrôles : bug, localisation, copie, CSV (comme l'accessibilité)
+  let PC_RESP = null; const constats = []; // constats de tous les contrôles : bug, localisation, copie, CSV (comme l'accessibilité)
   const OK = '<b style="color:#15803d">✅ OK</b>', KO = (n) => `<b style="color:#b91c1c">❌ ${n || ''} écart(s)</b>`, INFO = '<b style="color:#2563eb">ℹ voir ci-dessous</b>', ERR = '<b style="color:#b45309">⚠ non effectué</b>';
   for (const [k, label] of checks) {
     const opId = typeof opStart === 'function' ? opStart('🎯 ' + label) : null;
@@ -171,10 +171,10 @@ async function pcRun(r, opts = {}) {
           ko.forEach(x => constats.push({ replay: { kind: 'webnorms', id: x.id, rules: wn.rules }, source: ((WEBNORMS.find(y => y[0] === x.id) || [])[2] === 'resp' ? '🌐 Normes web › 📱 Responsive' : '🌐 Normes web'), gravite: x.grav || 'Mineure', sel: x.sel || '', titre: `[Web] ${webnormsLbl(x.id)}`, attendu: x.reco, obtenu: x.constat, norme: x.norme }));
         }
         if ((rs.sizes || []).length) {
-          const a = await respRun(tab.id, rs.sizes, { shots: rs.shots });
+          const a = await respRun(tab.id, rs.sizes, { shots: rs.shots }); PC_RESP = a;
           respResultCard(`📱 Responsive (Normes web) — ${esc(r.name || r.page)}`, a, tab.url);
           const ko = a.rows.filter(x => !x.ok); nKo += ko.length; det.push(a.rows.map(x => x.measured.vw + '×' + x.measured.vh).join(' · '));
-          ko.forEach(x => constats.push({ replay: { kind: 'responsive', id: x.id }, source: '🌐 Normes web › 📱 Responsive', gravite: 'Majeure', sel: (x.measured.wide && x.measured.wide[0]) || '', titre: `[Responsive] ${x.asked.w}×${x.asked.h} px`, attendu: 'Aucun défilement horizontal, contrôle hors écran ni texte < 12 px à ' + x.asked.w + ' px', obtenu: [x.measured.over ? 'Contenu de ' + x.measured.scrollW + ' px dans une fenêtre de ' + x.measured.vw + ' px' + (x.measured.wide.length ? ' (' + x.measured.wide.join(', ') + ')' : '') : '', x.measured.cut ? x.measured.cut + ' contrôle(s) hors écran' : '', x.measured.tiny ? x.measured.tiny + ' texte(s) < 12 px' : ''].filter(Boolean).join(' · '), norme: 'WCAG 1.4.10 (reflow)' }));
+          respFindings({ ...a, rows: ko }, tab.url).forEach(f => { const idm = /(\d+)×(\d+) px/.exec(f.titre); const x = ko.find(k => idm && String(k.asked.w) === idm[1] && String(k.asked.h) === idm[2]) || ko[0]; constats.push({ ...f, source: '🌐 Normes web › 📱 Responsive', replay: { kind: 'responsive', id: x.id } }); });
         }
         row(label, nKo ? KO(nKo) : OK, esc(det.join(' · ')));
       } else if (k === 'free') {
@@ -192,13 +192,19 @@ async function pcRun(r, opts = {}) {
     finally { if (opId != null && typeof opEnd === 'function') opEnd(opId); }
   }
   const box = document.createElement('div'); sum.appendChild(box);
+  PC_SUM = [...sum.querySelectorAll('[data-pcsum] tbody tr')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())); PC_RESP_LAST = PC_RESP;
   if (constats.length) { const shot = await captureTab(tab.windowId).catch(() => null); pcConstatsRender(constats, box, tab, r, shot); }
-  else box.innerHTML = '<div class="meta" style="margin-top:6px">✅ Aucun constat sur cette page pour les contrôles choisis.</div>';
+  else {
+    box.innerHTML = '<div class="meta" style="margin-top:6px">✅ Aucun constat sur cette page pour les contrôles choisis.</div><div class="acts" data-pcnoc></div>';
+    const sm = PC_SUM, rs2 = PC_RESP;
+    if (typeof modReportBar === 'function') modReportBar(box.querySelector('[data-pcnoc]'), () => ({ ctx: { module: 'Page', title: 'Contrôles de la page — ' + (r.name || r.page), url: tab.url, rule: r.page, summary: sm, resp: rs2 }, tab, list: [] }));
+  }
   sum.__constats = constats;
   return sum;
 }
 
 // ---------- Constats de la page : bug par constat, bugs cochés, 📍 localisation, copie Jira, CSV (comme l'accessibilité) ----------
+let PC_SUM = null, PC_RESP_LAST = null; // synthèse et analyse responsive du dernier lancement (rapport d'exécution complet)
 const PC_COL = { Critique: '#b91c1c', Bloquante: '#b91c1c', Majeure: '#ea580c', Mineure: '#2563eb', Info: '#6b7280' };
 const PC_ST = { todo: '<b style="color:#b45309">⏳ à valider</b>', ok: '<b style="color:#15803d">✅ validé</b>', no: '<b style="color:#6b7280">✖ rejeté</b>' };
 const PC_RP = { conf: '<div style="color:#b91c1c;font-size:11px">🔁 confirmé au rejeu</div>', gone: '<div style="color:#15803d;font-size:11px">🔁 non reproduit</div>', run: '<div style="font-size:11px">🔁 rejeu…</div>' };
@@ -249,11 +255,12 @@ async function pcAnnotatedShot(tab, pick) {
   return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
 }
 function pcConstatsRender(list, out, tab, r, shot) {
+  const sm = PC_SUM, rsp = PC_RESP_LAST;
   const draw = () => {
     const nOk = list.filter(c => c.state === 'ok').length, nTodo = list.filter(c => c.state === 'ok' && !c.bug).length;
     out.innerHTML = `<div style="margin-top:8px"><b>📋 Constats de la page</b> <span class="meta">${list.length} constat(s) · ${nOk} validé(s) — 🔁 rejoue pour confirmer, 🎯 choisis l’élément à indiquer dans le bug, ✅ valide puis 🐞</span></div>${pcConstatsTableHtml(list, true)}
       <div class="acts"><button data-pcrpall>🔁 Rejouer les constats cochés</button><button data-pcokall>✅ Valider les cochés</button><button class="primary" data-pcall ${nTodo ? '' : 'disabled title="Aucun constat validé sans bug"'}>🐞 Créer les bugs des constats validés (${nTodo})</button><button data-pccp>📋 Copier pour Jira</button><button data-pccsv>⬇ CSV</button></div><div class="meta" data-pcmsg></div>`;
-    if (typeof modReportBar === 'function') modReportBar(out.querySelector('.acts'), () => ({ ctx: { module: 'Page', title: 'Contrôles de la page — ' + (r.name || r.page), url: tab.url, rule: r.page }, tab,
+    if (typeof modReportBar === 'function') modReportBar(out.querySelector('.acts'), () => ({ ctx: { module: 'Page', title: 'Contrôles de la page — ' + (r.name || r.page), url: tab.url, rule: r.page, summary: sm, resp: rsp }, tab,
       list: list.map(c => ({ ...c, sel: c.sel || (c.loc && c.loc.sel) || '', img: c.img || (c.loc && c.loc.img) || '' })) }));
   };
   const msg = (t) => { const m = out.querySelector('[data-pcmsg]'); if (m) m.textContent = t; };
@@ -262,7 +269,7 @@ function pcConstatsRender(list, out, tab, r, shot) {
     const an = { type: 'Contrôle de page', titre: `[Page ${String(r.name || r.page).slice(0, 40)}][${c.source.replace(/^\S+\s/, '')}] ${String(c.titre).slice(0, 110)}`, gravite: (c.gravite === 'Critique' ? 'Critique' : c.gravite) + ' (à qualifier)', preconditions: '',
       repro: `1. Ouvrir ${tab.url}\n2. Contrôle « ${c.source} » de la règle de page « ${r.name || r.page} »${c.loc ? `\n3. Repérer l’élément : ${c.loc.label}${c.loc.sel ? ' (' + c.loc.sel + ')' : ''}` : c.preuve ? `\n3. Repérer « ${c.preuve} »` : ''}`, attendu: c.attendu || c.titre, obtenu: (c.obtenu || c.titre) + locTxt, url: tab.url,
       preuves: [`Règle de page « ${r.name || r.page} » (${r.page})`, c.rp === 'conf' ? 'Constat confirmé au rejeu du contrôle' : 'Constat validé par la testeuse', c.loc ? `Localisation choisie : ${c.loc.label}${c.loc.sel ? ' — sélecteur ' + c.loc.sel : ''}` : (c.preuve ? `Preuve sur la page : « ${c.preuve} »` : 'Pas de localisation précise'), (c.loc && c.loc.img) ? 'Capture jointe : élément du bug encadré en rouge' : shot ? 'Capture jointe : page contrôlée' : 'Pas de capture'],
-      screenshot: (c.loc && c.loc.img) || shot || null, etape: 0, env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: tab.url } };
+      screenshot: (c.loc && c.loc.img) || shot || null, etape: 0, env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: tab.url } };
     return typeof bugWithGlobal === 'function' ? bugWithGlobal(an, 'Tableau global des constats de la page « ' + (r.name || r.page) + ' »', pcConstatsTableHtml(list, false)) : an;
   };
   const picked = () => [...out.querySelectorAll('[data-pcck]:checked')].map(x => +x.dataset.pcck);

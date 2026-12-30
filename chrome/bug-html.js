@@ -34,17 +34,17 @@ ${(Array.isArray(d.images) && d.images.length ? d.images : (d.shot ? [d.shot] : 
   const seen = new Set(), globals = [];
   // un bug seul = fiche individuelle, sans le tableau global des constats ; le tableau global n'apparaît que dans l'export de plusieurs bugs
   list.forEach(d => { if (list.length === 1 && !(d.report && d.report.edits && d.report.edits.includeGlobal)) return; if (d.globalHtml && !seen.has(d.globalHtml)) { seen.add(d.globalHtml); globals.push(d); } });
-  const when = new Date().toLocaleString('fr-FR');
+  const when = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${bugEsc(title || (list.length === 1 ? list[0].id + ' — ' + list[0].title : list.length + ' bugs'))}</title>
 <style>body{font:13px system-ui,Segoe UI,Arial,sans-serif;margin:24px;color:#222;max-width:1100px}h1{font-size:20px}h2{font-size:16px;margin:18px 0 6px}h3{font-size:14px;margin:12px 0 4px}
 table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:left;vertical-align:top}table.kv th{width:150px;color:#555}
 pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px;font:12px ui-monospace,Consolas,monospace}img{max-width:100%;border:1px solid #ddd;border-radius:6px}
 section.bug{border:1px solid #e5e7eb;border-radius:10px;padding:8px 14px;margin:12px 0}section.global{border-top:3px solid #7c3aed;margin-top:22px;padding-top:6px}.meta{color:#666;font-size:12px}.tag{display:inline-block;background:#eef;border-radius:10px;padding:1px 7px;margin:2px;font-size:11px}
 ${css}</style></head><body>
-<h1>🐞 ${list.length === 1 ? 'Bug ' + bugEsc(list[0].id) : bugEsc(list.length) + ' bugs'} — QA Agent</h1><p class="meta">Généré le ${bugEsc(when)}. ${list.length > 1 ? 'Fiches des bugs puis tableau global de la page testée.' : 'Fiche individuelle du bug.'}</p>
+<h1>🐞 ${list.length === 1 ? 'Bug ' + bugEsc(list[0].id) : bugEsc(list.length) + ' bugs'} — QA007</h1><p class="meta">Généré le ${bugEsc(when)}. ${list.length > 1 ? 'Fiches des bugs puis tableau global de la page testée.' : 'Fiche individuelle du bug.'}</p>
 ${list.map(fiche).join('\n')}
 ${globals.map(d => `<section class="global"><h2>📊 ${bugEsc(d.globalTitle || 'Tableau global de la page')}</h2>${d.url ? `<p class="meta">Page : ${bugEsc(d.url)}</p>` : ''}${d.globalHtml}</section>`).join('\n')}
-<p class="meta">Détecté par QA Agent (recette). À joindre au ticket Jira si besoin.</p></body></html>`;
+<p class="meta">Détecté par QA007 (recette). À joindre au ticket Jira si besoin.</p></body></html>`;
 }
 
 /** Télécharge la version HTML des défauts (ids QA-ALM). */
@@ -133,7 +133,7 @@ ${(R.history || []).length ? `<details style="margin-top:6px"><summary>🕘 Hist
   const msg = (t) => { const m = box.querySelector('[data-be=msg]'); if (m) m.textContent = t; };
   const commit = async (final) => {
     read();
-    const at = new Date().toLocaleString('fr-FR');
+    const at = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
     await bugReportSave(id, (def) => { const r = def.report || { v: 0, final: false, edits: {}, history: [] }; if (!r.v) r.v = 1; r.edits = JSON.parse(JSON.stringify(st)); r.final = !!final; r.at = at; r.history = (r.history || []).filter(h => h.v !== r.v).concat([{ v: r.v, at, final: !!final, what: final ? 'finale' : 'brouillon' }]); def.report = r; Object.assign(R, r); });
     draw(); msg(final ? `🔒 V${R.v} enregistrée comme finale.` : `💾 V${R.v} enregistrée (brouillon).`);
   };
@@ -147,7 +147,7 @@ ${(R.history || []).length ? `<details style="margin-top:6px"><summary>🕘 Hist
       if (k === 'cdel') { read(); const i = Number(b.closest('[data-bc]').dataset.bc); st.custom.splice(i, 1); draw(); return; }
       if (k === 'save') await commit(false);
       else if (k === 'final') { const ok = typeof panelConfirm === 'function' ? await panelConfirm('🔒 Enregistrer ce rapport comme finale ? Il ne sera plus modifiable (une nouvelle version reste possible).', { ok: 'Finaliser', cancel: 'Annuler' }) : true; if (ok) await commit(true); }
-      else if (k === 'newv') { await bugReportSave(id, (def) => { const r = def.report; r.v += 1; r.final = false; r.history = (r.history || []).concat([{ v: r.v, at: new Date().toLocaleString('fr-FR'), final: false, what: 'dérivée de V' + (r.v - 1) }]); Object.assign(R, r); }); draw(); msg(`🆕 V${R.v} ouverte (brouillon dérivé).`); }
+      else if (k === 'newv') { await bugReportSave(id, (def) => { const r = def.report; r.v += 1; r.final = false; r.history = (r.history || []).concat([{ v: r.v, at: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), final: false, what: 'dérivée de V' + (r.v - 1) }]); Object.assign(R, r); }); draw(); msg(`🆕 V${R.v} ouverte (brouillon dérivé).`); }
       else if (k === 'html') { if (!R.final) await commit(false); await downloadDefectsHtml([id]); }
     } catch (e) { msg('⚠ ' + e.message); }
   });

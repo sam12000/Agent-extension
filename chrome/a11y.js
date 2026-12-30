@@ -7,7 +7,7 @@ const A11Y_TAGS = {
   best: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 };
 // Réglages d'accessibilité (Options → ♿ Accessibilité) — partageables en mode équipe
-const A11Y_DEFAULTS = { enabled: true, tool: 'axe', version: '2.2', level: 'AA', best: false, categories: [], exclude: '', impactMin: 'serious', auto: 'off', incomplete: true, design: 'auto', keyboard: true, reader: true };
+const A11Y_DEFAULTS = { enabled: true, proofEach: true, tool: 'axe', version: '2.2', level: 'AA', best: false, categories: [], exclude: '', impactMin: 'serious', auto: 'off', incomplete: true, design: 'auto', keyboard: true, reader: true };
 const A11Y_CATEGORIES = {
   'cat.color': 'Couleurs et contrastes', 'cat.text-alternatives': 'Alternatives textuelles (images, icônes)', 'cat.forms': 'Formulaires et libellés',
   'cat.aria': 'ARIA', 'cat.name-role-value': 'Noms accessibles, rôles, états', 'cat.structure': 'Structure (titres, listes, landmarks)',
@@ -250,7 +250,7 @@ async function a11yProbe(tabId) {
 function a11yAccessHelp(p) {
   const u = p.url || '';
   if (!/^https?:/.test(u)) return `Cette page ne peut pas être analysée (${u || 'adresse inconnue'}) : ouvre une page du site en http / https.`;
-  return `Chrome refuse à l’extension l’accès à cette page (« ${p.err} »). À faire : chrome://extensions → QA Agent → Détails → « Accès au site » = « Sur tous les sites » (pas « Au clic »), puis recharge la page (F5) et relance. Si le message persiste, une stratégie d’entreprise ou une extension de sécurité bloque probablement les extensions sur ${new URL(u).host} : demande à l’IT d’autoriser l’extension.`;
+  return `Chrome refuse à l’extension l’accès à cette page (« ${p.err} »). À faire : chrome://extensions → QA007 → Détails → « Accès au site » = « Sur tous les sites » (pas « Au clic »), puis recharge la page (F5) et relance. Si le message persiste, une stratégie d’entreprise ou une extension de sécurité bloque probablement les extensions sur ${new URL(u).host} : demande à l’IT d’autoriser l’extension.`;
 }
 async function runAxeAudit(tabId, argsObj) {
   let lastErr = null;
@@ -366,7 +366,7 @@ function a11yAnomalyFrom(audit, v, extra = {}) {
     preuves: [`Règle axe-core : ${v.id} — ${v.helpUrl}`, ...nodes.slice(0, 5).map(n => `Élément en échec : ${n.sel || n.target} — ${String(n.html || '').slice(0, 300)}`)],
     screenshot: audit.screenshot || null,
     etape: 0,
-    env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: audit.url },
+    env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: audit.url },
     ...extra
   };
 }
@@ -412,7 +412,7 @@ function a11yHtml(r) {
   const checks = [
     ['Audit axe-core lancé', `niveau ${r.level || '?'}`, 'OK'],
     ['Règles conformes', `${r.passes} règle(s)`, 'OK'],
-    ...(r.verif && r.verif.checked ? [['Vérification anti faux positifs', `${r.verif.checked} constat(s) clavier / lecteur recontrôlé(s) : ${r.verif.dropped.length} écarté(s) comme faux positifs, ${r.verif.kept} confirmé(s)`, 'Info']] : []),
+    ...(r.verif && (r.verif.checked || (r.verif.double && r.verif.double.tested)) ? [['Vérification anti faux positifs', `${r.verif.checked} constat(s) clavier / lecteur recontrôlé(s) : ${r.verif.dropped.length} écarté(s) comme faux positifs, ${r.verif.kept} confirmé(s)` + (r.verif.double && r.verif.double.tested ? ` · double vérification du focus (mesure élargie + clavier simulé Tab + feuilles de style) : ${r.verif.double.confirmed} confirmé(s), ${r.verif.double.dropped} écarté(s), ${r.verif.double.undecided} non tranché(s)` : '') + (r.verif.toCheck && r.verif.toCheck.length ? ` · ${r.verif.toCheck.length} point(s) non prouvé(s), à vérifier à la main (non comptés comme constats) : ${r.verif.toCheck.slice(0, 3).map((t) => t.sel).join(' ; ')}` : ''), 'Info']] : []),
     ...(r.kbd ? [['Navigation au clavier', `${r.kbd.focusable} élément(s) atteignable(s) · lien d’évitement ${r.kbd.skipLink ? 'oui' : 'non repéré'}`, 'Info']] : []),
     ...(r.reader ? [['Parcours lecteur d’écran', `${r.reader.announcements} annonce(s) · ${r.reader.landmarks} repère(s) · ${r.reader.liveRegions} zone(s) dynamique(s)`, 'Info']] : []),
     ['Types de bugs (fusionnés par page)', r.violations.length ? `${r.violations.length} type(s), ${items.length} localisation(s) (${detail})` : 'aucun', r.violations.length ? 'Écart' : 'OK'],
@@ -485,7 +485,7 @@ async function a11yLocate(tabId, payload) {
 }
 
 function a11yMarkdown(r, o = {}) {
-  const L = [`# Audit d’accessibilité — ${r.url}`, '', `- Date : ${new Date().toLocaleString('fr-FR')}`, `- Niveau : ${r.level}${r.rules ? ' (règles : ' + r.rules.join(', ') + ')' : ''}`, `- Moteur : axe-core ${r.testEngine}`, `- Règles conformes : ${r.passes}`, `- Règles en violation : ${r.violations.length}`, ''];
+  const L = [`# Audit d’accessibilité — ${r.url}`, '', `- Date : ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`, `- Niveau : ${r.level}${r.rules ? ' (règles : ' + r.rules.join(', ') + ')' : ''}`, `- Moteur : axe-core ${r.testEngine}`, `- Règles conformes : ${r.passes}`, `- Règles en violation : ${r.violations.length}`, ''];
   if (r.violations.length) {
     L.push('| Type de bug | Impact | Localisations | Description | Critères liés (WCAG · RGAA) |', '|---|---|---|---|---|');
     r.violations.forEach(v => L.push(`| [${v.id}](${v.helpUrl}) | ${IMPACT_FR[v.impact] || v.impact} | ${v.count} | ${axeFr(v).replace(/\|/g, '/')} | ${typeof a11yLinkedCrit === 'function' ? a11yLinkedCrit(v).text.replace(/\|/g, '/') : v.tags.join(', ')} |`));

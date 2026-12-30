@@ -183,7 +183,7 @@ function mockRuleOf(g, sc, bodyOverride) {
 }
 const mockUrlRe = (r) => (r.host ? 'https?://' + r.host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '[^/]+') + r.path;
 function mockPlaywright(rules) {
-  const L = ["import { test } from '@playwright/test';", '', '// Simulations (mock) générées par QA Agent — à adapter : les réponses sont des exemples réduits et masqués.', "test.beforeEach(async ({ page }) => {"];
+  const L = ["import { test } from '@playwright/test';", '', '// Simulations (mock) générées par QA007 — à adapter : les réponses sont des exemples réduits et masqués.', "test.beforeEach(async ({ page }) => {"];
   rules.forEach(r => {
     L.push(`  // ${r.m} ${r.host}${r.path.replace(/\[\^\/\]\+/g, ':id').replace(/\\/g, '')} — ${(MOCK_SC[r.sc] || [r.sc])[0]}`);
     L.push(`  await page.route(new RegExp(${JSON.stringify('^' + mockUrlRe(r) + '(\\?.*)?$')}), async (route) => {`);
@@ -197,7 +197,7 @@ function mockPlaywright(rules) {
   return L.join('\n');
 }
 function mockMsw(rules) {
-  const L = ["import { http, HttpResponse, delay } from 'msw';", '', '// Simulations (mock) générées par QA Agent — réponses réduites et masquées, à compléter.', 'export const handlers = ['];
+  const L = ["import { http, HttpResponse, delay } from 'msw';", '', '// Simulations (mock) générées par QA007 — réponses réduites et masquées, à compléter.', 'export const handlers = ['];
   rules.forEach(r => {
     const verb = r.m === '*' ? 'all' : r.m.toLowerCase();
     L.push(`  http.${verb}(${JSON.stringify('https://' + r.host + r.path.replace(/\[\^\/\]\+/g, ':id').replace(/\\/g, ''))}, async () => {`);
@@ -213,7 +213,7 @@ function mockMsw(rules) {
 function mockMapMd(groups, sel) {
   const byPage = new Map();
   groups.forEach(g => g.trig.forEach(t => { const pk = t.page || '/'; if (!byPage.has(pk)) byPage.set(pk, new Map()); const m = byPage.get(pk); const k = t.ev ? `${t.ev.type} « ${t.ev.label || t.ev.sel} »` : (t.kind === 'chargement' ? 'au chargement de la page' : 'sans action de l’utilisateur'); if (!m.has(k)) m.set(k, { focus: t.focus, calls: [] }); m.get(k).calls.push(g); }));
-  const L = ['# Carte des événements et des appels API', '', '_Générée par QA Agent. Les valeurs sensibles ne sont pas relevées._', ''];
+  const L = ['# Carte des événements et des appels API', '', '_Générée par QA007. Les valeurs sensibles ne sont pas relevées._', ''];
   byPage.forEach((evs, page) => {
     L.push(`## Page ${page}`, '');
     evs.forEach((v, k) => {
@@ -230,7 +230,7 @@ function mockDownload(name, text, type) {
 }
 
 // ---------------- Interface ----------------
-async function openMockCard() {
+async function openMockApiCard() {
   const FS = 'border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0';
   const card = add('plan card-in', `<h3>🪄 Mock API — événements, appels et simulations</h3>
     <div class="meta">Sans IA. Observe les appels réseau de la page ouverte, les relie à l’action qui les a déclenchés (clic, formulaire, saisie), au champ qui avait le focus et à la page, puis <b>propose ce qu’il faut simuler</b>. Aucun appel n’est modifié tant que vous n’appliquez pas de simulation.</div>
@@ -308,5 +308,5 @@ async function openMockCard() {
   card.__mockApi = { groups: () => groups, rules: rulesNow, sel, on };
   return card;
 }
-const _mkBtn = typeof document !== 'undefined' && document.getElementById('mockBtn');
-if (_mkBtn) _mkBtn.onclick = () => openMockCard();
+const _mkBtn = typeof document !== 'undefined' && document.getElementById('mockApiBtn');
+if (_mkBtn) _mkBtn.onclick = () => openMockApiCard();

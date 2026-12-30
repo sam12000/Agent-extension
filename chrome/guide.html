@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guide d’utilisation — agent samQA extension</title>
+<title>Guide d’utilisation — QA007</title>
 <style>
 :root{--red:#e31e24;--violet:#7c3aed;--ink:#1d1d1d;--mut:#6b6b6b;--bd:#e3e3e6;--bg:#f6f6f7;--card:#fff;--code:#f3f0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ink:#ececec;--mut:#a3a3a3;--bd:#3a3a3e;--bg:#18181b;--card:#222226;--code:#2e2640}}
@@ -13,11 +13,11 @@ body{margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:va
 header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 header b{font-size:17px}header input{flex:1;min-width:200px;max-width:420px;border:0;border-radius:8px;padding:7px 10px;font-size:14px}
 header a{color:#fff;font-size:13px}
-.wrap{display:grid;grid-template-columns:250px 1fr;max-width:1180px;margin:0 auto;gap:24px;padding:20px}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:24px;padding:20px 64px 20px 20px}
 nav{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto;font-size:13.5px}
 nav a{display:block;color:var(--ink);text-decoration:none;padding:4px 8px;border-radius:6px}nav a:hover,nav a.on{background:var(--code)}
 nav .grp{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;margin:12px 8px 2px}
-main section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 22px;margin-bottom:16px}
+main svg{max-width:100%}main pre{overflow-x:auto;max-width:100%}main img{max-width:100%;height:auto}main section{overflow-wrap:anywhere;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px 22px;margin-bottom:16px}
 main section.hide{display:none}
 /* Sections dépliables : on clique le titre ; le corps se replie */
 .fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;border-radius:8px;margin:-4px -6px 0;padding:4px 6px}
@@ -46,14 +46,14 @@ ol,ul{padding-left:22px;margin:6px 0}li{margin:3px 0}
 .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--violet);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .chk li{list-style:none;margin-left:-20px}.chk input{margin-right:8px}
 mark{background:#fde68a;color:#1d1d1d}
-@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding:14px 12px}main section{padding:14px 14px}table{display:block;overflow-x:auto}nav{position:static;max-height:none}}
 @media print{header,nav{display:none}.wrap{display:block}main section{break-inside:avoid;border:0}}
 </style>
-<script src="theme-init.js"></script><script src="ui-theme.js"></script>
+<script src="i18n-data.js"></script><script src="i18n-samqa.js"></script><script src="i18n.js"></script><script src="theme-init.js"></script><script src="ui-theme.js"></script>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<header><button class="back" id="back" type="button" title="Retour à la page précédente" aria-label="Retour">←</button><b>🤖 agent samQA extension — Guide d’utilisation <small id="ver" class="ver"></small></b><input id="q" type="search" placeholder="Rechercher dans le guide (ex. yopmail, rejeu, contraste)…" aria-label="Rechercher dans le guide"><a href="options.html">⚙ Options</a><a href="#" id="print">🖨 Imprimer / PDF</a><span class="tools"><button type="button" id="foldAll" title="Déplier ou replier toutes les sections">⇕ Tout déplier</button></span></header>
+<header><button class="back" id="back" type="button" title="Retour à la page précédente" aria-label="Retour">←</button><b>🤖 QA007 — Guide d’utilisation <small id="ver" class="ver"></small></b><input id="q" type="search" placeholder="Rechercher dans le guide (ex. yopmail, rejeu, contraste)…" aria-label="Rechercher dans le guide"><a href="options.html">⚙ Options</a><a href="#" id="print">🖨 Imprimer / PDF</a><span class="tools"><button type="button" id="foldAll" title="Déplier ou replier toutes les sections">⇕ Tout déplier</button></span></header>
 <div class="wrap">
 <nav id="toc" aria-label="Sommaire">
   <div class="grp">Démarrer</div>
@@ -63,7 +63,7 @@ mark{background:#fde68a;color:#1d1d1d}
   <div class="grp">Exécuter</div>
   <a href="#executer">Exécuter et lire les résultats</a><a href="#vitesse">Vitesse d’exécution</a><a href="#accessibilite">Accessibilité</a><a href="#tracking">Tracking (exploratoire / ciblé)</a><a href="#juridique">Agent juridique</a><a href="#versions">Versions (référence / comparaison)</a><a href="#controles-page">Contrôles par page</a><a href="#qa-alm">QA-ALM : projets, modules, E2E</a><a href="#bugs-html">Bugs en version HTML</a><a href="#figma-mode">Avec ou sans Figma</a><a href="#performance">Performance</a><a href="#pas">Numéro des pas</a><a href="#construire">Construire un scénario</a><a href="#agents">Agents et parcours E2E</a><a href="#ihm-copie">🎨 IHM : page copiée</a>
 <a href="#libre-compris">🧪 Mode libre : compréhension</a>
-<a href="#yopmail">Comptes yopmail et création de compte</a><a href="#arret">Arrêter, corriger, relancer</a><a href="#sessions">Sessions</a><a href="#epingler">Épingler l’agent</a>
+<a href="#yopmail">Comptes yopmail et création de compte</a><a href="#arret">Arrêter, corriger, relancer</a><a href="#sessions">Sessions</a><a href="#discret">🫥 Mode discret pendant l’exécution</a><a href="#mock-reseau">🧪 Mock réseau : simuler, retarder ou couper des appels</a><a href="#responsive">📱 Responsive : tester les dimensions</a><a href="#langue">🌐 Langue de l’outil et traduction</a><a href="#sans-ia">🔒 Modules grisés : fonctionnement sans IA</a><a href="#epingler">Épingler l’agent</a>
   <div class="grp">Industrialiser</div>
   <a href="#apprendre">Apprendre par démonstration</a><a href="#scenarios">Scénarios, rejeu, programmation</a><a href="#n8n">n8n et exécution sans Chrome</a><a href="#depot">Dépôt local</a><a href="#equipe">Mode équipe</a><a href="#modeles-ia">Modèles d’IA</a><a href="#maj-agents">MAJ des agents et skills</a><a href="#mecanicien">Mécanicien 🔧</a>
   <div class="grp">Nouveautés</div>
@@ -127,7 +127,7 @@ mark{background:#fde68a;color:#1d1d1d}
 
 
 <section id="premiers-pas">
-  <h1>Bienvenue dans QA Agent</h1>
+  <h1><img src="icons/logo-phare.gif" alt="Logo QA007" width="64" height="64" style="border-radius:9px;vertical-align:middle;margin-right:10px">Bienvenue dans QA007</h1>
   <p class="lead">L’extension transforme une US Jira en cas de test, les exécute sous tes yeux sur le site de recette et produit rapports et fiches d’anomalie. Jira et Figma sont uniquement consultés ; aucune base de données ; les mots de passe ne sont jamais envoyés à l’IA.</p>
   <h3>Checklist de démarrage (10 minutes)</h3>
   <ul class="chk">
@@ -278,6 +278,11 @@ mark{background:#fde68a;color:#1d1d1d}
   <p>Sous chaque audit, le <b>tableau global</b> réunit tous les constats (axe-core, ⌨ clavier, 🔊 lecteur d’écran) avec leur type, impact, critère WCAG et nombre de localisations ; boutons <b>CSV (Excel)</b> et <b>Markdown</b>, et 📍 pour localiser les éléments d’une ligne. Le rapport d’exécution en contient un seul pour toutes les pages auditées.</p>
   <p><b>🌐 Tableau global sur la page</b> affiche dans la page testée un panneau récapitulatif et tous les repères numérotés (⌨ pointillés longs, 🔊 pointillés courts, trait plein pour axe-core), filtrables par type ; un clic sur une ligne ou un repère donne le détail, ✕ efface tout. Dans la restitution lecteur d’écran, <b>Suivre sur la page</b> entoure l’élément lu pendant l’écoute.</p>
   <div class="warn">Ce sont des simulations à partir du code de la page : un test réel avec NVDA, JAWS ou VoiceOver et une tabulation à la main restent nécessaires (pièges clavier, annonces dynamiques, voix réelle).</div>
+  <p><b>Double vérification du focus clavier (3.194.1) :</b> avant de signaler « focus invisible », l’agent mesure le changement visible sur l’élément, ses pseudo-éléments, ses parents, ses frères et son libellé, répète la mesure avec la navigation au clavier simulée (touche Tab, pour les sites qui n’affichent le focus qu’après Tab), puis exige la preuve dans les feuilles de style que le contour est supprimé sans remplacement. Si une feuille d’un autre domaine est illisible, le point est listé « à vérifier à la main » et n’est pas compté comme constat. Le rapport indique combien de constats ont été confirmés, écartés ou non tranchés.</p>
+<h3>Preuve avant / après</h3>
+<p>Chaque étape d’exécution et chaque constat d’un module est accompagné d’une capture <b>avant</b> (page telle que trouvée) et <b>après</b> (élément entouré en rouge ; pour un constat de focus clavier, le focus est appliqué à l’élément). Ces captures apparaissent dans la colonne Preuve des rapports et dans la section « Preuve avant / après » des fiches d’anomalies HTML. Case « 📸 Preuve avant / après par constat » cochée par défaut ; 12 constats avec élément au plus par rapport.</p>
+<h3>Tableau d’exécution des autres modules</h3>
+<p>Les modules Exploratoire, Cyber, IHM, Pied de page légal, Page et Responsive proposent le bouton « 📋 Tableau d’exécution » : pour chaque constat, localisation (📍 et lien), preuve avant / après, rejeu, confirmation, validation puis création du bug dans QA-ALM, comme pour l’accessibilité. Tracking, Performance, Mécanique, Explorateur et E2E ne l’ont pas encore.</p>
 </section>
 
 <section id="tracking">
@@ -450,9 +455,9 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="entete">
   <h2>🧭 En-tête allégé et mes modules</h2>
   <ul><li><b>Deux lignes</b> : en haut l’agent actif et les commandes globales (⚙ agents, ⋯ réglages rapides, 🔍 recherche, ❓ guide, 🗂 sessions, ↺ nouvelle conversation) ; en dessous les familles de modules et QA-ALM.</li>
-  <li><b>Familles</b> : <b>▶ Exécuter</b> (parcours E2E, construire, multi-onglets, versions, épingler), <b>🔎 Contrôler</b> (accessibilité avec son niveau, juridique, cyber, tracking, IHM, page), <b>🧰 Outils</b> (comptes de test, Playwright, pages testées, apprentissage). Chaque module y est décrit en une phrase ; un liseré vert signale un module ouvert. Échap ou un clic ailleurs referme la liste.</li>
+  <li><b>Familles</b> : <b>▶ Exécuter</b> (parcours E2E, construire, multi-onglets, versions, épingler), <b>🔎 Contrôler</b> (accessibilité avec son niveau, juridique, cyber, tracking, IHM, page), <b>🧰 Outils</b> (comptes de test, Playwright, pages testées, mock réseau, apprentissage). Chaque module y est décrit en une phrase ; un liseré vert signale un module ouvert. Échap ou un clic ailleurs referme la liste.</li>
   <li><b>Ouverts</b> : chaque module ouvert dans la session a son raccourci sous les familles ; ✕ le ferme (sa session est supprimée) et un module fermé disparaît de l’en-tête.</li>
-  <li><b>Sans doublon</b> : le logo et le nom QA Agent ne sont plus répétés (le navigateur les affiche déjà au-dessus du panneau), l’agent actif n’apparaît que dans l’en-tête, et le mécanicien s’ouvre par 🧰 Outils → 🔧 (ou 🔍) au lieu d’une icône flottante.</li>
+  <li><b>Sans doublon</b> : le logo et le nom QA007 ne sont plus répétés (le navigateur les affiche déjà au-dessus du panneau), l’agent actif n’apparaît que dans l’en-tête, et le mécanicien s’ouvre par 🧰 Outils → 🔧 (ou 🔍) au lieu d’une icône flottante.</li>
   <li><b>Modules ouverts</b> : fond propre et liseré d’accent ; flèche de repli en icône, de taille homogène.</li>
   <li><b>⋯ Réglages rapides</b> : avec ou sans Figma, rythme d’exécution, replier tous les modules, supprimer les sessions des modules.</li>
   <li><b>Options de ce lancement</b> (verrouillage de l’environnement, paiement, panier) : regroupées sur une ligne qui résume l’état ; le paiement autorisé reste affiché en rouge.</li>
@@ -470,7 +475,7 @@ mark{background:#fde68a;color:#1d1d1d}
 
 <section id="pages-testees">
   <h2>📑 Pages testées : repérer quel module teste quelle page</h2>
-  <ul><li><b>Repère dans la page</b> : chaque onglet ouvert ou testé par l’agent affiche en bas à gauche un repère « 🧪 QA Agent » avec les modules qui l’ont testé et leur retour (⏳ en cours, ✅ conforme, ❌ écarts, ✔ terminé). Clic sur le bandeau pour le replier, ✕ pour le masquer jusqu’au prochain chargement. Il est invisible pour les tests, l’audit d’accessibilité et l’agent (shadow DOM fermé) et il est masqué le temps des captures d’écran.</li>
+  <ul><li><b>Repère dans la page</b> : chaque onglet ouvert ou testé par l’agent affiche en bas à gauche un repère « 🧪 QA007 » avec les modules qui l’ont testé et leur retour (⏳ en cours, ✅ conforme, ❌ écarts, ✔ terminé). Clic sur le bandeau pour le replier, ✕ pour le masquer jusqu’au prochain chargement. Il est invisible pour les tests, l’audit d’accessibilité et l’agent (shadow DOM fermé) et il est masqué le temps des captures d’écran.</li>
   <li><b>Bouton 📑 de l’en-tête</b> : liste des pages repérées (titre, adresse, heure), modules et retours ; 👁 va à l’onglet, 🧹 retire le repère ; « Repère visible dans les pages » à décocher pour ne garder que la liste.</li>
   <li>Modules repérés : ▶ Exécution (verdict du cas), 🎯 Page, 🛡 Cyber, ♿ Accessibilité, ⚖️ Juridique, 🏷 Tracking, 🎨 IHM, ⏱ Performance.</li></ul>
 </section>
@@ -505,8 +510,8 @@ mark{background:#fde68a;color:#1d1d1d}
   <h2>🤖 Automatisation : du cas validé au test Playwright de la CI</h2>
   <p><b>Le dépôt de la CI reste la référence.</b> Le module sert de pont dans les deux sens, en 4 temps :</p>
   <ol>
-  <li><b>① Importer le dépôt</b> (« 📥 Importer le dépôt ») : un <b>.zip</b> du dépôt GitLab / GitHub (ou des fichiers <code>.spec.ts</code>). QA Agent lit les tests (titre, identifiant, étiquettes, étapes), le dossier de tests (<code>testDir</code>), la CI détectée et la baseURL. Rien n’est modifié dans le dépôt. « 🗑 Oublier le dépôt » l’efface de l’extension.</li>
-  <li><b>② Voir où en sont les cas</b> : chaque cas validé est rapproché des tests par son <b>identifiant dans le titre</b> (sinon par titre identique). <b>🟢 dans le dépôt</b> · <b>📤 exporté, à confirmer</b> · <b>🆕 à transférer</b>. Colonne CI : résultat du dernier import de résultats (<code>playwright.json</code> ou <code>junit.xml</code>). « ➕ Créer des cas depuis ces tests » transforme les tests du dépôt en cas lisibles (étapes déduites du code) pour les retrouver dans QA Agent.</li>
+  <li><b>① Importer le dépôt</b> (« 📥 Importer le dépôt ») : un <b>.zip</b> du dépôt GitLab / GitHub (ou des fichiers <code>.spec.ts</code>). QA007 lit les tests (titre, identifiant, étiquettes, étapes), le dossier de tests (<code>testDir</code>), la CI détectée et la baseURL. Rien n’est modifié dans le dépôt. « 🗑 Oublier le dépôt » l’efface de l’extension.</li>
+  <li><b>② Voir où en sont les cas</b> : chaque cas validé est rapproché des tests par son <b>identifiant dans le titre</b> (sinon par titre identique). <b>🟢 dans le dépôt</b> · <b>📤 exporté, à confirmer</b> · <b>🆕 à transférer</b>. Colonne CI : résultat du dernier import de résultats (<code>playwright.json</code> ou <code>junit.xml</code>). « ➕ Créer des cas depuis ces tests » transforme les tests du dépôt en cas lisibles (étapes déduites du code) pour les retrouver dans QA007.</li>
   <li><b>③ Transférer</b> : « ⬆ Transférer dans le dépôt existant » exporte <b>uniquement les cas absents</b> (ou cochés avec « inclure ») dans <code>&lt;testDir&gt;/qa-agent/</code>, un fichier par cas, avec <code>TRANSFERT.md</code> (liste, étapes de la demande de fusion) et <code>transfert.json</code>. Aucun test ni fichier de config existant n’est touché. « 📦 Projet complet » sert pour un <b>nouveau</b> dépôt (config + pipelines GitLab / GitHub + porte qualité).</li>
   <li><b>④ Confirmer</b> : après la fusion, ré-importe le dépôt (ou les résultats CI) : les cas exportés passent en 🟢 « dans le dépôt », et les réussis en « automatisé ».</li>
   </ol>
@@ -557,8 +562,7 @@ mark{background:#fde68a;color:#1d1d1d}
 </section>
 <section id="offres">
   <h2>💳 Offres et licence</h2>
-  <p>Essai gratuit de 3 jours : modules sans IA, un seul bloc utilisable par module, les autres sont grisés. Offre Pro (5 € par mois) : tous les modules, la moitié des blocs de chaque module utilisable, l’autre moitié grisée. Offre Complète (10 € par mois) : tous les blocs. Le bandeau en haut du panneau indique l’offre et le temps restant ; « Voir les offres » ouvre les offres et le champ de clé d’activation.</p>
-  <p>Les blocs hors de l’offre restent visibles mais grisés et verrouillés. Une clé d’activation est signée par l’éditeur et vérifiée hors ligne ; après l’essai, sans clé, les modules sont verrouillés (Options, guide et offres restent accessibles).</p>
+  <p>Cliquez sur « Voir les offres » (bandeau en haut du panneau), choisissez votre offre puis payez depuis le lien de paiement. Vous recevez une clé d’activation : collez-la dans le champ prévu, c’est terminé.</p>
 </section>
 
 <section id="qa-intelligent">
@@ -579,6 +583,41 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="arret">
   <h2>Arrêter, corriger, relancer</h2>
   <p>■ Stop arrête vraiment l’exécution, même si elle attendait une action manuelle, une confirmation ou une réponse de l’IA. La carte <b>⏹ Exécution arrêtée</b> propose <b>✏ Corriger le cas</b> (ouvert dans l’éditeur) puis <b>🔁 Relancer le test</b> (le cas repart du début, puis les suivants). Un cas arrêté est marqué ARRÊTÉ : son statut QA-ALM ne change pas.</p>
+</section>
+
+<section id="responsive">
+  <h2>📱 Responsive : tester les dimensions</h2>
+  <p>Dans le module Page, le contrôle Responsive teste la page sur des dimensions d’écran de 320 à 1920 px, par émulation d’appareil (permission facultative « debugger », Chrome seulement).</p>
+  <p>Le résultat est un tableau : dimension demandée, dimension mesurée, éléments qui débordent (entourés sur la capture) et remarques. Un rapport d’exécution est produit même sans constat.</p>
+  <p>Si l’émulation n’est pas possible, l’outil redimensionne la fenêtre ; une ligne en erreur indique alors la dimension qui n’a pas pu être mesurée.</p>
+</section>
+
+<section id="langue">
+  <h2>🌐 Langue de l’outil et traduction</h2>
+  <p>Options → Langue : le français et l’anglais sont intégrés à l’extension et fonctionnent sans IA. Le changement s’applique tout de suite à tout l’outil : panneau, Options, QA-ALM, guide, info-bulles, listes déroulantes et messages.</p>
+  <p>Les 80 autres langues sont traduites à la demande : par le modèle d’IA s’il est configuré, sinon par le traducteur intégré à Chrome quand il est disponible. Le résultat est mémorisé.</p>
+  <p>Jamais traduits : les textes du site testé, les noms que tu saisis, les valeurs des champs, les exports Gherkin et Playwright. Aucune donnée du site n’est envoyée à la traduction.</p>
+</section>
+
+<section id="sans-ia">
+  <h2>🔒 Modules grisés : fonctionnement sans IA</h2>
+  <p>Quand aucun modèle d’IA n’est configuré, les modules et blocs qui en ont besoin restent visibles mais grisés, avec un cadenas.</p>
+  <p>Un clic sur un élément grisé n’exécute rien : une bulle explique pourquoi et propose « Ouvrir les Options ». Dès qu’une IA est configurée, le grisage disparaît sans recharger.</p>
+  <p>Restent utilisables sans IA : audits d’accessibilité, juridique, cyber et tracking, contrôles de page, exploratoire, rejeu de scénarios enregistrés, comparaison de versions.</p>
+</section>
+
+<section id="discret">
+<h2>🪟 Fenêtre flottante</h2>
+<p>L’icône 🫥 de l’en-tête réduit tout l’agent (tous les modules) en une fenêtre que tu redimensionnes et déplaces comme tu veux ; le site testé garde toute sa largeur. Taille et position sont mémorisées. Recliquer l’icône dans la fenêtre réintègre l’agent au panneau latéral (si le panneau ne se rouvre pas, clique l’icône de l’extension). Chrome et Edge seulement.</p>
+</section>
+<section id="mock-reseau">
+  <h2>🧪 Mock réseau : simuler, retarder ou couper des appels</h2>
+  <p>Outils → Mock réseau intercepte les appels réseau de l’onglet actif pour tester les cas d’erreur du site de recette : API en erreur 500, liste vide, timeout, hors-ligne, réponse lente. Aucune IA n’est nécessaire.</p>
+  <p>Une règle = une méthode (ou toutes) + un motif d’URL (* remplace n’importe quoi, ex. */api/panier*) + une action : réponse simulée (statut, en-têtes, corps JSON, délai), panne réseau, redirection, modification des en-têtes de la requête, ou simple délai. La première règle qui correspond s’applique.</p>
+  <p>Étapes : choisir un modèle ou ajouter une règle, enregistrer, puis « Activer sur cet onglet » (le navigateur demande la permission « débogage » une seule fois). Le journal liste chaque appel intercepté ; « Désactiver » rend les appels à la normale.</p>
+  <p>Garde-fous : refusé sur un hôte de production ; les appels Jira ne sont jamais interceptés ; le journal ne garde ni en-têtes, ni corps, ni valeurs de paramètres d’URL. Chrome affiche un bandeau « débogage en cours » tant que le mock est actif, et le mock s’arrête si l’onglet est fermé.</p>
+  <p><b>Complétion automatique :</b> une fois le mock activé sur l’onglet (même sans règle), la section « 📡 Appels observés » liste les appels XHR / fetch du site. Un clic sur un appel (ou « ➕ Règle ») ouvre une règle déjà remplie : méthode, motif d’URL (identifiants remplacés par *), statut, type de contenu et corps de la vraie réponse. Dans le formulaire, le menu « Compléter depuis un appel observé » et la saisie d’un motif connu remplissent aussi les champs. Relis le corps copié : il peut contenir des données personnelles. La liste reste en session et s’efface à la désactivation.</p>
+  <p>Les jeux de règles s’exportent et s’importent en JSON, et s’exportent en code Playwright (page.route) pour rejouer les mêmes cas en CI. Chrome et Edge seulement : Firefox n’a pas cette interface, les règles peuvent y être préparées et exportées mais pas appliquées.</p>
 </section>
 
 <section id="sessions">
@@ -611,7 +650,7 @@ mark{background:#fde68a;color:#1d1d1d}
 
 <section id="n8n">
   <h2>n8n et exécution sans Chrome</h2>
-  <p>Le workflow « QA Agent – Automatisation » (version 3) remplace la version précédente : résultats envoyés à l’exécutant, alertes d’erreur, exécution sans Chrome et US prêtes. Importer aussi « QA Agent – Erreurs ».</p>
+  <p>Le workflow « QA007 – Automatisation » (version 3) remplace la version précédente : résultats envoyés à l’exécutant, alertes d’erreur, exécution sans Chrome et US prêtes. Importer aussi « QA007 – Erreurs ».</p>
   <p>Facultatif : planning central (cron), diffusion e-mail/Teams/Slack, exécution sur serveur via le runner Playwright, veille des US prêtes. Import du workflow <code>qa-agent-automatisation.json</code>, puis Options → n8n. Un premier passage visible est nécessaire avant ☁️ Publier.</p>
 </section>
 
@@ -655,7 +694,7 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="maj">
   <h2>Mises à jour par version</h2>
   <p class="lead">Chaque version ajoute son entrée ici. La version affichée en haut de page est celle de l’extension installée.</p>
-  <div id="majList" data-no-i18n></div>
+  <div id="majList"></div>
 </section>
 
 <section id="lancer">
@@ -671,7 +710,7 @@ mark{background:#fde68a;color:#1d1d1d}
 <section id="notifications">
   <h2>Notifications e-mail</h2>
   <p>Renseigne ton adresse dans <b>Options → Automatisation n8n → « Mon e-mail »</b>. Tu reçois alors chaque résultat par e-mail, avec le rapport HTML en pièce jointe. En cas d'échec, l'administratrice est en copie. En mode équipe, si ce champ est vide, c'est l'adresse de ton compte membre connecté qui est utilisée.</p>
-  <p>Les erreurs d'exécution n8n (SMTP, nœud en échec…) font l'objet d'une alerte e-mail à l'administratrice, grâce au workflow « QA Agent – Erreurs ». Un résultat n'est jamais conservé par n8n.</p>
+  <p>Les erreurs d'exécution n8n (SMTP, nœud en échec…) font l'objet d'une alerte e-mail à l'administratrice, grâce au workflow « QA007 – Erreurs ». Un résultat n'est jamais conservé par n8n.</p>
 </section>
 
 <section id="modules">
@@ -723,15 +762,12 @@ mark{background:#fde68a;color:#1d1d1d}
 </div>
 <script src="guide.js"></script>
 <script src="team.js"></script>
-<script src="profile.js"></script>
 <script src="llm.js"></script>
 <script src="prompts.js"></script>
 <script src="knowledge.js"></script>
 <script src="bug-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
-<script src="i18n-en.js"></script>
-<script src="i18n-guide-en.js"></script>
-<script src="i18n.js"></script>
+<script src="zoom.js"></script>
 </body>
 </html>

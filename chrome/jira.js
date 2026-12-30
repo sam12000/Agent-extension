@@ -132,7 +132,7 @@ function adfToText(node, depth = 0) {
     case 'emoji': return node.attrs?.text || '';
     case 'inlineCard': case 'blockCard': return node.attrs?.url || '';
     case 'status': return '[' + (node.attrs?.text || '') + ']';
-    case 'date': return node.attrs?.timestamp ? new Date(+node.attrs.timestamp).toLocaleDateString('fr-FR') : '';
+    case 'date': return node.attrs?.timestamp ? new Date(+node.attrs.timestamp).toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) : '';
     case 'rule': return '\n---\n';
     case 'mediaSingle': case 'mediaGroup': case 'media': return '[image]';
     default: return kids(node);

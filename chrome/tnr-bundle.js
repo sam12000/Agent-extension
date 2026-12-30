@@ -180,7 +180,7 @@ function tnrBundle(suite, opts = {}) {
       'import { Page } from "@playwright/test";',
       'import { BasePage } from "./BasePage";',
       '',
-      '/** Page Object de « ' + pg.path.replace(/\*\//g, '') + ' » — généré par QA Agent depuis un rejeu réussi. À relire si le site a changé. */',
+      '/** Page Object de « ' + pg.path.replace(/\*\//g, '') + ' » — généré par QA007 depuis un rejeu réussi. À relire si le site a changé. */',
       'export class ' + pg.cls + ' extends BasePage {',
       '  constructor(page: Page) {',
       '    super(page, ' + JSON.stringify(pg.path) + ');',
@@ -201,7 +201,7 @@ function tnrBundle(suite, opts = {}) {
   // ---- Feature ----
   files['features/' + base + '.feature'] = [
     '# language: fr',
-    '# Généré par QA Agent le ' + new Date().toLocaleString('fr-FR') + ' — cas rejoués avec succès uniquement (verdict PASS)',
+    '# Généré par QA007 le ' + new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) + ' — cas rejoués avec succès uniquement (verdict PASS)',
     'Fonctionnalité: ' + title,
     '',
     ...features
@@ -223,7 +223,7 @@ function tnrReadme(base, title, included, skipped, suite) {
   return [
     '# Paquet TNR automatisé — ' + title,
     '',
-    'Généré par QA Agent. Cucumber (Gherkin en français) + Playwright (TypeScript).',
+    'Généré par QA007. Cucumber (Gherkin en français) + Playwright (TypeScript).',
     '',
     '## Contenu',
     '',
@@ -258,7 +258,7 @@ function tnrReadme(base, title, included, skipped, suite) {
     '',
     '- Seuls les cas rejoués avec succès sont inclus : leurs sélecteurs ont été observés sur le site.',
     '- Les cas inclus : ' + (included.length ? included.map(name).join(' ; ') : 'aucun') + '.',
-    skipped.length ? '- Cas non inclus (pas de rejeu réussi, ou manuel) : ' + skipped.map(name).join(' ; ') + '. Exécute-les une fois dans QA Agent pour les ajouter.' : '- Tous les cas de la suite sont inclus.',
+    skipped.length ? '- Cas non inclus (pas de rejeu réussi, ou manuel) : ' + skipped.map(name).join(' ; ') + '. Exécute-les une fois dans QA007 pour les ajouter.' : '- Tous les cas de la suite sont inclus.',
     '- Les variables mémorisées par l’IA pendant l’exécution d’origine ne sont pas reprises : une étape qui les utilise peut échouer.',
     '- Les identités yopmail générées pendant l’exécution d’origine ne sont pas reprises : prévois un compte fixe (TEST_EMAIL).',
     '- Les audits d’accessibilité (axe) ne sont pas inclus dans ce paquet.',

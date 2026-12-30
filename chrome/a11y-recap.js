@@ -76,7 +76,7 @@ function a11yRecapCard(audit, tab, focus, post) {
     if (!audit.screenshot) { try { const t = await chrome.tabs.get(tab.id); audit.screenshot = await captureTab(t.windowId); } catch (_) { /* onglet fermé : défaut sans capture */ } }
     let a = a11yAnomalyFrom(audit, audit.violations[r.vi]);
     a.repro = (a.repro || '') + `\nÉlément : ${r.sel}${r.rect ? ` (x ${r.rect.x}, y ${r.rect.y}, ${r.rect.w}×${r.rect.h} px)` : ''}${focus ? `\nRésultat lié au lancement du bloc : ${focus}` : ''}${r.note ? `\nNote de la testeuse : ${r.note}` : ''}${r.edited ? `\nConstat ajusté par la testeuse : ${r.constat}` : ''}\nConstat confirmé et validé par la testeuse (tableau d’exécution).`;
-    { const LK = typeof a11yLocHref === 'function' ? a11yLocHref(audit.url, r.sel, r.html) : { href: '' }; if (LK.href) a.repro += `\nLien vers la localisation : ${LK.href}`; if (typeof a11yLinkedCrit === 'function') a.repro += `\nCritères liés : ${a11yLinkedCrit(audit.violations[r.vi]).text}`; if (audit.proofs && audit.proofs[r.sel]) { a.screenshot = audit.proofs[r.sel]; if (typeof a11yProofMetaTxt === 'function' && a11yProofMetaTxt(audit, r.sel)) a.repro += '\n' + a11yProofMetaTxt(audit, r.sel); a.preuves = [...(a.preuves || []), 'Preuve : capture de l’élément ' + r.sel]; } }
+    { const LK = typeof a11yLocHref === 'function' ? a11yLocHref(audit.url, r.sel, r.html) : { href: '' }; if (LK.href) a.repro += `\nLien vers la localisation : ${LK.href}`; if (typeof a11yLinkedCrit === 'function') a.repro += `\nCritères liés : ${a11yLinkedCrit(audit.violations[r.vi]).text}`; if (audit.proofs && audit.proofs[r.sel]) { a.screenshot = audit.proofs[r.sel]; if (audit.proofsBefore && audit.proofsBefore[r.sel]) a.screenshotBefore = audit.proofsBefore[r.sel]; if (typeof a11yProofMetaTxt === 'function' && a11yProofMetaTxt(audit, r.sel)) a.repro += '\n' + a11yProofMetaTxt(audit, r.sel); a.preuves = [...(a.preuves || []), 'Preuve : capture de l’élément ' + r.sel]; } }
     if (typeof bugWithGlobal === 'function') a = bugWithGlobal(a, 'Tableau d’exécution — accessibilité', tb().outerHTML + (typeof a11yGlobalTableHtml === 'function' ? a11yGlobalTableHtml([audit]) : ''), '');
     const d = await createA11yDefect(a); rows.filter(x => x.vi === r.vi && x.conf === 'real' && x.val).forEach(x => { x.defect = d.id; }); return d.id;
   };
@@ -107,7 +107,7 @@ function a11yRecapCard(audit, tab, focus, post) {
       if (k === 'blkbug') {
         const list = rows.filter(x => !x.deleted && x.conf !== 'fp'); if (!list.length) { st('⚠ Aucun constat à exporter pour ce bloc.'); return; }
         const ctx = { module: 'Accessibilité', title: 'Bugs accessibilité' + (focus ? ' — bloc ' + focus : '') + ' — ' + (audit.url || tab.url || ''), url: audit.url || tab.url || '' };
-        const fs = list.map(x => ({ source: '♿ ' + x.norm.label, gravite: ({ critical: 'Critique', serious: 'Majeure', moderate: 'Mineure', minor: 'Info' })[x.impact] || 'Mineure', titre: (x.rule || '') + ' — ' + String(x.constat || '').slice(0, 120), attendu: x.attendu || '', obtenu: x.constat || '', norme: typeof a11yLinkedCrit === 'function' && x.item ? a11yLinkedCrit(x.item).text : x.norm.label, sel: x.sel || '', html: x.html || '', img: (audit.proofs && audit.proofs[x.sel]) || '' }));
+        const fs = list.map(x => ({ source: '♿ ' + x.norm.label, gravite: ({ critical: 'Critique', serious: 'Majeure', moderate: 'Mineure', minor: 'Info' })[x.impact] || 'Mineure', titre: (x.rule || '') + ' — ' + String(x.constat || '').slice(0, 120), attendu: x.attendu || '', obtenu: x.constat || '', norme: typeof a11yLinkedCrit === 'function' && x.item ? a11yLinkedCrit(x.item).text : x.norm.label, sel: x.sel || '', html: x.html || '', img: (audit.proofs && audit.proofs[x.sel]) || '', imgBefore: (audit.proofsBefore && audit.proofsBefore[x.sel]) || '' }));
         anoDownload(anomaliesFichesHtml(fs.map((f, i) => modAnomalyOf(ctx, f, i)), { title: ctx.title }), 'a11y-bugs-' + (String(focus || 'page').replace(/[^\w-]+/g, '-').slice(0, 40) || 'page') + '.html'); st('🐞 Rapport de bugs' + (focus ? ' du bloc ' + focus : '') + ' exporté (' + list.length + ' constat(s)).'); return;
       }
       if (k === 'fclear') { Object.keys(flt).forEach(x => delete flt[x]); redraw(); st(''); return; }
@@ -123,7 +123,7 @@ function a11yRecapCard(audit, tab, focus, post) {
       else if (k === 'brep' && r) await bugReportEditor(r.defect, el.querySelector('[data-ast]') || el.firstElementChild);
       else if (k === 'rej' && r) {
         b.disabled = true; st('↻ Relance de la règle ' + r.rule + '…');
-        const d = await a11yReplayRow(tab, r), hh = new Date().toLocaleTimeString('fr-FR');
+        const d = await a11yReplayRow(tab, r), hh = new Date().toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
         r.replayState = d.state; r.replay = (d.state === 'repro' ? '🔁 reproduit' : d.state === 'fixed' ? '✅ corrigé : non reproduit' : '❓ indéterminé : ' + d.why) + (d.via ? ' (' + d.via + ')' : '') + ' · ' + hh; redraw(); st(r.replay);
       }
       else if (k === 'allreal') { rows.forEach(x => { if (!x.conf) x.conf = 'real'; }); redraw(); }

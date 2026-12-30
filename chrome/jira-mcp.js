@@ -45,7 +45,7 @@ async function jiraMcpInit(cfg) {
   const key = (cfg.mcpUrl || '') + '|' + cfg.mcpAuth + '|' + (cfg.token || '').slice(-6);
   if (__jiraMcp && __jiraMcp.key === key && __jiraMcp.ready) return;
   __jiraMcp = { key };
-  await jiraMcpRpc(cfg, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'QA Agent (lecture seule)', version: '1' } });
+  await jiraMcpRpc(cfg, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'QA007 (lecture seule)', version: '1' } });
   await jiraMcpRpc(cfg, 'notifications/initialized', {}, true).catch(() => {});
   __jiraMcp.ready = true;
 }

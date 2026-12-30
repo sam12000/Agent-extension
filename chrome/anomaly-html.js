@@ -16,6 +16,8 @@ function anoNormalize(x, defaults) {
     preuves: (Array.isArray(a.preuves) ? a.preuves : []).slice(0, 30).map(p => anoClean(p, 600)),
     tentatives: (Array.isArray(a.tentatives) ? a.tentatives : []).slice(0, 5).map(p => anoClean(p, 400)),
     screenshot: typeof a.screenshot === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(a.screenshot) ? a.screenshot : null,
+    screenshotBefore: typeof a.screenshotBefore === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(a.screenshotBefore) ? a.screenshotBefore : null,
+    captures: (Array.isArray(a.captures) ? a.captures : []).filter(c => c && typeof c.img === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(c.img)).slice(0, 5).map(c => ({ label: anoClean(c.label || '', 120), img: c.img })),
     env: a.env && typeof a.env === 'object' ? a.env : null
   };
 }
@@ -23,14 +25,14 @@ function anoNormalize(x, defaults) {
 /** Fiche HTML autonome d'une anomalie. `ctx` : { title, source }. */
 function anomalyFicheHtml(x, ctx) {
   const a = anoNormalize(x, ctx && ctx.defaults), E = anoEsc, c = ctx || {};
-  const when = new Date().toLocaleString('fr-FR');
+  const when = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
   const kv = (k, v) => v === '' || v == null ? '' : `<tr><th>${E(k)}</th><td>${v}</td></tr>`;
   const env = a.env ? [a.env.navigateur, a.env.os, a.env.resolution].filter(Boolean).join(' · ') : (() => { try { return navigator.userAgent.replace(/^Mozilla\/5.0 /, '').slice(0, 120); } catch (_) { return ''; } })();
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${E((a.id ? a.id + ' — ' : '') + a.titre)}</title>
 <style>body{font:14px system-ui,Segoe UI,Arial,sans-serif;margin:24px auto;max-width:960px;color:#1f2937;padding:0 12px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #e5e7eb;padding-bottom:3px}
 table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e5e7eb;padding:5px 7px;text-align:left;vertical-align:top}th{width:170px;color:#555}pre{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;padding:8px;margin:4px 0}
 .bad{border-left:4px solid #dc2626;background:#fef2f2;padding:8px 10px;border-radius:4px}.good{border-left:4px solid #16a34a;background:#f0fdf4;padding:8px 10px;border-radius:4px}img{max-width:100%;border:1px solid #cbd5e1;border-radius:6px}.mut{color:#6b7280;font-size:12px}</style></head><body>
-<h1>🐞 ${E((a.id ? a.id + ' — ' : '') + a.titre)}</h1><div class="mut">Fiche d’anomalie générée par QA Agent le ${E(when)}${c.source ? ' · ' + E(c.source) : ''}</div>
+<h1>🐞 ${E((a.id ? a.id + ' — ' : '') + a.titre)}</h1><div class="mut">Fiche d’anomalie générée par QA007 le ${E(when)}${c.source ? ' · ' + E(c.source) : ''}</div>
 <h2>Synthèse</h2><table>${kv('Gravité', E(a.gravite))}${kv('Type', E(a.type))}${kv('Module', E(a.module || c.module || ''))}${kv('Exécution / cas', E(c.title || ''))}${kv('US / ticket', E(a.us))}${kv('Étape', E(a.etape))}${kv('Page', a.url ? (/^https?:\/\//.test(a.url) ? `<a href="${E(a.url)}">${E(a.url)}</a>` : E(a.url)) : '')}${kv('Environnement', E(env))}${kv('Statut', 'Ouverte — à déclarer dans l’outil de suivi')}</table>
 ${a.preconditions ? `<h2>Préconditions</h2><pre>${E(a.preconditions)}</pre>` : ''}
 ${a.repro ? `<h2>Étapes pour reproduire</h2><pre>${E(a.repro)}</pre>` : ''}
@@ -38,12 +40,12 @@ ${a.repro ? `<h2>Étapes pour reproduire</h2><pre>${E(a.repro)}</pre>` : ''}
 <h2>Résultat obtenu (non conforme)</h2><div class="bad">${E(a.obtenu || 'Non conforme')}</div>
 ${a.tentatives.length ? `<h2>Tentatives</h2><ol>${a.tentatives.map(t => `<li>${E(t)}</li>`).join('')}</ol>` : ''}
 ${a.preuves.length ? `<h2>Preuves</h2><ul>${a.preuves.map(p => `<li>${E(p)}</li>`).join('')}</ul>` : ''}
-${a.screenshot ? `<h2>Capture</h2><img src="${anoEsc(a.screenshot)}" alt="Capture de la page au moment de l’échec">` : ''}
+${a.screenshotBefore && a.screenshot ? `<h2>Preuve avant / après</h2><div style="display:flex;gap:12px;flex-wrap:wrap"><figure style="margin:0;flex:1 1 320px"><figcaption><b>Avant</b></figcaption><img src="${anoEsc(a.screenshotBefore)}" alt="Capture avant l’action ou le contrôle" style="max-width:100%"></figure><figure style="margin:0;flex:1 1 320px"><figcaption><b>Après</b></figcaption><img src="${anoEsc(a.screenshot)}" alt="Capture après l’action ou le contrôle (constat)" style="max-width:100%"></figure></div>` : a.screenshot ? `<h2>Capture</h2><img src="${anoEsc(a.screenshot)}" alt="Capture de la page au moment de l’échec">` : ''}
+${a.captures.length ? `<h2>Zooms sur les éléments en défaut</h2><div style="display:flex;gap:12px;flex-wrap:wrap">${a.captures.map(c => `<figure style="margin:0"><figcaption>${E(c.label)}</figcaption><img src="${anoEsc(c.img)}" alt="Zoom ${E(c.label)}" style="max-width:420px"></figure>`).join('')}</div>` : ''}
 <p class="mut">Aucun mot de passe ni jeton n’est inclus. Ce fichier n’a rien écrit dans Jira.</p></body></html>`;
 }
 
-async function anoDownload(text, name) {
-  if (typeof qaTrDoc === 'function') { try { text = await qaTrDoc(text, 'text/html'); } catch (_) {} }
+function anoDownload(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
   const l = document.createElement('a'); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

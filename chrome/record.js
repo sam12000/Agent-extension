@@ -72,7 +72,7 @@
   function showBadge() {
     if (badge) return;
     badge = document.createElement('div');
-    badge.textContent = '● Enregistrement QA Agent';
+    badge.textContent = '● Enregistrement QA007';
     badge.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#e31e24;color:#fff;font:600 12px system-ui;padding:4px 12px;border-radius:12px;box-shadow:0 2px 8px #0004;pointer-events:none';
     document.documentElement.appendChild(badge);
   }

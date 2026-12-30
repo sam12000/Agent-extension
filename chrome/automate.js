@@ -1,6 +1,6 @@
 // 🤖 Module Automatisation : scénarios validés « à automatiser », import / export pour Playwright et la CI/CD.
 //  Organisation : le DÉPÔT de la CI reste la référence des tests automatisés.
-//   ⬇ Import du dépôt (.zip ou fichiers .spec) → tests rapprochés des cas QA Agent par identifiant ou titre (🟢 dans le dépôt / 📤 exporté, à confirmer / 🆕 à transférer).
+//   ⬇ Import du dépôt (.zip ou fichiers .spec) → tests rapprochés des cas QA007 par identifiant ou titre (🟢 dans le dépôt / 📤 exporté, à confirmer / 🆕 à transférer).
 //   ⬆ Transfert incrémental : seuls les cas absents du dépôt sont exportés, dans <testDir>/qa-agent/, sans toucher aux tests existants, avec TRANSFERT.md pour la demande de fusion.
 //   Ré-importer le dépôt (ou les résultats CI) confirme le transfert.
 //  - Suivi par cas (stockage « autoPlan ») : statut (à automatiser / en cours / automatisé / abandonné), priorité, étiquettes (@smoke, @regression…), note.
@@ -52,7 +52,7 @@ if (skipped > maxSkipped) { console.error(\`❌ \${skipped} test(s) ignorés ou 
 if (passed + failed < minTests) { console.error('❌ Aucun test exécuté : le pipeline ne doit pas passer au vert à vide.'); process.exit(1); }
 console.log('✅ Porte qualité franchie.');
 `;
-const AUTO_GITLAB = `# Généré par QA Agent — pipeline Playwright.
+const AUTO_GITLAB = `# Généré par QA007 — pipeline Playwright.
 # Variables CI/CD à définir (Settings → CI/CD → Variables, masquées) : BASE_URL, TEST_EMAIL, TEST_PASSWORD.
 stages: [smoke, regression]
 default:
@@ -85,7 +85,7 @@ regression:
     - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
     - node scripts/qa-gate.mjs results/playwright.json
 `;
-const AUTO_GITHUB = `# Généré par QA Agent — pipeline Playwright.
+const AUTO_GITHUB = `# Généré par QA007 — pipeline Playwright.
 # Secrets / variables du dépôt : BASE_URL (variable), TEST_EMAIL, TEST_PASSWORD (secrets).
 name: Playwright
 on:
@@ -124,7 +124,7 @@ function autoProjectFiles(items, plan, baseUrl) {
   if (pkg) { try { const j = JSON.parse(pkg[1]); j.scripts = { ...j.scripts, 'test:smoke': 'playwright test --grep @smoke', 'test:regression': 'playwright test --grep @regression', gate: 'node scripts/qa-gate.mjs results/playwright.json' }; pkg[1] = JSON.stringify(j, null, 2); } catch (_) { /* package.json laissé tel quel */ } }
   return [...files, ['.gitlab-ci.yml', AUTO_GITLAB], ['.github/workflows/playwright.yml', AUTO_GITHUB], ['scripts/qa-gate.mjs', AUTO_GATE],
     ['automation-manifest.json', JSON.stringify(autoBatch(items, plan), null, 2)],
-    ['CI-LISEZMOI.md', `# Exploiter ces tests en CI/CD\n\n- **Étiquettes** : chaque test porte son identifiant et ses étiquettes dans son titre (@smoke, @regression, @P1…). \`npm run test:smoke\`, \`npm run test:regression\`.\n- **GitLab CI** (\`.gitlab-ci.yml\`) : \`smoke\` sur chaque demande de fusion, \`regression\` en planification ou à la demande (2 tranches parallèles). Rapport JUnit visible dans la MR.\n- **GitHub Actions** : smoke sur pull request, tout le reste en planifié ou manuel (filtre \`grep\` au lancement).\n- **Porte qualité** : \`scripts/qa-gate.mjs\` échoue si un test est en échec, si des tests sont ignorés / en fixme (\`QA_MAX_SKIPPED\`) ou si aucun test n’a tourné.\n- **Retour dans QA Agent** : module 🤖 Automatisation → « Importer des résultats CI » avec \`results/playwright.json\` ou \`results/junit.xml\`.\n- **Secrets** : BASE_URL, TEST_EMAIL, TEST_PASSWORD en variables CI masquées. Ne cible jamais la production avec des comptes réels.\n`]];
+    ['CI-LISEZMOI.md', `# Exploiter ces tests en CI/CD\n\n- **Étiquettes** : chaque test porte son identifiant et ses étiquettes dans son titre (@smoke, @regression, @P1…). \`npm run test:smoke\`, \`npm run test:regression\`.\n- **GitLab CI** (\`.gitlab-ci.yml\`) : \`smoke\` sur chaque demande de fusion, \`regression\` en planification ou à la demande (2 tranches parallèles). Rapport JUnit visible dans la MR.\n- **GitHub Actions** : smoke sur pull request, tout le reste en planifié ou manuel (filtre \`grep\` au lancement).\n- **Porte qualité** : \`scripts/qa-gate.mjs\` échoue si un test est en échec, si des tests sont ignorés / en fixme (\`QA_MAX_SKIPPED\`) ou si aucun test n’a tourné.\n- **Retour dans QA007** : module 🤖 Automatisation → « Importer des résultats CI » avec \`results/playwright.json\` ou \`results/junit.xml\`.\n- **Secrets** : BASE_URL, TEST_EMAIL, TEST_PASSWORD en variables CI masquées. Ne cible jamais la production avec des comptes réels.\n`]];
 }
 
 // ---- Import ----
@@ -258,13 +258,13 @@ function autoTransferFiles(items, plan, repo, baseUrl) {
   const dir = `${(repo && repo.testDir) || 'tests'}/qa-agent`; const tagged = items.map(x => autoTagged(x, plan[x.key])); const files = [];
   tagged.forEach((x, i) => { files.push([`${dir}/${autoSlug(items[i].c.id || items[i].c.title)}.spec.ts`, pwSpec([x])]); });
   const list = tagged.map((x, i) => `| ${items[i].c.id || ''} | ${String(x.c.title).replace(/\|/g, '/')} | ${files[i][0].split('/').pop()} | ${((plan[items[i].key] || {}).tags || []).map(t => '@' + t).join(' ')} | ${x.run ? 'exécution réelle' : 'squelette à compléter'} |`);
-  files.push(['TRANSFERT.md', `# Transfert de tests QA Agent → dépôt Playwright\n\nGénéré le ${new Date().toLocaleString('fr-FR')} · ${items.length} test(s) · dossier cible : \`${dir}/\`${baseUrl ? ' · BASE_URL : ' + baseUrl : ''}\n\n| ID | Titre | Fichier | Étiquettes | Origine |\n|---|---|---|---|---|\n${list.join('\n')}\n\n## À faire\n1. Copier le dossier \`${dir}/\` dans le dépôt (aucun fichier existant n’est modifié).\n2. \`npm ci && npx playwright test ${dir} --list\` : vérifier que les ${items.length} tests sont vus.\n3. Compléter les squelettes (ce qui est marqué \`test.fixme\`), puis \`npx playwright test ${dir}\` en local.\n4. Ouvrir la demande de fusion ; le pipeline existant (\`--grep @smoke\`) prend les tests étiquetés.\n5. Après fusion : QA Agent → 🤖 Automatisation → ré-importer le dépôt (ou les résultats CI) pour confirmer le transfert.\n\nComptes et adresses : variables CI (BASE_URL, TEST_EMAIL, TEST_PASSWORD), jamais dans les fichiers.\n`]);
+  files.push(['TRANSFERT.md', `# Transfert de tests QA007 → dépôt Playwright\n\nGénéré le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} · ${items.length} test(s) · dossier cible : \`${dir}/\`${baseUrl ? ' · BASE_URL : ' + baseUrl : ''}\n\n| ID | Titre | Fichier | Étiquettes | Origine |\n|---|---|---|---|---|\n${list.join('\n')}\n\n## À faire\n1. Copier le dossier \`${dir}/\` dans le dépôt (aucun fichier existant n’est modifié).\n2. \`npm ci && npx playwright test ${dir} --list\` : vérifier que les ${items.length} tests sont vus.\n3. Compléter les squelettes (ce qui est marqué \`test.fixme\`), puis \`npx playwright test ${dir}\` en local.\n4. Ouvrir la demande de fusion ; le pipeline existant (\`--grep @smoke\`) prend les tests étiquetés.\n5. Après fusion : QA007 → 🤖 Automatisation → ré-importer le dépôt (ou les résultats CI) pour confirmer le transfert.\n\nComptes et adresses : variables CI (BASE_URL, TEST_EMAIL, TEST_PASSWORD), jamais dans les fichiers.\n`]);
   files.push(['transfert.json', JSON.stringify({ format: 'qa-agent-transfer', exportedAt: new Date().toISOString(), targetDir: dir, tests: items.map((x, i) => ({ id: x.c.id || '', title: tagged[i].c.title, file: files[i][0] })) }, null, 2)]);
   if (!repo || (!repo.ci.gitlab && !repo.ci.github)) { files.push(['ci/gitlab-ci.exemple.yml', AUTO_GITLAB], ['ci/github-playwright.exemple.yml', AUTO_GITHUB], ['scripts/qa-gate.mjs', AUTO_GATE]); }
   return files;
 }
 
-/** TypeScript → JavaScript (CommonJS) pour les constructions produites par QA Agent (import, types simples, config). */
+/** TypeScript → JavaScript (CommonJS) pour les constructions produites par QA007 (import, types simples, config). */
 function auToJs(t) {
   return String(t)
     .replace(/^import AxeBuilder from '([^']+)';/gm, "const AxeBuilder = require('$1').default;")
@@ -276,7 +276,7 @@ function auToJs(t) {
 const auJsPath = (p) => p.replace(/\.spec\.ts$/, '.spec.js').replace(/^playwright\.config\.ts$/, 'playwright.config.js');
 /** Plan de test lisible (Markdown) des cas et scénarios choisis. */
 function auMd(B, plan) {
-  const L = [`# Plan de test — ${new Date().toLocaleDateString('fr-FR')}`, '', `${B.cs.length} cas, ${B.sc.length} scénario(s) choisis pour l’automatisation Playwright.`, ''];
+  const L = [`# Plan de test — ${new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`, '', `${B.cs.length} cas, ${B.sc.length} scénario(s) choisis pour l’automatisation Playwright.`, ''];
   const steps = (arr) => { L.push('| # | Action | Résultat attendu |', '|---|---|---|'); (arr || []).forEach((s, i) => L.push(`| ${i + 1} | ${String(s.action || s.title || '').replace(/\|/g, '/')} | ${String(s.expected || '').replace(/\|/g, '/')} |`)); L.push(''); };
   B.cs.forEach(x => { const m = plan[x.key] || {}; L.push(`## ${x.c.id ? x.c.id + ' — ' : ''}${x.c.title || x.key}`, '', `Source : ${x.src} · ${x.run ? 'exécuté (' + (x.run.verdict || '') + ')' : 'squelette'}${(m.tags || []).length ? ' · ' + m.tags.map(t => '@' + t).join(' ') : ''}`, ''); if (x.c.preconditions) L.push(`Préconditions : ${x.c.preconditions}`, ''); steps(x.c.steps || (x.run && x.run.steps)); });
   B.sc.forEach(x => { L.push(`## Scénario — ${x.c.title}`, '', `${x.src} · ${x.ready}`, ''); (x.sc.suite.testCases || []).forEach(t => { L.push(`### ${t.id ? t.id + ' — ' : ''}${t.title || ''}`, ''); steps(t.steps); }); });
@@ -288,7 +288,7 @@ const AU_FMT = {
   project: ['📦 Projet complet prêt pour la CI', 'Scripts + configuration + package.json + GitHub Actions / GitLab CI (zip).'],
   xfer: ['⬆ Transfert dans le dépôt existant', 'Zip incrémental : un fichier par cas dans <dossier de tests>/qa-agent/, sans toucher à l’existant.'],
   md: ['📝 Plan de test lisible (Markdown)', 'Étapes et résultats attendus, pour relecture ou revue.'],
-  lot: ['🗂 Lot de cas (JSON ou CSV)', 'Format QA Agent réimportable (cas seulement).'],
+  lot: ['🗂 Lot de cas (JSON ou CSV)', 'Format QA007 réimportable (cas seulement).'],
   results: ['🧾 Résultats d’exécution (JSON)', 'Format proche du reporter JSON de Playwright.'],
   backup: ['💾 Sauvegarde des scénarios (JSON)', 'Réimportable avec leurs étapes et leur rejeu.']
 };
@@ -413,11 +413,11 @@ async function auBdd(B, plan, cfg, base) {
   };
   const flat = [];
   units.forEach(u => {
-    const L = ['# language: fr', `# Généré par QA Agent le ${new Date().toLocaleString('fr-FR')} — ${u.cases.length} scénario(s) Gherkin.`, '# Les scénarios s’enchaînent dans la même page (prérequis d’abord) : ne pas les lancer isolément.', '', `@qa-agent`, `Fonctionnalité: ${bdClean(u.name) || 'Parcours'}`, ''];
+    const L = ['# language: fr', `# Généré par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} — ${u.cases.length} scénario(s) Gherkin.`, '# Les scénarios s’enchaînent dans la même page (prérequis d’abord) : ne pas les lancer isolément.', '', `@qa-agent`, `Fonctionnalité: ${bdClean(u.name) || 'Parcours'}`, ''];
     u.cases.forEach((c, ci) => {
       if (!u.shared || ci === 0) cls = 'HomePage';
       const lines = []; let prev = '';
-      const line = (kw, text, code, pending) => { const body = pending ? "return 'pending'; // TODO : cas jamais rejoué avec succès dans QA Agent — compléter le Page Object" : code; const t = reg(kw, text, body); const k = kw === 'Alors' ? 'Alors' : prev === kw ? 'Et' : kw === 'Soit' ? 'Soit' : 'Quand'; lines.push(`    ${k} ${t}`); prev = kw; };
+      const line = (kw, text, code, pending) => { const body = pending ? "return 'pending'; // TODO : cas jamais rejoué avec succès dans QA007 — compléter le Page Object" : code; const t = reg(kw, text, body); const k = kw === 'Alors' ? 'Alors' : prev === kw ? 'Et' : kw === 'Soit' ? 'Soit' : 'Quand'; lines.push(`    ${k} ${t}`); prev = kw; };
       const first = (c.steps[0] || { acts: [] }).acts[0];
       if (c.startUrl && c.injectStart && !(c.ran && first && first.t === 'goto')) {
         const origin = (() => { try { return new URL(c.startUrl).origin; } catch (_) { return ''; } })(), u2 = pwsUrl(c.startUrl, origin), pth = (() => { try { return new URL(c.startUrl).pathname; } catch (_) { return c.startUrl; } })();
@@ -467,12 +467,12 @@ async function auBdd(B, plan, cfg, base) {
       "BeforeAll(async () => { browser = await chromium.launch({ headless: process.env.HEADED !== '1', executablePath: process.env.CHROMIUM_PATH || undefined }); });",
       'Before(async function (this: CustomWorld, { pickle }) {', '  if (shared.uri !== pickle.uri) {', '    await shared.context?.close();', '    shared.context = await browser.newContext({ baseURL: process.env.BASE_URL });', '    shared.page = await shared.context.newPage();', '    shared.uri = pickle.uri;', '  }', '  this.context = shared.context!;', '  this.page = shared.page!;', '});',
       'After(async function (this: CustomWorld, { result }) {', '  if (result?.status === Status.FAILED) this.attach(await this.page.screenshot(), \'image/png\');', '});', 'AfterAll(async () => { await shared.context?.close(); await browser?.close(); });', ''].join('\n')],
-    ['cucumber.js', ["// Configuration Cucumber : TypeScript via ts-node, rapports HTML / JSON / JUnit.", 'const base = {', "  requireModule: ['ts-node/register'],", "  require: ['src/support/**/*.ts', 'src/steps/**/*.ts'],", "  paths: ['features/**/*.feature'],", "  format: ['progress-bar', 'html:reports/cucumber.html', 'json:reports/cucumber.json', 'junit:reports/cucumber.xml']", '};', 'module.exports = {', "  default: { ...base, tags: 'not @a-completer' }, // exclut les scénarios jamais rejoués avec succès dans QA Agent", '  all: base // npm run test:all : tous les scénarios (les @a-completer restent pending)', '};', ''].join('\n')],
+    ['cucumber.js', ["// Configuration Cucumber : TypeScript via ts-node, rapports HTML / JSON / JUnit.", 'const base = {', "  requireModule: ['ts-node/register'],", "  require: ['src/support/**/*.ts', 'src/steps/**/*.ts'],", "  paths: ['features/**/*.feature'],", "  format: ['progress-bar', 'html:reports/cucumber.html', 'json:reports/cucumber.json', 'junit:reports/cucumber.xml']", '};', 'module.exports = {', "  default: { ...base, tags: 'not @a-completer' }, // exclut les scénarios jamais rejoués avec succès dans QA007", '  all: base // npm run test:all : tous les scénarios (les @a-completer restent pending)', '};', ''].join('\n')],
     ['package.json', JSON.stringify({ name: 'qa-agent-cucumber-playwright', private: true, scripts: { test: 'cucumber-js', 'test:smoke': "cucumber-js --tags '@smoke'", 'test:headed': 'HEADED=1 cucumber-js', 'test:all': 'cucumber-js -p all' }, devDependencies: { '@cucumber/cucumber': '^10.9.0', '@playwright/test': V, '@types/node': '^20.14.0', dotenv: '^16.4.5', 'ts-node': '^10.9.2', typescript: '^5.5.0', ...(a11y ? { '@axe-core/playwright': '^4.10.0' } : {}) } }, null, 2)],
     ['tsconfig.json', JSON.stringify({ compilerOptions: { target: 'ES2020', module: 'commonjs', strict: true, esModuleInterop: true, skipLibCheck: true, resolveJsonModule: true, types: ['node'] }, include: ['src/**/*.ts'] }, null, 2)],
     ['.env.example', `BASE_URL=${base || 'https://www.site.fr'}\nTEST_EMAIL=\nTEST_PASSWORD=\n`],
     ['.gitignore', 'node_modules/\n.env\nreports/\n'],
-    ['README.md', [`# Tests BDD (Cucumber + Playwright) générés par QA Agent`, '', `- \`features/\` : ${feats.length} fichier(s) .feature (Gherkin en français)`, '- `src/steps/qa-agent.steps.ts` : définitions d’étapes (stepdefs) en TypeScript', `- \`src/pages/\` : ${used.length} Page Object(s) (POM) — locators et actions Playwright`, '- `src/support/` : monde Cucumber (navigateur Playwright) et variables', '', '## Lancer', '', '1. `npm install` puis `npx playwright install chromium`', '2. Copier `.env.example` en `.env` (BASE_URL, TEST_EMAIL, TEST_PASSWORD)', '3. `npm test` (rapports dans `reports/`)', '', '## À savoir', '', '- Les scénarios d’un même .feature s’enchaînent dans la même page (prérequis d’abord, état partagé) : ne pas les lancer isolément.', '- Scénarios `@a-completer` : cas jamais rejoués avec succès dans QA Agent ; leurs étapes sont `pending` et exclues par défaut (`npm run test:all` pour les voir).', '- Page courante des étapes : déduite des navigations (goto) et des contrôles d’URL ; si un clic change de page sans contrôle d’URL, l’élément suivant est rangé dans le Page Object précédent — à déplacer à la main.', '- Les contrôles « attendu » sans assertion enregistrée sont des commentaires (vérification manuelle), pas des tests verts garantis.', '- Aucun mot de passe dans les fichiers : comptes via variables d’environnement.', ''].join('\n')]
+    ['README.md', [`# Tests BDD (Cucumber + Playwright) générés par QA007`, '', `- \`features/\` : ${feats.length} fichier(s) .feature (Gherkin en français)`, '- `src/steps/qa-agent.steps.ts` : définitions d’étapes (stepdefs) en TypeScript', `- \`src/pages/\` : ${used.length} Page Object(s) (POM) — locators et actions Playwright`, '- `src/support/` : monde Cucumber (navigateur Playwright) et variables', '', '## Lancer', '', '1. `npm install` puis `npx playwright install chromium`', '2. Copier `.env.example` en `.env` (BASE_URL, TEST_EMAIL, TEST_PASSWORD)', '3. `npm test` (rapports dans `reports/`)', '', '## À savoir', '', '- Les scénarios d’un même .feature s’enchaînent dans la même page (prérequis d’abord, état partagé) : ne pas les lancer isolément.', '- Scénarios `@a-completer` : cas jamais rejoués avec succès dans QA007 ; leurs étapes sont `pending` et exclues par défaut (`npm run test:all` pour les voir).', '- Page courante des étapes : déduite des navigations (goto) et des contrôles d’URL ; si un clic change de page sans contrôle d’URL, l’élément suivant est rangé dans le Page Object précédent — à déplacer à la main.', '- Les contrôles « attendu » sans assertion enregistrée sont des commentaires (vérification manuelle), pas des tests verts garantis.', '- Aucun mot de passe dans les fichiers : comptes via variables d’environnement.', ''].join('\n')]
   ];
   return { files: [...feats, ['src/steps/qa-agent.steps.ts', sd.join('\n')], ...files, ...support], nFeatures: feats.length, nScenarios: units.reduce((n, u) => n + u.cases.length, 0), nSteps: steps.size, nPoms: used.length, pending: units.reduce((n, u) => n + u.cases.filter(c => !c.ran).length, 0) };
 }
@@ -528,7 +528,7 @@ async function openAutomateCard() {
   const stOf = (x) => (plan[x.key] || {}).status || '';
   const isSkel = (x) => isScn(x) ? x.ready === '✎ squelette' : !x.run;
   const drawRepo = () => {
-    q('repoinfo').innerHTML = repo ? `✔ <b>${repo.tests.length} test(s)</b> dans ${repo.files.length} fichier(s) · importé le ${esc(new Date(repo.importedAt).toLocaleString('fr-FR'))} (${esc(repo.source)})<br>Dossier de tests : <code>${esc(repo.testDir || 'tests')}</code>` : 'Aucun dépôt importé : sans lui, tous les tests sont « 🆕 à transférer ».';
+    q('repoinfo').innerHTML = repo ? `✔ <b>${repo.tests.length} test(s)</b> dans ${repo.files.length} fichier(s) · importé le ${esc(new Date(repo.importedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} (${esc(repo.source)})<br>Dossier de tests : <code>${esc(repo.testDir || 'tests')}</code>` : 'Aucun dépôt importé : sans lui, tous les tests sont « 🆕 à transférer ».';
     q('repotests').hidden = !repo; if (!repo) return; q('rtn').textContent = `(${repo.tests.length})`;
     q('rtl').innerHTML = `<table class="ihm" style="font-size:12px;width:100%"><tbody>${repo.tests.map(t => { const ci = ciMap[autoNorm(t.title)]; return `<tr><td>${t.mode !== 'test' ? '🟠 ' + t.mode + ' ' : ''}<b>${esc(t.id || '')}</b> ${esc(String(t.title).slice(0, 60))}<div class="meta">${esc(t.file)}</div></td><td>${ci ? (ci.status === 'passed' ? '🟢' : ci.status === 'failed' ? '🔴' : '⚪') : '—'}</td></tr>`; }).join('')}</tbody></table>`;
   };
@@ -555,7 +555,7 @@ async function openAutomateCard() {
     if (!q('base').value) { const u = items.find(x => (x.run && x.run.startUrl) || (x.c && x.c.startUrl)); try { q('base').value = new URL((u.run && u.run.startUrl) || u.c.startUrl).origin; } catch (_) { q('base').value = (repo && repo.baseURL) || ''; } }
     const f = q('filter').value, F = cfg.blocks.follow, del = cfg.blocks.del;
     const vis = items.map((x, i) => ({ x, i, m: plan[x.key] || {}, d: dOf(x) })).filter(r => f === 'all' || (f === 'todo' ? ['todo', 'wip', 'done'].includes(stOf(r.x)) : (stOf(r.x) || 'undec') === f));
-    const dl = { in: (d) => `🟢 dans le dépôt<div class="meta">${esc(d.t.file)}${d.t.mode !== 'test' ? ' · 🟠 ' + d.t.mode : ''}</div>`, sent: (d) => `📤 exporté le ${esc(new Date(d.at).toLocaleDateString('fr-FR'))}<div class="meta">à confirmer</div>`, todo: (d) => '🆕 à transférer' + (d.part ? `<div class="meta">${d.part}/${d.tot} cas déjà dans le dépôt</div>` : '') };
+    const dl = { in: (d) => `🟢 dans le dépôt<div class="meta">${esc(d.t.file)}${d.t.mode !== 'test' ? ' · 🟠 ' + d.t.mode : ''}</div>`, sent: (d) => `📤 exporté le ${esc(new Date(d.at).toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}<div class="meta">à confirmer</div>`, todo: (d) => '🆕 à transférer' + (d.part ? `<div class="meta">${d.part}/${d.tot} cas déjà dans le dépôt</div>` : '') };
     q('list').innerHTML = vis.length ? `<table class="ihm" style="font-size:12px;width:100%"><thead><tr><th title="Ce test sera automatisé et exporté">🎭 Automatiser</th><th title="Ne pas automatiser ce test">🚫 Écarter</th><th>Cas / scénario</th>${F ? '<th>Décision</th><th>Étiquettes</th><th>Dépôt</th><th>CI</th>' : ''}${del ? '<th>🗑</th>' : ''}</tr></thead><tbody>${vis.map(({ x, i, m, d }) => { const ci = m.ci || ciOf(x.c), s = stOf(x); return `<tr style="${s === 'drop' ? 'opacity:.55' : ''}"><td style="text-align:center"><input type="checkbox" data-aua="${i}" ${['todo', 'wip', 'done'].includes(s) ? 'checked' : ''} style="width:auto"></td><td style="text-align:center"><input type="checkbox" data-aue="${i}" ${s === 'drop' ? 'checked' : ''} style="width:auto"></td>
       <td title="${esc(x.src)}">${isScn(x) ? '🗂 ' : ''}<b>${esc(x.c.id || '')}</b> ${esc(String(x.c.title || x.key).slice(0, 55))}<div class="meta">${isScn(x) ? esc(x.ready) : (x.run ? '▶ exécuté ' + esc(x.run.verdict || '') : '✎ squelette')} · ${esc(x.src)}</div></td>
       ${F ? `<td><select data-aus="${i}">${Object.entries(AUTO_STATUS).map(([k, l]) => `<option value="${k}" ${s === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
@@ -609,8 +609,8 @@ async function openAutomateCard() {
       if (!repo) { q('st').textContent = '⚠ Importe d’abord le dépôt.'; return; }
       const have = new Set(items.map(x => autoNorm(x.c.title)));
       const cases = repo.tests.filter(t => t.mode !== 'skip' && !have.has(autoNorm(t.title)) && !items.some(x => t.id && x.c.id === t.id)).map((t, i) => ({ id: t.id || `PW-${String(i + 1).padStart(3, '0')}`, title: t.title.replace(/\s*@[\w-]+/g, '').trim() || t.title, startUrl: /^https?:/.test(t.url) ? t.url : '', preconditions: '', data: '', priority: (t.tags.find(x => /^P\d$/i.test(x)) || 'P2').toUpperCase(), type: 'Nominal', status: 'validated', criteria: [], steps: t.steps.length ? t.steps.map(s => ({ action: s.action, expected: s.expected })) : [{ action: 'Voir le test ' + t.file + ':' + t.line, expected: '' }], fromPlaywright: t.file }));
-      if (!cases.length) { q('st').textContent = 'Tous les tests du dépôt ont déjà un cas dans QA Agent.'; return; }
-      const sc = await saveScenario({ name: 'Playwright CI — ' + new Date().toLocaleDateString('fr-FR'), description: 'Cas créés depuis les tests du dépôt (lecture des étapes, code d’origine inchangé dans le dépôt)', suite: { generatedAt: new Date().toISOString(), request: 'Import dépôt Playwright', reply: '', stories: [], uncovered: [], testCases: cases } });
+      if (!cases.length) { q('st').textContent = 'Tous les tests du dépôt ont déjà un cas dans QA007.'; return; }
+      const sc = await saveScenario({ name: 'Playwright CI — ' + new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')), description: 'Cas créés depuis les tests du dépôt (lecture des étapes, code d’origine inchangé dans le dépôt)', suite: { generatedAt: new Date().toISOString(), request: 'Import dépôt Playwright', reply: '', stories: [], uncovered: [], testCases: cases } });
       await draw(); q('st').textContent = `✔ ${cases.length} cas créé(s) dans le scénario « ${sc.name} » (étapes déduites du code ; le test du dépôt reste la référence).`; return;
     }
     if (k === 'dodel') {
@@ -677,7 +677,7 @@ async function openAutomateCard() {
       for (const f of fl) { if (/\.zip$/i.test(f.name)) files.push(...await autoUnzip(new Uint8Array(await f.arrayBuffer()))); else files.push({ path: f.webkitRelativePath || f.name, text: await f.text() }); }
       const r = await autoImportRepo(files, fl.length === 1 ? fl[0].name : fl.length + ' fichiers'); await draw();
       const inRepo = items.filter(x => autoRepoMatch(x.c, r)).length;
-      q('st').textContent = `✔ ${r.tests.length} test(s) lu(s) dans ${r.files.length} fichier(s) ; ${inRepo} cas QA Agent retrouvé(s) dans le dépôt (les transferts « exportés » sont confirmés).`;
+      q('st').textContent = `✔ ${r.tests.length} test(s) lu(s) dans ${r.files.length} fichier(s) ; ${inRepo} cas QA007 retrouvé(s) dans le dépôt (les transferts « exportés » sont confirmés).`;
     } catch (e) { q('st').textContent = '❌ ' + e.message; }
   };
   q('file').onchange = async () => {
@@ -697,7 +697,7 @@ async function openAutomateCard() {
       } else {
         const cases = autoParseImport(text, f.name);
         const suite = { generatedAt: new Date().toISOString(), request: 'Import ' + f.name, reply: '', stories: [], uncovered: [], testCases: cases.map(c => ({ ...c, status: 'validated', criteria: [], automatable: true })) };
-        const sc = await saveScenario({ name: 'Import ' + f.name.replace(/\.[^.]+$/, '') + ' — ' + new Date().toLocaleDateString('fr-FR'), description: 'Lot importé dans le module Automatisation', suite });
+        const sc = await saveScenario({ name: 'Import ' + f.name.replace(/\.[^.]+$/, '') + ' — ' + new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')), description: 'Lot importé dans le module Automatisation', suite });
         cases.forEach(c => { if (c.automation) plan[c.id] = { status: c.automation.status || 'todo', tags: c.automation.tags || [], note: c.automation.note || '' }; });
         await autoSave(plan); await draw();
         q('st').textContent = `✔ ${cases.length} cas importé(s) dans le scénario « ${sc.name} » (cas validés, prêts à rejouer puis à transférer).`;

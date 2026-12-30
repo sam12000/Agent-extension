@@ -2,7 +2,7 @@
 // L'état est persisté dans chrome.storage.local pour survivre aux navigations.
 (() => {
   if (window.top !== window) return;
-  if (window.__SMOKE_RUNNER__) return; // déjà chargé (injection à la demande)
+  if (window.__SMOKE_RUNNER__) return; // déjà chargé (manifeste + injection pour un site hors des sites autorisés)
   window.__SMOKE_RUNNER__ = true;
   if (!window.__SMOKE__) return;
   const { SCENARIO } = window.__SMOKE__;
@@ -183,9 +183,9 @@
         .sum{padding:4px 10px;font-size:11px;color:#bbb;border-bottom:1px solid #333}
         .log{flex:0 1 38%;min-height:36px;overflow:auto;padding:6px 10px;border-top:1px solid #333;color:#bbb;font-family:ui-monospace,monospace;font-size:11px}
       </style>
-      <div class="p" id="pan"><div class="h"><span title="Glisse la barre pour déplacer · coin bas-droit pour redimensionner · double-clic : position d’origine">Smoke Runner</span><span><button id="pause" title="Mettre en pause entre deux étapes">⏸</button> <button id="skip" title="Passer l’étape suivante">⏭</button> <button id="stop" title="Arrêter le parcours">Stop</button> <button class="x" id="hide" title="Masquer le panneau (le parcours continue)">✕</button></span></div>
+      <div class="p" id="pan"><div class="h"><span title="Glisse la barre pour déplacer · coin bas-droit pour redimensionner · double-clic : position d’origine">QA007</span><span><button id="pause" title="Mettre en pause entre deux étapes">⏸</button> <button id="skip" title="Passer l’étape suivante">⏭</button> <button id="stop" title="Arrêter le parcours">Stop</button> <button class="x" id="hide" title="Masquer le panneau (le parcours continue)">✕</button></span></div>
       <div class="sum" id="sm"></div><ul id="l"></ul><div class="log" id="g"></div></div>
-      <button class="bub" id="bub" title="Ré-afficher le panneau Smoke Runner">▶ Smoke</button>`;
+      <button class="bub" id="bub" title="Ré-afficher le panneau QA007">▶ Smoke</button>`;
     document.documentElement.appendChild(host);
     // Position et taille mémorisées (la fenêtre reste telle que la testeuse l'a réglée d'une page à l'autre)
     const pan = root.getElementById('pan'), bub = root.getElementById('bub');
@@ -327,12 +327,12 @@
           while (c.pause) { await new Promise(r => setTimeout(r, 300)); try { c = await readCtl(); } catch (_) { break; } if (c.stop || c.skip) throw new Error('__ctl__'); }
         }
       },
-      log: (m) => { run.logs.push(new Date().toLocaleTimeString() + ' ' + m); if (run.logs.length > 400) run.logs.splice(0, run.logs.length - 400); render(run); }, // journal borné : réécrit dans le stockage à chaque étape
+      log: (m) => { run.logs.push(new Date().toLocaleTimeString(self.qaLoc ? self.qaLoc() : undefined) + ' ' + m); if (run.logs.length > 400) run.logs.splice(0, run.logs.length - 400); render(run); }, // journal borné : réécrit dans le stockage à chaque étape
       /** Blocage rencontré et résolu : point bloquant, alternatives tentées, résolution retenue. Journalisé et remonté au rapport. */
       blocker: (point, tried, resolution) => {
         const b = { point: String(point).slice(0, 160), tried: String(tried || '').slice(0, 300), resolution: String(resolution || '').slice(0, 300), url: location.href, at: new Date().toISOString(), step: (run.plan && run.plan[run.index] && run.plan[run.index].label) || '' };
         run.blockers = (run.blockers || []).concat([b]).slice(-50);
-        run.logs.push(new Date().toLocaleTimeString() + ' 🧭 Blocage : ' + b.point + ' → tentatives : ' + b.tried + ' → résolution : ' + b.resolution);
+        run.logs.push(new Date().toLocaleTimeString(self.qaLoc ? self.qaLoc() : undefined) + ' 🧭 Blocage : ' + b.point + ' → tentatives : ' + b.tried + ' → résolution : ' + b.resolution);
         render(run);
         learnFromBlocker(b);
       },
@@ -518,7 +518,7 @@
           if (e && e.message === '__ctl__' && !ctl.stop) { setTimeout(tick, 300); return; }
           if (ctl.stop) { r.status = 'stopped'; r.verdict = 'ARRÊTÉ'; }
           else { r.results[r.index] = { status: 'fail', error: 'Erreur du runner : ' + (e && e.message), url: location.href }; r.status = 'done'; r.verdict = 'FAIL'; }
-          r.finishedAt = new Date().toISOString(); r.logs.push(new Date().toLocaleTimeString() + ' ' + (ctl.stop ? '⏹ Parcours arrêté par la testeuse' : 'ERREUR : ' + (e && e.message)));
+          r.finishedAt = new Date().toISOString(); r.logs.push(new Date().toLocaleTimeString(self.qaLoc ? self.qaLoc() : undefined) + ' ' + (ctl.stop ? '⏹ Parcours arrêté par la testeuse' : 'ERREUR : ' + (e && e.message)));
           delete r.inFlight; await setCtl({ stop: false, pause: false, skip: false });
           await store.set(r); render(r);
         }

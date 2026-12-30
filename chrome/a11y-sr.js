@@ -17,14 +17,6 @@ Object.assign(AXE_FR, {
   'qa-sr-zone-vive-absente': 'Aucune zone d’annonce dynamique (aria-live, role=status ou alert) : les mises à jour ne seront pas annoncées (à vérifier)'
 });
 /** Exécutée DANS la page : test clavier + transcription lecteur d'écran. Retourne { violations, kbd, reader, transcript }. */
-/** 3.190.6 : le nom de rôle (« lien », « bouton »…) est traduisible ; le texte de la page qui suit reste tel quel. */
-const SR_ROLES = ['bouton', 'lien', 'onglet', 'élément de menu', 'case à cocher', 'bouton radio', 'interrupteur', 'alerte', 'statut', 'boîte de dialogue', 'navigation', 'zone principale', 'bannière', 'pied de page', 'recherche', 'image', 'titre', 'liste', 'champ de saisie', 'liste déroulante', 'complémentaire'];
-function srLbl(s) {
-  const i = s.indexOf(', '); const role = i > 0 ? s.slice(0, i) : s;
-  const h = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  return SR_ROLES.includes(role) ? '<span>' + h(role) + '</span>' + (i > 0 ? ', <span data-no-i18n>' + h(s.slice(i + 2)) + '</span>' : '') : h(s);
-}
-
 function __a11yKbdSrInPage(opts) {
   try {
     const out = { violations: [], kbd: null, reader: null, transcript: [] };
@@ -52,7 +44,7 @@ function __a11yKbdSrInPage(opts) {
     const ours = (el) => !!el.closest('#__qa_a11y_global,#__qa_a11y_loc,#__qa_a11y_live,.__qa_a11y_box');
     const flagged = new Set();
     // ---- 🔎 Vérification anti faux positifs : chaque constat clavier / lecteur est recontrôlé avec une preuve plus forte avant d'être remonté ----
-    out.verif = { checked: 0, dropped: [], kept: 0, unreadableSheets: 0 };
+    out.verif = { checked: 0, dropped: [], kept: 0, unreadableSheets: 0, toCheck: [], double: { tested: 0, confirmed: 0, dropped: 0, undecided: 0 } };
     let __rules = null;
     const sheetRules = () => {
       if (__rules) return __rules; __rules = [];
@@ -68,6 +60,8 @@ function __a11yKbdSrInPage(opts) {
         if (r.type !== 1 && !r.style) continue;
         for (const s0 of r.selectorText.split(',')) {
           const hasF = /:focus(-visible|-within)?\b/.test(s0);
+          // indicateur porté par un élément LIÉ : « input:focus + span », « a:focus .icone », « button:focus > svg » → l'élément focalisé n'est pas « sans indication »
+          if (hasF) { const mm = /([^\s>+~]*:focus(?:-visible|-within)?[^\s>+~]*)\s*[>+~\s]\s*[^\s>+~]/.exec(s0); if (mm) { let cb = mm[1].replace(/:focus-visible|:focus-within|:focus/g, '').trim() || '*'; let mt = false; try { mt = el.matches(cb); } catch (_) { mt = false; } const st0 = r.style; const real0 = ['outline', 'box-shadow', 'border', 'border-color', 'background', 'background-color', 'text-decoration', 'color', 'filter', 'transform'].some((pp) => { const vv = st0.getPropertyValue(pp); return vv && !/^(none|0|0px|initial|inherit|unset|transparent)$/i.test(vv.trim()); }); if (mt && real0) replaces = true; } }
           let base = s0.replace(/:focus-visible|:focus-within|:focus/g, '').trim(); if (!base || /[>+~]$/.test(base)) base += '*';
           let m = false; try { m = el.matches(base) || (/:focus-within/.test(s0) && !!el.closest(base)); } catch (_) { continue; }
           if (!m) continue;
@@ -88,11 +82,14 @@ function __a11yKbdSrInPage(opts) {
         const f = focusInfo(el);
         if (f.replaces) return 'le site déclare un style de focus (:focus / :focus-visible / classe focus:) : faux positif écarté';
         if (!f.removes && !out.verif.unreadableSheets) return 'aucune règle du site ne supprime le contour : le navigateur affiche son anneau de focus au clavier (le focus par script ne le montre pas) : faux positif écarté';
+        if (!f.removes) { out.verif.toCheck.push({ id: 'qa-kbd-focus-invisible', sel: cssPath(el), reason: 'des feuilles de style (CDN, autre domaine) sont illisibles : impossible de prouver que le contour est supprimé' }); return 'feuille de style illisible et aucune suppression du contour prouvée : non confirmé (à vérifier à la main), pas un constat'; }
         return '';
       },
       'qa-kbd-inaccessible': (el) => {
         const c = el.closest('[role=listbox],[role=menu],[role=menubar],[role=tablist],[role=radiogroup],[role=grid],[role=tree],[role=treegrid],[role=combobox]');
         if (c && (c.matches('[tabindex],[aria-activedescendant]') || c.querySelector('[tabindex="0"]'))) return 'composant à focus itinérant (le conteneur ou un enfant reçoit le focus, flèches du clavier) : faux positif écarté';
+        if (el.tabIndex >= 0 || el.isContentEditable) return 'l’élément est en réalité atteignable (tabIndex ' + el.tabIndex + ') : faux positif écarté';
+        if (el.closest('[disabled],fieldset[disabled],[inert]') || getComputedStyle(el).pointerEvents === 'none') return 'élément désactivé ou non cliquable (pointer-events: none) : faux positif écarté';
         if (el.matches('[aria-hidden=true],[aria-disabled=true]')) return 'élément masqué ou désactivé pour les technologies d’assistance : faux positif écarté';
         return '';
       },
@@ -136,35 +133,84 @@ function __a11yKbdSrInPage(opts) {
       add('qa-kbd-inaccessible', 'critical', 'Éléments cliquables non atteignables au clavier', cand, 'Ajouter un vrai <button>/<a href> ou tabindex="0" + gestion des touches Entrée et Espace.');
       // 2. focus visible + 3. hors écran
       const noVis = [], offscreen = []; const prevActive = document.activeElement; let tested = 0;
+      // Instantané ÉLARGI : l'élément, ses pseudo-éléments, 3 ancêtres, ses frères, son libellé et ses 3 premiers enfants (l'indicateur de focus n'est pas toujours sur l'élément lui-même).
+      const PSN = (s) => [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderTopColor, s.borderTopWidth, s.backgroundColor, s.textDecorationLine, s.color, s.transform, s.filter, s.opacity].join('|');
+      const snapX = (el) => {
+        const rr = el.getBoundingClientRect(); const parts = [snapOf(el) + '|' + Math.round(rr.left) + ',' + Math.round(rr.top) + ',' + Math.round(rr.width) + ',' + Math.round(rr.height), PSN(getComputedStyle(el, '::before')), PSN(getComputedStyle(el, '::after'))];
+        let a = el.parentElement; for (let i = 0; i < 3 && a && a !== document.body; i++, a = a.parentElement) parts.push(PSN(getComputedStyle(a)));
+        if (el.previousElementSibling) parts.push(PSN(getComputedStyle(el.previousElementSibling)));
+        if (el.nextElementSibling) parts.push(PSN(getComputedStyle(el.nextElementSibling)));
+        if (el.id) { const lb = document.querySelector('label[for="' + esc(el.id) + '"]'); if (lb) parts.push(PSN(getComputedStyle(lb))); }
+        if (el.closest('label')) parts.push(PSN(getComputedStyle(el.closest('label'))));
+        [...el.children].slice(0, 3).forEach((c) => parts.push(PSN(getComputedStyle(c))));
+        return parts.join('#');
+      };
+      const snapOf = (el) => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderTopColor, s.borderTopWidth, s.backgroundColor, s.textDecorationLine, s.color, s.transform].join('|'); };
+      // Modalité clavier simulée : beaucoup de sites n'affichent le focus qu'après une touche Tab (classes « user-is-tabbing », polyfill focus-visible) ; sans elle le test les accuse à tort.
+      const asKeyboard = () => { try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', keyCode: 9, which: 9, bubbles: true })); } catch (_) { /* événement non supporté */ } };
+      const asMouse = () => { try { document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); } catch (_) { /* événement non supporté */ } };
+      const measure = (el, kbd) => {   // { changed, ring } : le focus change-t-il quelque chose de visible ?
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        if (kbd) asKeyboard(); else asMouse();
+        void document.body.offsetHeight;
+        const b = snapX(el); el.focus({ preventScroll: true }); void document.body.offsetHeight;
+        const a = snapX(el); const st = getComputedStyle(el);
+        return { changed: a !== b, ring: !(st.outlineStyle === 'none' || parseFloat(st.outlineWidth) === 0), ok: document.activeElement === el };
+      };
+      const wasChanged = new Set();
       const snap = (el) => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderTopColor, s.borderTopWidth, s.backgroundColor, s.textDecorationLine, s.color, s.transform].join('|'); };
       for (const el of seq.slice(0, 150)) {
         if (!vis(el) || el.tagName === 'IFRAME') continue;
         const inline = el.style.getPropertyValue('transition'), prio = el.style.getPropertyPriority('transition');
         try {
           el.style.setProperty('transition', 'none', 'important'); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-          const before = snap(el); el.focus({ preventScroll: true });
+          const before = snapX(el); el.focus({ preventScroll: true });
           if (document.activeElement !== el) continue;
           tested++;
-          const after = snap(el); const s = getComputedStyle(el);
+          const after = snapX(el); const s = getComputedStyle(el);
           const noOutline = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0;
           if (before === after && noOutline) noVis.push(el);
+          if (before !== after) wasChanged.add(el);
           const r = el.getBoundingClientRect();
           if (r.right + scrollX <= 0 || r.bottom + scrollY <= 0) offscreen.push(el);
         } catch (_) { /* élément non focalisable : ignoré */ }
         finally { if (inline) el.style.setProperty('transition', inline, prio); else el.style.removeProperty('transition'); try { el.blur(); } catch (_) { /* rien */ } }
       }
+      // 🔎 DOUBLE VÉRIFICATION avant chaque constat de focus : (1) mesure élargie en modalité souris (ci-dessus), (2) même mesure répétée en modalité clavier simulée (Tab) + preuve dans les feuilles de style (add → FPCHECK).
+      // Un constat n'est remonté que si les deux mesures ET les feuilles de style concordent.
+      const confirmed = (list, label, extra) => list.filter((el) => {
+        out.verif.double.tested++;
+        try {
+          if (wasChanged.has(el) && label === 'visible') { out.verif.double.dropped++; out.verif.dropped.push({ id: 'qa-kbd-focus-invisible', sel: cssPath(el), reason: 'un indicateur de focus existe sur un élément lié (parent, frère, libellé, pseudo-élément) : faux positif écarté' }); return false; }
+          const m1 = measure(el, true); if (!m1.ok) { out.verif.double.undecided++; return false; }
+          if (m1.changed || (label === 'visible' && m1.ring)) { out.verif.double.dropped++; out.verif.dropped.push({ id: extra, sel: cssPath(el), reason: 'le focus devient visible quand la navigation au clavier est simulée (touche Tab) : faux positif écarté' }); return false; }
+          const m2 = measure(el, true); if (m2.changed !== m1.changed || m2.ring !== m1.ring) { out.verif.double.undecided++; out.verif.toCheck.push({ id: extra, sel: cssPath(el), reason: 'mesures instables (animation ou script) : non confirmé' }); return false; }
+          out.verif.double.confirmed++; return true;
+        } catch (_) { out.verif.double.undecided++; return false; } finally { try { el.blur(); } catch (_) { /* rien */ } }
+      });
+      const noVisOk = confirmed(noVis, 'visible', 'qa-kbd-focus-invisible');
+      const offOk = offscreen.filter((el) => {
+        out.verif.double.tested++;
+        if (wasChanged.has(el)) { out.verif.double.dropped++; out.verif.dropped.push({ id: 'qa-kbd-hors-ecran', sel: cssPath(el), reason: 'le focus provoque un changement visible (ex. lien d’évitement qui apparaît) : faux positif écarté' }); return false; }
+        const cs = getComputedStyle(el); const hiddenPattern = (parseFloat(cs.opacity) === 0 || /rect\(0/.test(cs.clip) || cs.clipPath !== 'none' || (el.offsetWidth <= 1 && el.offsetHeight <= 1)); const hasLabel = !!(el.labels && el.labels.length) || !!el.closest('label');
+        if (hiddenPattern && hasLabel) { out.verif.double.dropped++; out.verif.dropped.push({ id: 'qa-kbd-hors-ecran', sel: cssPath(el), reason: 'champ masqué visuellement mais relié à un libellé visible (case ou bouton radio personnalisé) : faux positif écarté' }); return false; }
+        try { el.focus({ preventScroll: true }); const r2 = el.getBoundingClientRect(); const still = r2.right + scrollX <= 0 || r2.bottom + scrollY <= 0; el.blur(); if (!still) { out.verif.double.dropped++; return false; } } catch (_) { return false; }
+        out.verif.double.confirmed++; return true;
+      });
+      asMouse();
       try { if (prevActive && prevActive.focus && prevActive !== document.body) prevActive.focus({ preventScroll: true }); } catch (_) { /* rien */ }
-      add('qa-kbd-focus-invisible', 'serious', 'Focus clavier invisible', noVis, 'Aucun changement visible (contour, ombre, bordure, fond) quand l’élément reçoit le focus.');
-      add('qa-kbd-hors-ecran', 'serious', 'Focus hors écran', offscreen, 'L’élément reçoit le focus mais se trouve à des coordonnées négatives de la page.');
+      add('qa-kbd-focus-invisible', 'serious', 'Focus clavier invisible', noVisOk, 'Confirmé par double vérification : aucun changement visible (contour, ombre, bordure, fond) sur l’élément, ses pseudo-éléments, ses parents, ses frères ni son libellé, ni avec la navigation clavier simulée (Tab), et les feuilles de style du site suppriment bien le contour sans le remplacer.');
+      add('qa-kbd-hors-ecran', 'serious', 'Focus hors écran', offOk, 'L’élément reçoit le focus mais se trouve à des coordonnées négatives de la page.');
       // 4. ordre de tabulation vs ordre visuel
-      const jumps = []; let prevY = null;
+      const jumps = []; let prevY = null, prevX = 0;
       for (const el of seq) {
         const s = getComputedStyle(el); if (s.position === 'fixed' || s.position === 'sticky') continue;
-        const y = el.getBoundingClientRect().top + scrollY;
-        if (prevY !== null && y < prevY - 300) jumps.push(el);
-        prevY = y;
+        const rb = el.getBoundingClientRect(); const y = rb.top + scrollY, x = rb.left + scrollX;
+        // retour en haut = anomalie seulement si on reste dans la même colonne ; passer à la colonne de droite est normal (mise en page en colonnes)
+        if (prevY !== null && y < prevY - 300 && !(x > prevX + 120)) jumps.push(el);
+        prevY = y; prevX = x;
       }
-      if (jumps.length >= 3) add('qa-kbd-ordre-visuel', 'moderate', 'Ordre de tabulation à vérifier', jumps, 'La tabulation revient vers le haut de la page : vérifier que l’ordre reste logique.');
+      if (jumps.length >= 4) add('qa-kbd-ordre-visuel', 'moderate', 'Ordre de tabulation à vérifier', jumps, 'La tabulation revient vers le haut de la page : vérifier que l’ordre reste logique.');
       // 5. boîtes de dialogue sans élément atteignable
       const dlgs = [...document.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog]')].filter(d => vis(d) && !ours(d) && !d.querySelector(FOC));
       add('qa-kbd-modale-vide', 'serious', 'Dialogue sans élément atteignable', dlgs, 'Aucun bouton ni champ atteignable : impossible de fermer ou valider au clavier.');
@@ -586,7 +632,7 @@ function a11yZoneAnomaly(audit, z) {
     preuves: [`Zone : ${z.sel || label}`, ...z.constats.map(c => `${c.v.id} — ${c.v.helpUrl || ''}`)],
     screenshot: audit.screenshot || null,
     etape: 0,
-    env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: audit.url }
+    env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: audit.url }
   };
 }
 /** HTML : explication des constats d'une zone (réutilisé dans la restitution et dans la liste des zones). */
@@ -603,7 +649,7 @@ function a11ySrZonesHtml(audit) {
   const multi = zones.filter(z => z.constats.length > 1).length;
   return `<details open style="margin-top:8px" data-srz-box><summary><b>🧩 Constats par zone — explications et bugs</b> <span class="meta">${zones.length} zone(s)${multi ? ` · ${multi} avec plusieurs types de défauts` : ''}</span></summary>
     <div class="meta">Chaque zone regroupe les défauts d’un même endroit de la page (annonce du lecteur ou région). <b>Un bug par zone</b> : s’il y a plusieurs types de défauts au même endroit, ils sont remontés dans un seul ticket.</div>
-    ${zones.map((z, k) => `<div class="mdl" data-srz="${k}" style="margin:6px 0"><b>📍 ${srLbl(String(z.label || z.sel).slice(0, 90))}</b> <span class="meta">${z.line >= 0 ? 'annonce n° ' + (z.line + 1) + ' · ' : ''}${z.constats.length} type(s) de défaut${z.sel ? ` · <code>${e(String(z.sel).slice(0, 80))}</code>` : ''}</span>
+    ${zones.map((z, k) => `<div class="mdl" data-srz="${k}" style="margin:6px 0"><b>📍 ${e(String(z.label || z.sel).slice(0, 90))}</b> <span class="meta">${z.line >= 0 ? 'annonce n° ' + (z.line + 1) + ' · ' : ''}${z.constats.length} type(s) de défaut${z.sel ? ` · <code>${e(String(z.sel).slice(0, 80))}</code>` : ''}</span>
       ${a11yZoneConstatsHtml(z)}
       <div class="acts">${z.sel ? `<button data-srz-loc="${k}" title="Montrer la zone sur la page">📍 Localiser</button>` : ''}<button data-srz-bug="${k}">🐞 Créer le bug de cette zone${z.constats.length > 1 ? ` (${z.constats.length} constats)` : ''}</button></div></div>`).join('')}
     <div class="acts"><button class="primary" data-srz-all>🐞 Créer les bugs (un par zone : ${zones.length})</button></div></details>`;

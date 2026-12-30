@@ -145,7 +145,7 @@ function e2eKeepOrder(r, fresh) {
 
 async function openE2ECard() {
   const cfg = await getAgentsConfig();
-  const squads = cfg.agents.filter(a => a.kind === 'squad' || (a.kind == null && !['orchestrator', 'legal', 'mechanic'].includes(a.id)));
+  const squads = cfg.agents.filter(a => a.kind === 'squad' || (a.kind == null && !['orchestrator', 'legal', 'mechanic', 'analyste'].includes(a.id)));
   const rows = squads.map(a => ({ a, o: agentE2E(a) })).sort((x, y) => x.o.order - y.o.order);
   const on = rows.filter(r => r.o.enabled), off = rows.filter(r => !r.o.enabled);
   for (const r of on) r.items = e2eKeepOrder(r, await e2eSquadItems(r.a));

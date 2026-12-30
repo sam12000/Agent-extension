@@ -8,12 +8,16 @@ const EXPLO_NORMS = [
   ['nielsen', 'Heuristiques de Nielsen — utilisabilité'],
   ['wcag', 'WCAG 2.2 / RGAA — accessibilité (contrôles rapides)'],
   ['web', 'Bonnes pratiques web et SEO (balises, liens, 404)'],
-  ['perf', 'Performance — Core Web Vitals (LCP, CLS, poids, DOM)']
+  ['perf', 'Performance — Core Web Vitals (LCP, CLS, poids, DOM)'],
+  ['usab', 'Utilisabilité humaine — logique des pages, repères, retours (monkey test)'],
+  ['robust', 'Robustesse et cohérence des données — formats, doublons, états contradictoires']
 ];
+/** Normes déjà couvertes en détail par un autre module : l’exploratoire n’en fait qu’un contrôle rapide. */
+const EXPLO_NORM_COVER = { wcag: '♿ détaillé dans le module Accessibilité', web: '🔎 détaillé dans les modules Page / SEO', perf: '⚡ détaillé dans le module Performance' };
 const EXPLO_GRAV = ['Critique', 'Majeure', 'Mineure', 'Info'];
 const exploGravRank = (g) => Math.max(0, EXPLO_GRAV.indexOf(g));
-const EXPLO_NORM_LBL = { iso25010: 'ISO/IEC 25010', nielsen: 'Nielsen', wcag: 'WCAG 2.2 / RGAA', web: 'Bonnes pratiques web', perf: 'Core Web Vitals', owasp: 'OWASP / cyber', legal: 'Juridique e-commerce' };
-const EXPLO_DEFAULT = { norms: ['iso25010', 'nielsen', 'wcag', 'web', 'perf'], axe: false, cyber: false, legal: false, ai: false, forms: false, clickAll: false, clickMax: 30, depth: 1, clickTotal: 80, popup: 'close', deep: true, view: 'common', minGravite: 'Mineure', maxPages: 8, links: true };
+const EXPLO_NORM_LBL = { iso25010: 'ISO/IEC 25010', nielsen: 'Nielsen', wcag: 'WCAG 2.2 / RGAA', web: 'Bonnes pratiques web', perf: 'Core Web Vitals', usab: 'Utilisabilité (logique humaine)', robust: 'Robustesse / cohérence des données', owasp: 'OWASP / cyber', legal: 'Juridique e-commerce' };
+const EXPLO_DEFAULT = { norms: ['iso25010', 'nielsen', 'usab', 'robust'], axe: false, cyber: false, legal: false, ai: false, forms: false, clickAll: false, clickMax: 30, depth: 1, clickTotal: 80, popup: 'close', deep: true, view: 'common', minGravite: 'Mineure', maxPages: 8, links: true };
 
 async function getExploConfig() { try { return { ...EXPLO_DEFAULT, ...((await chrome.storage.local.get('exploCfg')).exploCfg || {}) }; } catch (_) { return { ...EXPLO_DEFAULT }; } }
 let _exploSaveQ = Promise.resolve();
@@ -77,6 +81,33 @@ function exploPageFacts() {
   const origin = location.origin; const seen = new Set(); f.internal = [];
   links.forEach(a => { try { const u = new URL(a.href); u.hash = ''; if (u.origin === origin && /^https?:$/.test(u.protocol) && !seen.has(u.href)) { seen.add(u.href); f.internal.push(u.href); } } catch (_) { /* adresse invalide */ } });
   f.internal = f.internal.slice(0, 250);
+  // ── Utilisabilité humaine et cohérence des données (aucune modification de la page) ──
+  try {
+    const price = /(\d[\d\s.]*[,.]\d{1,2}|\d+)\s?(€|EUR|\$|£)/;
+    const num = (t) => { const m = String(t).match(/(\d[\d\s.]*[,.]\d{1,2}|\d+)/); if (!m) return NaN; let v = m[1].replace(/\s/g, ''); v = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v; return parseFloat(v); };
+    f.pathDepth = location.pathname.split('/').filter(Boolean).length;
+    f.homeLink = all('a[href]').some(a => { try { const u = new URL(a.href); return u.origin === location.origin && (u.pathname === '/' || u.pathname === ''); } catch (_) { return false; } });
+    f.breadcrumb = !!document.querySelector('[aria-label*="fil" i],[aria-label*="breadcrumb" i],.breadcrumb,.breadcrumbs,[class*=breadcrumb i],[class*=ariane i],[itemtype*=BreadcrumbList]');
+    f.formNoSubmit = all('form').filter(vis).filter(fm => fm.querySelectorAll('input:not([type=hidden]):not([type=search]),select,textarea').length >= 2 && !fm.querySelector('button:not([type=button]):not([type=reset]),input[type=submit],input[type=image],[role=button]')).length;
+    const req = all('input[required],select[required],textarea[required],[aria-required=true]').filter(vis);
+    const marked = (e) => { const lb = e.closest('label') || (e.id && document.querySelector(`label[for="${CSS.escape(e.id)}"]`)); return /\*|obligatoire|requis|required/i.test((lb && lb.textContent) || ''); };
+    f.reqCount = req.length; f.reqMarked = req.filter(marked).length; f.reqNote = /champs? (marqu|obligatoire|requis)|\*\s*(champ|obligatoire)|required fields/i.test(text);
+    f.emptySec = [...new Set(all('h2,h3').filter(vis).filter(h => { if (h.closest('nav,header,footer,[class*=slider],[class*=carousel],[class*=swiper],[class*=slick],[class*=tab],[class*=accordion],[aria-hidden=true]')) return false; const n = h.nextElementSibling; if (!n) return false; const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'absolute') return false; return !(n.innerText || '').trim() && !n.querySelector('img,svg,video,iframe,canvas,input,select,button,a'); }).map(h => (h.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean))].slice(0, 6);
+    const priceLeaves = all('*').filter(e => e.children.length === 0 && /^\d[\d\s.,]*\s?(€|\$|£)$/.test((e.textContent || '').trim()) && vis(e)).length; f.priceLeaves = priceLeaves;
+    f.zeroResults = /\b(0|aucun)\s+(résultat|produit|article)s?\b/i.test(text) && priceLeaves >= 3;
+    const dts = []; if (/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(text)) dts.push('jj/mm/aaaa'); if (/\b\d{4}-\d{2}-\d{2}\b/.test(text)) dts.push('aaaa-mm-jj'); if (/\b\d{1,2}\s(janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)\w*\.?\s\d{4}/i.test(text)) dts.push('1 janvier 2025'); if (/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}\b/i.test(text)) dts.push('Jan 1, 2025'); f.dateFmts = (dts.length === 2 && dts.includes('jj/mm/aaaa') && dts.includes('1 janvier 2025')) ? [] : dts;
+    const cur = new Set(); (text.match(/\d\s?(€|\$|£|EUR\b|USD\b|GBP\b)|(€|\$|£)\s?\d/g) || []).forEach(m => cur.add(/€|EUR/.test(m) ? '€' : /\$|USD/.test(m) ? '$' : '£')); f.currencies = [...cur];
+    f.emptyValues = (text.match(/^\s*(prix|quantit\w*|total|ref\w*|stock|statut|date|nom|e-?mail|téléphone)\s*:\s*(?:[-—–]|n\/?a|nc|null|undefined)?\s*$/gim) || []).map(x => x.trim()).slice(0, 6);
+    f.mojibake = (text.match(/.{0,15}(Ã[©¨ ªâ®´¹»§]|â€[™œ“”¦]|Â[ °«»]|\uFFFD).{0,15}/g) || []).map(x => x.replace(/\s+/g, ' ')).slice(0, 4);
+    f.rawEntities = (text.match(/.{0,15}(&(amp|nbsp|lt|gt|quot|#\d+);|<\/?(br|p|div|span|b|strong)\s*\/?>).{0,15}/gi) || []).map(x => x.replace(/\s+/g, ' ')).slice(0, 4);
+    let dup = 0, scanned = 0; for (const p of all('ul,ol,div')) { const ch = [...p.children]; if (ch.length < 4 || ch.length > 80) continue; if (++scanned > 300) break; const seen = {}; ch.forEach(c => { if (!vis(c)) return; const t = (c.innerText || '').replace(/\s+/g, ' ').trim(); if (t.length < 25) return; seen[t] = (seen[t] || 0) + 1; }); dup += Object.values(seen).filter(n => n > 1).length; } f.dupCards = Math.min(dup, 99);
+    f.numBad = all('input[type=number]').filter(vis).filter(e => { const v = parseFloat(e.value), mn = e.min !== '' ? +e.min : null, mx = e.max !== '' ? +e.max : null; return (mn != null && mx != null && mn > mx) || (!isNaN(v) && ((mn != null && v < mn) || (mx != null && v > mx))); }).length;
+    f.selDup = all('select').filter(vis).filter(sl => { const t = [...sl.options].map(o => o.text.trim().toLowerCase()).filter(Boolean); return new Set(t).size < t.length; }).length;
+    f.imgDistort = imgs.filter(i => { if (!vis(i) || !i.naturalWidth) return false; const r = i.getBoundingClientRect(); if (r.width < 40 || r.height < 40) return false; const k = (r.width / r.height) / (i.naturalWidth / i.naturalHeight); return Math.abs(k - 1) > 0.15 && ['fill', ''].includes(getComputedStyle(i).objectFit); }).length;
+    const outTxt = /(^|[^a-zà-ÿ])(épuisé|rupture de stock|indisponible|out of stock)([^a-zà-ÿ]|$)/i.test(text); const adds = all('button,input[type=submit],[role=button]').filter(vis).filter(b => /ajouter au panier|add to cart/i.test(nameOf(b) || b.value || ''));
+    f.stockConflict = outTxt && adds.length === 1 && !adds[0].disabled && adds[0].getAttribute('aria-disabled') !== 'true';
+    f.promoBad = all('del,s,strike').filter(vis).filter(d => { const a = num(d.textContent); if (isNaN(a) || !price.test(d.textContent)) return false; const par = d.parentElement; if (!par) return false; const rest = (par.innerText || '').replace(d.innerText, ''); const m = rest.match(price); return !!m && num(m[0]) >= a; }).length;
+  } catch (_) { /* relevé partiel : les contrôles concernés restent conformes */ }
   return f;
 }
 
@@ -164,12 +195,13 @@ async function exploReadTab(tabId, cfg) {
   try { await chrome.scripting.executeScript({ target: { tabId }, func: () => window.scrollTo(0, 0) }); } catch (_) { /* ignoré */ }
   const f = r && r.result; if (!f) throw new Error('page non lisible (injection refusée)');
   const results = exploEvaluate(f, cfg.norms);
+  try { const kos = results.filter(r => r.statut === 'ko').map(r => r.id); if (kos.length && typeof exploLoc === 'function') { const [lr] = await chrome.scripting.executeScript({ target: { tabId }, func: exploLoc, args: ['list', kos] }); const m = (lr && lr.result) || {}; results.forEach(r => { if (m[r.id]) r.loc = m[r.id]; r.pageUrl = f.url; }); } } catch (_) { /* localisation facultative */ }
   // Modules existants, facultatifs et isolés : l'échec de l'un ne bloque pas les autres
   const notes = [];
   if (cfg.axe && cfg.norms.includes('wcag') && typeof runA11yAudit === 'function') {
     try {
       const au = await runA11yAudit(tabId, {});
-      (au.violations || []).forEach(v => results.push({ id: 'axe-' + v.id, label: 'axe-core : ' + (v.help || v.id), grav: ({ critical: 'Critique', serious: 'Majeure', moderate: 'Mineure', minor: 'Info' }[v.impact] || 'Majeure'), refs: [{ n: 'wcag', ref: 'axe-core ' + v.id }], statut: 'ko', constat: `${v.merged || (v.nodes && v.nodes.length) || 1} localisation(s) : ${String(v.description || v.help || v.id).slice(0, 160)}`, reco: v.helpUrl || 'Voir le module ♿ Accessibilité.' }));
+      (au.violations || []).forEach(v => results.push({ id: 'axe-' + v.id, label: 'axe-core : ' + (v.help || v.id), grav: ({ critical: 'Critique', serious: 'Majeure', moderate: 'Mineure', minor: 'Info' }[v.impact] || 'Majeure'), refs: [{ n: 'wcag', ref: 'axe-core ' + v.id }], statut: 'ko', constat: `${v.merged || (v.nodes && v.nodes.length) || 1} localisation(s) : ${String(v.description || v.help || v.id).slice(0, 160)}`, reco: v.helpUrl || 'Voir le module ♿ Accessibilité.', locSels: (v.nodes || []).map(n => n.sel || n.target).filter(Boolean).slice(0, 4) }));
     } catch (e) { notes.push('♿ axe-core : ' + e.message); }
   }
   if (cfg.cyber && typeof cyberAnalyzeTab === 'function') {
@@ -228,7 +260,7 @@ async function exploRunSite(start, cfg, max, onLog = () => {}) {
     } catch (e) { pages.push({ url: u, title: '', results: [], error: e.message, notes: [] }); }
   }
   const by = {};
-  const add1 = (r, url) => { const b = by[r.id + (r.id === 'brokenlink' ? '' : '')] = by[r.id] || { ...r, pages: [] }; if (exploGravRank(r.grav) < exploGravRank(b.grav)) b.grav = r.grav; b.pages.push({ url, constat: r.constat }); };
+  const add1 = (r, url) => { const b = by[r.id + (r.id === 'brokenlink' ? '' : '')] = by[r.id] || { ...r, pages: [] }; if (exploGravRank(r.grav) < exploGravRank(b.grav)) b.grav = r.grav; b.pages.push({ url, constat: r.constat }); if (!b.loc && r.loc) b.loc = r.loc; };
   pages.forEach(pg => pg.results.filter(r => r.statut === 'ko').forEach(r => add1(r, pg.url)));
   site.filter(r => r.statut === 'ko').forEach(r => add1(r, s0.origin + '/'));
   const okIds = new Set(); [...pages.flatMap(p => p.results), ...site].forEach(r => { if (r.statut === 'ok' && !by[r.id]) okIds.add(r.id); });
@@ -268,6 +300,7 @@ function exploClickInPage(want, allowForms, riskSrc, opt) {
   el.scrollIntoView({ block: 'center' });
   const a = el.closest('a[href]'); if (a && a.target === '_blank') a.target = '_self';
   const href = a ? a.href : '';
+  try { el.style.outline = '3px solid #7c3aed'; el.style.outlineOffset = '2px'; el.style.fontWeight = '700'; } catch (_) { /* repère visuel facultatif */ }
   el.click();
   return { ok: true, name: shown, tag: el.tagName.toLowerCase(), href };
 }
@@ -275,7 +308,8 @@ function exploClickInPage(want, allowForms, riskSrc, opt) {
 function exploAfterClick() {
   const b = window.__qaExplBefore; const nav = (performance.getEntriesByType('navigation')[0] || {});
   const sig = document.body ? document.body.innerText.length + ':' + document.getElementsByTagName('*').length + ':' + document.querySelectorAll('dialog[open],[role=dialog],[aria-modal=true]').length : '';
-  return { url: location.href, title: document.title, sameDoc: !!b, changed: b ? (b.url !== location.href || b.sig !== sig) : true, errors: window.__qaExplErr || [], status: nav.responseStatus || 0, dialog: !![...document.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]')].find(d => { const r = d.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) };
+  return { url: location.href, title: document.title, sameDoc: !!b, changed: b ? (b.url !== location.href || b.sig !== sig) : true, errors: window.__qaExplErr || [], status: nav.responseStatus || 0, dialog: !![...document.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]')].find(d => { const r = d.getBoundingClientRect(); return r.width > 0 && r.height > 0; }),
+    dialogNoClose: (() => { const d = [...document.querySelectorAll('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]')].find(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); if (!d) return false; return !d.querySelector('[aria-label*=ferm i],[aria-label*=close i],[title*=ferm i],[title*=close i],[class*=close i],[data-dismiss],[data-bs-dismiss]') && ![...d.querySelectorAll('button,[role=button],a')].some(b => /^(×|✕|x|fermer|close|annuler|non merci|plus tard|refuser|ok)$/i.test((b.innerText || b.getAttribute('aria-label') || '').trim())); })() };
 }
 
 /** Étapes depuis la demande : une par ligne (« clique sur "Panier" », « retour », « défiler »), sinon libellé brut. */
@@ -395,7 +429,7 @@ async function exploClickAll(tab, cfg, o, onLog = () => {}, tag = 'c') {
   const run = async (func, args, main) => { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func, args: args || [], ...(main ? { world: 'MAIN' } : {}) }); return r && r.result; };
   const dismiss = async () => { try { return (await run(exploDismissPopups)) || 0; } catch (_) { return 0; } };
   const goTo = async (u) => { const cur = (await chrome.tabs.get(tab.id)).url; if (cur !== u) { await chrome.tabs.update(tab.id, { url: u }); await exploSettle(tab.id); } if (o.popup === 'close') await dismiss(); };
-  const queue = [{ url: startUrl, depth: 1, trail: [`Ouvrir ${startUrl}`] }]; const seenPages = new Set([startUrl]); let k = 0; let capped = false; const seenDest = new Set([startUrl]);
+  let backChecks = 0; const queue = [{ url: startUrl, depth: 1, trail: [`Ouvrir ${startUrl}`] }]; const seenPages = new Set([startUrl]); let k = 0; let capped = false; const seenDest = new Set([startUrl]);
   while (queue.length) {
     const pg = queue.shift();
     if (k >= totalMax) { capped = true; break; }
@@ -417,12 +451,18 @@ async function exploClickAll(tab, cfg, o, onLog = () => {}, tag = 'c') {
         ent.result = `✅ → ${dest.slice(0, 90)}`;
         const path = [...pg.trail, `Cliquer sur le ${it.kind} « ${it.name} »`].join('\n');
         const base = { group: 'Parcours (clics)', depth: pg.depth, replay: { url: pg.url, text: it.name, href: it.href || '' }, step: k, path };
-        const bad = (id, label, grav, constat, reco) => rows.push({ ...base, id: `${tag}${k}-${id}`, label: `🖱 N${pg.depth} « ${it.name} » · ${label}`, grav, refs: [{ n: 'iso25010', ref: 'ISO 25010 — fiabilité' }, { n: 'nielsen', ref: 'H1 / H9 — état du système et erreurs' }], statut: 'ko', constat, reco, pages: [{ url: dest, constat }] });
+        const bad = (id, label, grav, constat, reco) => rows.push({ ...base, id: `${tag}${k}-${id}`, label: `🖱 N${pg.depth} « ${it.name} » · ${label}`, grav, refs: [{ n: 'iso25010', ref: 'ISO 25010 — fiabilité' }, { n: 'nielsen', ref: 'H1 / H9 — état du système et erreurs' }], statut: 'ko', constat, reco, pages: [{ url: dest, constat }], loc: { n: 1, items: [{ sel: '', txt: `${it.kind || 'élément'} « ${it.name} » (page ${pg.url})` }] } });
         if (info) {
           if (info.sameDoc && !info.changed && !info.dialog) bad('noeffect', 'sans effet visible', 'Mineure', `Le clic sur le ${it.kind} « ${it.name} » n’a changé ni l’adresse ni le contenu de ${pg.url}.`, 'Vérifier que l’élément déclenche bien une action (lien mort, bouton inactif).');
           if (info.status >= 400) bad('http', `page en erreur HTTP ${info.status}`, 'Majeure', `Le ${it.kind} « ${it.name} » mène à ${dest} qui répond HTTP ${info.status}.`, 'Corriger la destination ou l’erreur serveur.');
           (info.errors || []).slice(0, 2).forEach((e, j) => bad('js' + j, 'erreur JavaScript', 'Majeure', e, 'Corriger l’erreur dans la console du navigateur.'));
+          if (info.dialog && info.dialogNoClose && cfg.norms.some((n) => ['usab', 'nielsen'].includes(n))) bad('noclose', 'pop-up sans moyen de fermer', 'Majeure', `Le clic sur le ${it.kind} « ${it.name} » ouvre une fenêtre modale sans bouton Fermer, croix ni action de sortie visible.`, 'Ajouter un bouton Fermer (et la touche Échap) à la fenêtre.');
           if (info.dialog) { ent.result += ' · pop-up ouvert'; if (o.popup === 'close') { const n = await dismiss(); ent.result += n ? ' puis fermé' : ' (non fermé : Échap envoyé)'; } }
+        }
+        if (dest !== pg.url && /^https?:/.test(dest) && backChecks < 5 && cfg.norms.some((n) => ['usab', 'nielsen'].includes(n))) {
+          try { backChecks++; await chrome.tabs.goBack(tab.id); await exploSettle(tab.id, 6000); const back = (await chrome.tabs.get(tab.id)).url || '';
+            if (back !== pg.url) { bad('back', 'bouton Retour inefficace', 'Majeure', `Après le clic sur « ${it.name} », le bouton Retour du navigateur ramène à ${back.slice(0, 90)} au lieu de ${pg.url.slice(0, 90)}.`, 'Vérifier les redirections et les manipulations d’historique (pushState / replace) qui piègent le retour.'); } else { await chrome.tabs.goForward(tab.id); await exploSettle(tab.id, 6000); } }
+          catch (_) { /* pas d'historique : contrôle ignoré */ }
         }
         let newPage = false;
         if (dest !== pg.url && !seenDest.has(dest) && /^https?:/.test(dest)) {
@@ -528,11 +568,12 @@ function exploRefsHtml(r) { return (r.refs || []).map(x => `<b>${esc(exploNormLb
 /** Tableau des écarts : norme et ce qu'elle demande, écart constaté, statut de confirmation. */
 function exploTable(list, o = {}) {
   const sel = o.sel || new Set(); const multi = !!o.multi;
-  return `<div class="tblwrap"><table class="ihm" style="font-size:12px;width:100%"><thead><tr>${o.plain ? '' : '<th></th>'}<th>Contrôle</th><th>Gravité</th><th>Norme et ce qu’elle demande</th><th>Écart constaté</th><th>Confirmation</th></tr></thead><tbody>
+  return `<div class="tblwrap" style="overflow-x:auto"><table class="ihm" style="font-size:12px;width:100%;min-width:900px"><thead><tr>${o.plain ? '' : '<th></th>'}<th>Contrôle</th><th>Gravité</th><th>Norme et ce qu’elle demande</th><th>Écart constaté</th><th>📍 Localisation</th>${o.plain ? '' : '<th>📸 Preuves</th>'}<th>Confirmation</th></tr></thead><tbody>
     ${[...list].sort((a, b) => exploGravRank(a.grav) - exploGravRank(b.grav)).map(r => `<tr>${o.plain ? '' : `<td><input type="checkbox" data-exk="${esc(r.id)}" ${sel.has(r.id) ? 'checked' : ''} style="width:auto"></td>`}<td>${esc(r.label)}</td><td>${esc(r.grav)}</td>
     <td>${exploRefsHtml(r)}<div class="meta">📖 ${esc(exploWhy(r))}</div></td>
-    <td>${esc(r.constat)}${r.reco ? `<div class="meta">➜ ${esc(r.reco)}</div>` : ''}${multi && r.pages && r.pages.length ? `<div class="meta">${r.pages.length} page(s) : ${r.pages.slice(0, 3).map(p => esc(p.url)).join(' ; ')}${r.pages.length > 3 ? '…' : ''}</div>` : ''}</td>
-    <td>${EXPLO_ST[r.st] || '❔ À confirmer'}${r.stNote ? `<div class="meta">${esc(r.stNote)}</div>` : ''}${r.stAt ? `<div class="meta">${esc(r.stAt)}</div>` : ''}${o.plain || r.st === 'running' ? '' : `<div><button type="button" data-rt="${esc(r.id)}">🔁 Retester</button></div>`}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${esc(r.constat)}${r.reco ? `<div class="meta">➜ ${esc(r.reco)}</div>` : ''}${multi && r.pages && r.pages.length > 1 ? `<div class="meta">${r.pages.length} page(s) : ${r.pages.slice(0, 3).map(p => esc(p.url)).join(' ; ')}${r.pages.length > 3 ? '…' : ''}</div>` : ''}</td>
+    <td>${typeof exploLocHtml === 'function' ? exploLocHtml(r, { plain: o.plain }) : ''}</td>${o.plain ? '' : `<td>${r.proofBusy ? '⏳ captures…' : (typeof exploProofHtml === 'function' ? exploProofHtml(r) : '')}<div><button type="button" data-pf="${esc(r.id)}">📸 Preuves</button></div></td>`}
+    <td>${EXPLO_ST[r.st] || '❔ À confirmer'}${r.stNote ? `<div class="meta">${esc(r.stNote)}</div>` : ''}${r.stAt ? `<div class="meta">${esc(r.stAt)}</div>` : ''}${o.plain || r.st === 'running' ? '' : `<div><button type="button" data-rt="${esc(r.id)}">🔁 Retester</button></div><div><button type="button" data-bh="${esc(r.id)}" title="Télécharger la fiche de ce bug en HTML (localisation, preuves, étapes)">🌐 Bug HTML</button></div><div><button type="button" data-rcf="${esc(r.id)}" title="Ce n’est pas un bug : le contrôle est déclaré conforme (il passe dans les contrôles conformes, hors rapports de bugs)">✅ Conforme, pas un bug</button></div><div><button type="button" data-rdel="${esc(r.id)}" title="Retire ce constat de la liste">🗑 Supprimer le constat</button></div>`}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function exploGroupKey(r, view) {
   if (view === 'page') return (r.pages && r.pages[0] && r.pages[0].url) || '(site)';
@@ -568,19 +609,20 @@ function exploSynthHtml(rows, cfg) {
 /** Rapport global d'exécution autonome (HTML) : mode all = avec et sans bug, bugs = écarts seuls, ok = conformes seuls. */
 function exploReportHtml(title, rows, cfg, ctx, mode) {
   const st = exploStats(rows, cfg.minGravite); const e = (x) => esc(String(x ?? ''));
-  const when = new Date().toLocaleString('fr-FR'); const log = ctx.log || []; const pages = ctx.pages || [];
+  const when = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')); const log = ctx.log || []; const pages = ctx.pages || [];
   const gr = EXPLO_GRAV.map(g => [g, st.ko.filter(r => r.grav === g).length]);
   const conf = st.ko.filter(r => r.st === 'confirmed').length, nrp = st.ko.filter(r => r.st === 'notrepro').length;
-  const rowKo = (r) => `<tr><td>${e(r.label)}</td><td>${e(r.grav)}</td><td>${(r.refs || []).map(x => `<b>${e(exploNormLbl(x.n))}</b> · ${e(x.ref)}`).join('<br>')}<div class="m">📖 ${e(exploWhy(r))}</div></td><td>${e(r.constat)}<div class="m">➜ ${e(r.reco)}</div>${(r.pages || []).slice(0, 3).map(p => `<div class="m">${e(p.url)}</div>`).join('')}</td><td>${r.st === 'confirmed' ? '✅ Confirmé au retest' : r.st === 'notrepro' ? '⚪ Non reproduit' : '❔ À confirmer'}${r.defect ? `<div class="m">Défaut ${e(r.defect)}</div>` : ''}</td></tr>`;
+  const rowKo = (r) => `<tr><td>${e(r.label)}</td><td>${e(r.grav)}</td><td>${(r.refs || []).map(x => `<b>${e(exploNormLbl(x.n))}</b> · ${e(x.ref)}`).join('<br>')}<div class="m">📖 ${e(exploWhy(r))}</div></td><td>${e(r.constat)}<div class="m">➜ ${e(r.reco)}</div>${(r.pages || []).slice(0, 3).map(p => `<div class="m"><a href="${e(p.url)}">${e(p.url)}</a></div>`).join('')}</td><td>${typeof exploLocHtml === 'function' ? exploLocHtml(r, { plain: true }) : ''}</td><td>${typeof exploProofHtml === 'function' ? exploProofHtml(r, { plain: true, big: false }).replace(/data-zoom="[^"]*"/g, '').replace(/style="width:110px[^"]*"/g, 'style="width:260px;border:1px solid #ccc"') : ''}</td><td>${r.st === 'confirmed' ? '✅ Confirmé au retest' : r.st === 'notrepro' ? '⚪ Non reproduit' : '❔ À confirmer'}${r.defect ? `<div class="m">Défaut ${e(r.defect)}</div>` : ''}</td></tr>`;
   const sections = [];
-  if (mode !== 'ok') sections.push(`<h2>❌ Écarts (avec bug) — ${st.ko.length}</h2>${st.ko.length ? `<table><thead><tr><th>Contrôle</th><th>Gravité</th><th>Norme et ce qu’elle demande</th><th>Écart constaté</th><th>Confirmation</th></tr></thead><tbody>${[...st.ko].sort((a, b) => exploGravRank(a.grav) - exploGravRank(b.grav)).map(rowKo).join('')}</tbody></table>` : '<p>Aucun écart.</p>'}`);
+  if (mode !== 'ok') sections.push(`<h2>❌ Écarts (avec bug) — ${st.ko.length}</h2>${st.ko.length ? `<table><thead><tr><th>Contrôle</th><th>Gravité</th><th>Norme et ce qu’elle demande</th><th>Écart constaté</th><th>📍 Localisation</th><th>📸 Preuves (avant / après)</th><th>Confirmation</th></tr></thead><tbody>${[...st.ko].sort((a, b) => exploGravRank(a.grav) - exploGravRank(b.grav)).map(rowKo).join('')}</tbody></table>` : '<p>Aucun écart.</p>'}`);
   if (mode !== 'bugs') sections.push(`<h2>✅ Contrôles conformes (sans bug) — ${st.ok.length}</h2>${st.ok.length ? `<table><thead><tr><th>Contrôle</th><th>Normes</th></tr></thead><tbody>${st.ok.map(r => `<tr><td>${e(r.label)}</td><td>${(r.refs || []).map(x => e(exploNormLbl(x.n) + ' · ' + x.ref)).join('<br>')}</td></tr>`).join('')}</tbody></table>` : '<p>Aucun.</p>'}`);
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport exploratoire</title><style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;max-width:1100px;color:#111}h1{font-size:22px}h2{font-size:17px;margin-top:26px;border-bottom:1px solid #ddd;padding-bottom:4px}table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f4f6}.m{color:#555;font-size:12px;margin-top:2px}.k{display:inline-block;margin:4px 10px 4px 0;padding:8px 14px;border-radius:8px;background:#f3f4f6}.k b{font-size:20px;display:block}.ko{color:#b91c1c}.ok{color:#15803d}</style></head><body>
 <h1>🔭 Rapport global d’exécution — exploration</h1><p>${e(title.replace(/<[^>]+>/g, ''))}<br>Généré le ${e(when)} · Normes : ${cfg.norms.map(n => e(exploNormLbl(n))).join(', ')}${cfg.axe ? ', axe-core' : ''}${cfg.cyber ? ', cyber' : ''}${cfg.legal ? ', pied de page' : ''} · Gravité minimale : ${e(cfg.minGravite)}</p>
 <div><span class="k"><b>${st.total}</b>contrôles</span><span class="k ok"><b>${st.ok.length}</b>conformes</span><span class="k ko"><b>${st.ko.length}</b>écarts</span><span class="k"><b>${st.rate} %</b>conformité</span><span class="k"><b>${pages.length || 1}</b>page(s)</span><span class="k"><b>${log.length}</b>clic(s)</span></div>
 <p>Écarts par gravité : ${gr.map(([g, n]) => `${e(g)} ${n}`).join(' · ')} · Confirmés au retest : ${conf} · Non reproduits : ${nrp} · Non retestés : ${st.ko.length - conf - nrp}${st.hidden ? ` · ${st.hidden} écart(s) sous le seuil non comptés` : ''}</p>
-<h2>📊 Conformité par norme</h2><table><thead><tr><th>Norme / type</th><th>Conformes</th><th>Écarts</th><th>Conformité</th></tr></thead><tbody>${Object.entries(st.by).map(([k, v]) => `<tr><td>${e(k)}</td><td>${v.ok}</td><td>${v.ko}</td><td>${Math.round(v.ok * 100 / Math.max(1, v.ok + v.ko))} %</td></tr>`).join('')}</tbody></table>
 ${sections.join('')}
+${pages.length ? '' : ''}<h2>📄 Pages testées</h2>${typeof exploPagesHtml === 'function' ? exploPagesHtml(rows, ctx, { plain: false }) : ''}
+<h2>📊 Conformité par norme</h2><table><thead><tr><th>Norme / type</th><th>Conformes</th><th>Écarts</th><th>Conformité</th></tr></thead><tbody>${Object.entries(st.by).map(([k, v]) => `<tr><td>${e(k)}</td><td>${v.ok}</td><td>${v.ko}</td><td>${Math.round(v.ok * 100 / Math.max(1, v.ok + v.ko))} %</td></tr>`).join('')}</tbody></table>
 ${pages.length > 1 ? `<h2>📄 Pages explorées (${pages.length})</h2><ul>${pages.map(p => `<li>${e(p.url)}${p.error ? ` — illisible : ${e(p.error)}` : ''}</li>`).join('')}</ul>` : ''}
 ${log.length ? `<h2>🖱 Parcours de clics (${log.length})</h2><table><thead><tr><th>#</th><th>Action</th><th>Page</th><th>Résultat</th></tr></thead><tbody>${log.map(l => `<tr><td>${e(l.n)}</td><td>${e(l.action)}</td><td>${e(l.url)}</td><td>${e(l.result)}</td></tr>`).join('')}</tbody></table>` : ''}
 <p class="m">Exploration passive du module 🔭 Exploratoire de l’agent QA : aucun test écrit, constats à confirmer par l’équipe.</p></body></html>`;
@@ -594,15 +636,16 @@ function exploResultCard(title, rows, cfg, ctx) {
   const el = add('bot explo', `<b>${title}</b> <span class="meta">· normes : ${cfg.norms.map(exploNormLbl).map(esc).join(', ')}${cfg.axe ? ', axe-core' : ''}${cfg.cyber ? ', cyber' : ''}${cfg.legal ? ', pied de page' : ''} · exploration passive, aucun test créé</span>
     <div style="margin:4px 0">${ko0.length ? `<b style="color:#b91c1c">⚠ ${ko0.length} écart(s)</b> <span class="meta">(${EXPLO_GRAV.map(g => count(g) ? count(g) + ' ' + g.toLowerCase() : '').filter(Boolean).join(', ')})</span>` : '<b style="color:#15803d">✅ Aucun écart au-dessus du seuil</b>'} <span class="meta">· ${rows.filter(r => r.statut === 'ok').length} contrôle(s) conforme(s)</span></div>
     ${(ctx.notes || []).length ? `<div class="meta" style="color:#b45309">${ctx.notes.map(esc).join('<br>')}</div>` : ''}
-    <div data-ex="synth"></div>
-    ${ctx.stepsHtml || ''}
     <div class="acts" style="margin:4px 0"><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400">Résultats
       <select data-ex="view"><option value="common" ${view === 'common' ? 'selected' : ''}>en commun (un seul tableau)</option><option value="type" ${view === 'type' ? 'selected' : ''}>par type de norme (repliable)</option><option value="page" ${view === 'page' ? 'selected' : ''}>par page (repliable)</option></select></label>
       <button type="button" data-ex="fold">⊟ Replier / déplier</button></div>
-    <div data-ex="tbl"></div>
+    <div data-ex="tbl" style="border:2px solid #0f766e;border-radius:8px;padding:4px;background:var(--card,#fff)"></div>
+    <details data-ex="pagesbox" open style="margin:6px 0"><summary class="meta" style="cursor:pointer"><b>📄 Pages testées</b></summary><div data-ex="pages"></div></details>
+    <div data-ex="synth"></div>
+    ${ctx.stepsHtml ? `<details style="margin:6px 0"><summary class="meta" style="cursor:pointer"><b>🖱 Détail du parcours</b></summary>${ctx.stepsHtml}</details>` : ''}
     ${ctx.charters && ctx.charters.length ? `<details style="margin:6px 0"><summary class="meta" style="cursor:pointer">🧭 Pistes à explorer à la main (${ctx.charters.length})</summary><ul class="meta-list">${ctx.charters.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
     <div class="meta">Coche les écarts à garder, puis <b>🔁 Retester</b> pour les confirmer (la page est relue, ou le clic rejoué, dans une fenêtre neuve) avant de créer les défauts. Un écart « non reproduit » est décoché.</div>
-    <div class="acts">${ko0.length ? '<button type="button" data-ex="retestSel">🔁 Retester les écarts cochés</button><button class="primary" type="button" data-ex="bugs">🐞 Approuver et créer les défauts cochés</button>' : ''}<button type="button" data-ex="csv">⬇ CSV</button></div>
+    <div class="acts">${ko0.length ? '<button type="button" data-ex="retestSel">🔁 Retester les écarts cochés</button><button type="button" data-ex="retestTc">🔁 Rejouer en masse les constats à confirmer</button><button type="button" data-ex="proofAll" title="Ouvre chaque page dans une fenêtre à part et prend une capture avant puis après (élément encadré), 12 écarts au plus">📸 Ajouter les preuves (avant / après)</button><button class="primary" type="button" data-ex="bugs">🐞 Approuver et créer les défauts cochés</button>' : ''}<button type="button" data-ex="recap" title="Tableau d’exécution : localiser, rejouer, confirmer, valider et déclarer le bug de chaque écart">📋 Tableau d’exécution</button><button type="button" data-ex="csv">⬇ CSV</button></div>
     <div class="acts"><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400">Rapport global<select data-ex="rmode"><option value="all">avec et sans bug (tout)</option><option value="bugs">avec bug seulement (écarts)</option><option value="ok">sans bug seulement (conformes)</option></select></label><button type="button" data-ex="report">📄 Télécharger le rapport (HTML)</button></div><div class="meta" data-ex="st"></div>`, true);
   const q = (k) => el.querySelector(`[data-ex=${k}]`); const tbl = q('tbl');
   const draw = () => {
@@ -614,18 +657,37 @@ function exploResultCard(title, rows, cfg, ctx) {
       const g = {}; ko.forEach(r => { (g[exploGroupKey(r, view)] = g[exploGroupKey(r, view)] || []).push(r); });
       html += Object.entries(g).sort((a, b) => Math.min(...a[1].map(r => exploGravRank(r.grav))) - Math.min(...b[1].map(r => exploGravRank(r.grav))) || a[0].localeCompare(b[0])).map(([k, l]) => `<details data-g="${esc(k)}" ${first || openG.has(k) ? 'open' : ''} style="margin:4px 0"><summary style="cursor:pointer"><b>${esc(k)}</b> <span class="meta">· ${l.length} écart(s) : ${EXPLO_GRAV.map(x => l.filter(r => r.grav === x).length ? l.filter(r => r.grav === x).length + ' ' + x.toLowerCase() : '').filter(Boolean).join(', ')}</span></summary>${exploTable(l, { sel, multi: ctx.multi })}</details>`).join('');
     }
-    if (ok.length) html += `<details data-g="__ok" ${openG.has('__ok') ? 'open' : ''} style="margin:4px 0"><summary class="meta" style="cursor:pointer">✅ ${ok.length} contrôle(s) conforme(s)</summary><ul class="meta-list">${ok.map(r => `<li>${esc(r.label)} <span class="meta">— ${(r.refs || []).map(x => esc(exploNormLbl(x.n) + ' ' + x.ref)).join(' ; ')}</span></li>`).join('')}</ul></details>`;
-    tbl.innerHTML = html; first = false; q('synth').innerHTML = exploSynthHtml(rows, cfg);
+    if (ok.length) html += `<details data-g="__ok" ${openG.has('__ok') ? 'open' : ''} style="margin:4px 0"><summary class="meta" style="cursor:pointer">✅ ${ok.length} contrôle(s) conforme(s)</summary><ul class="meta-list">${ok.map(r => `<li>${esc(r.label)}${r.conforme ? ' <b style="color:#15803d">✅ déclaré conforme (pas de bug)</b>' : ''} <span class="meta">— ${(r.refs || []).map(x => esc(exploNormLbl(x.n) + ' ' + x.ref)).join(' ; ')}</span></li>`).join('')}</ul></details>`;
+    tbl.innerHTML = html; first = false; q('synth').innerHTML = exploSynthHtml(rows, cfg); if (typeof exploPagesHtml === 'function') { const pb = q('pages'); const ph = exploPagesHtml(rows, ctx); if (pb) pb.innerHTML = ph || '<div class="meta">Page de l’onglet testé.</div>'; }
   };
   draw();
   const byId = (id) => rows.find(r => r.id === id);
-  const retest = async (r) => { r.st = 'running'; draw(); const res = await exploRetest(r, cfg); r.st = res.state; r.stNote = res.note || ''; r.stAt = new Date().toLocaleString('fr-FR'); if (res.state === 'notrepro') sel.delete(r.id); if (res.state === 'confirmed') sel.add(r.id); draw(); };
+  const retest = async (r) => { r.st = 'running'; draw(); const res = await exploRetest(r, cfg); r.st = res.state; r.stNote = res.note || ''; r.stAt = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')); if (res.state === 'notrepro') sel.delete(r.id); if (res.state === 'confirmed') sel.add(r.id); draw(); if (res.state === 'confirmed' && !r.proof) await proofOne(r); };
+  const proofOne = async (r) => { if (typeof exploProofFor !== 'function') return; r.proofBusy = true; draw(); try { const pr = await exploProofFor(r, ctx); if (pr) r.proof = pr; } catch (_) { /* capture indisponible */ } r.proofBusy = false; draw(); };
   tbl.addEventListener('change', (e) => { const c = e.target.closest('[data-exk]'); if (c) { if (c.checked) sel.add(c.dataset.exk); else sel.delete(c.dataset.exk); } });
-  tbl.addEventListener('click', (e) => { const b = e.target.closest('[data-rt]'); if (b) { const r = byId(b.dataset.rt); if (r) retest(r); } });
+  tbl.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rt]'); if (b) { const r = byId(b.dataset.rt); if (r) retest(r); return; }
+    const cf = e.target.closest('[data-rcf]'); if (cf) { const r = byId(cf.dataset.rcf); if (r && await panelConfirm(`Déclarer « ${r.label} » conforme (pas de bug) ?\nLe constat quitte la liste des écarts et des défauts à créer ; il reste visible dans les contrôles conformes.`, { ok: 'Conforme, pas un bug', cancel: 'Annuler' })) { r.statut = 'ok'; r.conforme = true; r.constatInitial = r.constat; r.constat = ''; r.st = undefined; sel.delete(r.id); draw(); q('st').textContent = `✅ « ${r.label} » déclaré conforme (pas de bug).`; document.dispatchEvent(new CustomEvent('qa-constat-removed', { detail: { id: r.id } })); } return; }
+    const dl = e.target.closest('[data-rdel]'); if (dl) { const r = byId(dl.dataset.rdel); if (r && await panelConfirm(`Supprimer le constat « ${r.label} » de la liste ?\nIl ne sera plus dans les rapports ni dans les défauts à créer.`, { ok: 'Supprimer', cancel: 'Annuler' })) { const k = rows.indexOf(r); if (k >= 0) rows.splice(k, 1); sel.delete(r.id); draw(); q('st').textContent = `🗑 Constat « ${r.label} » supprimé.`; document.dispatchEvent(new CustomEvent('qa-constat-removed', { detail: { id: r.id } })); } return; }
+    const l = e.target.closest('[data-loc]'); if (l) { const r = byId(l.dataset.loc); if (r && typeof exploHighlight === 'function') { const t = await getTab().catch(() => null); const x = await exploHighlight(r, t).catch(() => ({ found: false })); q('st').textContent = x.found ? '📍 Élément repéré dans la page (cadre rouge, 6 s).' : '⚠ ' + (x.why || 'élément introuvable (page changée ou contenu dynamique).'); } return; }
+    const h = e.target.closest('[data-bh]'); if (h) { const r = byId(h.dataset.bh); if (r && typeof exploBugHtml === 'function') download(exploBugHtml(r, ctx, cfg), 'bug-' + String(r.id).replace(/[^\w-]+/g, '-').slice(0, 50) + '-' + new Date().toISOString().slice(0, 10) + '.html', 'text/html'); return; }
+    const pf = e.target.closest('[data-pf]'); if (pf) { const r = byId(pf.dataset.pf); if (r) { q('st').textContent = '📸 Captures avant / après en cours…'; await proofOne(r); q('st').textContent = r.proof && (r.proof.before || r.proof.after) ? '📸 Preuves ajoutées.' : '⚠ Capture indisponible (fenêtre non visible ou page protégée).'; } return; }
+    const z = e.target.closest('[data-zoom]'); if (z) { const r = byId(z.dataset.zoom.split(':')[0]); const src = r && r.proof && (z.dataset.zoom.endsWith('Avant') ? r.proof.before : r.proof.after); if (src) { try { const bl = await (await fetch(src)).blob(); window.open(URL.createObjectURL(bl), '_blank'); } catch (_) { /* ignoré */ } } }
+  });
+  if (q('proofAll')) q('proofAll').onclick = async (ev) => { const b = ev.currentTarget; const pick = koAll().filter(r => !r.proof).slice(0, 12); if (!pick.length) { q('st').textContent = '✔ Tous les écarts affichés ont déjà leurs preuves.'; return; } b.disabled = true; let k = 0; for (const r of pick) { k++; q('st').textContent = `📸 Preuves ${k}/${pick.length} : ${r.label}`; await proofOne(r); } const n = pick.filter(r => r.proof && (r.proof.before || r.proof.after)).length; q('st').textContent = `📸 ${n}/${pick.length} écart(s) avec preuves${n < pick.length ? ' (captures indisponibles pour les autres : fenêtre non visible ou page protégée)' : ''}.`; b.disabled = false; };
   q('view').addEventListener('change', () => { view = q('view').value; exploSaveCfg({ view }); first = true; draw(); });
   q('fold').onclick = () => { const ds = [...tbl.querySelectorAll('details')]; const anyOpen = ds.some(d => d.open); ds.forEach(d => { d.open = !anyOpen; }); };
   q('report').onclick = () => { download(exploReportHtml(title, rows, cfg, ctx, q('rmode').value), 'rapport-exploratoire-' + new Date().toISOString().slice(0, 10) + '.html', 'text/html'); };
   q('csv').onclick = () => { const Q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"'; download(['Contrôle;Statut;Gravité;Normes;Ce que demande la norme;Constat;Correction;Confirmation;Pages', ...rows.map(r => [r.label, r.statut === 'ko' ? 'À corriger' : 'Conforme', r.statut === 'ko' ? r.grav : '', (r.refs || []).map(x => exploNormLbl(x.n) + ' ' + x.ref).join(' | '), r.statut === 'ko' ? exploWhy(r) : '', r.constat || '', r.reco || '', r.st === 'confirmed' ? 'Confirmé au retest' : r.st === 'notrepro' ? 'Non reproduit' : (r.statut === 'ko' ? 'À confirmer' : ''), (r.pages || []).map(p => p.url).join(' | ')].map(Q).join(';'))].join('\n'), 'exploratoire.csv', 'text/csv'); };
+  q('recap').onclick = () => {
+    const ko = koAll(); if (!ko.length) { q('st').textContent = '⚠ Aucun écart à afficher.'; return; }
+    const list = ko.map(r => { const u0 = (r.pages && r.pages[0] && r.pages[0].url) || ctx.url || '';
+      return { source: '🔭 Exploratoire › ' + r.label, gravite: r.grav === 'Critique' ? 'Critique' : r.grav, titre: r.label, attendu: r.reco || exploWhy(r), obtenu: r.constat, norme: (r.refs || []).map(x => exploNormLbl(x.n) + ' ' + x.ref).join(' ; '), sel: r.sel || '', html: '', url: u0,
+        details: [...(r.target ? ['Cible : ' + r.target] : []), ...(r.pages && r.pages.length ? [r.pages.length + ' page(s) : ' + r.pages.slice(0, 4).map(p => p.url).join(' ; ')] : []), ...(r.path ? ['Parcours : ' + r.path.split('\n').join(' › ')] : [])], conf: r.st === 'confirmed' ? 'real' : '', _r: r }; });
+    modRecapCard({ title: '📋 Tableau d’exécution — Exploratoire', ctx: { module: 'Exploratoire', title: 'Exploratoire — ' + title.replace(/<[^>]+>/g, ''), url: ctx.url || '' }, list, after: el,
+      replay: async (f) => { const r = f._r; r.st = 'running'; const res = await exploRetest(r, cfg); r.st = res.state; r.stNote = res.note || ''; r.stAt = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')); draw(); return { state: res.state === 'confirmed' ? 'repro' : res.state === 'notrepro' ? 'fixed' : 'unknown', why: res.note || 'retest impossible', via: 'page relue dans une fenêtre neuve' }; } });
+  };
+  if (q('retestTc')) q('retestTc').onclick = () => { const tc = koAll().filter(r => r.st !== 'confirmed'); if (!tc.length) { q('st').textContent = '✔ Rien à confirmer : tous les écarts affichés sont déjà confirmés.'; return; } sel.clear(); tc.forEach(r => sel.add(r.id)); draw(); q('retestSel').click(); };
   if (q('retestSel')) q('retestSel').onclick = async (ev) => {
     const b = ev.currentTarget; const pick = koAll().filter(r => sel.has(r.id)); if (!pick.length) { q('st').textContent = '⚠ Coche au moins un écart.'; return; }
     b.disabled = true; let k = 0;
@@ -640,7 +702,7 @@ function exploResultCard(title, rows, cfg, ctx) {
     btn.disabled = true; const ids = []; const tbH = exploTable(koAll(), { plain: true, multi: ctx.multi });
     for (const r of pick) {
       const u0 = (r.pages && r.pages[0] && r.pages[0].url) || ctx.url || ''; const pagesTxt = (r.pages && r.pages.length ? r.pages : [{ url: ctx.url }]).map(p => '- ' + p.url).join('\n');
-      const a = { type: 'Exploratoire', titre: `[Exploratoire] ${r.label} — ${String(r.constat).slice(0, 90)}`, gravite: r.grav === 'Critique' ? 'Bloquante' : (r.grav === 'Info' ? 'Mineure' : r.grav), url: u0,
+      const a = { type: 'Exploratoire', screenshot: (r.proof && (r.proof.after || r.proof.before)) || undefined, titre: `[Exploratoire] ${r.label} — ${String(r.constat).slice(0, 90)}`, gravite: r.grav === 'Critique' ? 'Bloquante' : (r.grav === 'Info' ? 'Mineure' : r.grav), url: u0,
         anomaly: `Contrôle : ${r.label}\nNormes : ${(r.refs || []).map(x => exploNormLbl(x.n) + ' ' + x.ref).join(' ; ')}\nCe que demande la norme : ${exploWhy(r)}\nÉcart constaté : ${r.constat}\nCorrection attendue : ${r.reco}\nConfirmation : ${r.st === 'confirmed' ? 'reproduit au retest le ' + r.stAt : 'non retesté'}\nPage(s) :\n${pagesTxt}\n\nExploration du module 🔭 Exploratoire (aucun test écrit), à confirmer par l’équipe.`,
         etapes: r.path ? r.path.split('\n').map((x, k) => `${k + 1}. ${x}`).join('\n') + `\n${r.path.split('\n').length + 1}. Observer le point signalé (${r.label})` : `1. Ouvrir ${u0 || 'la page'}\n2. Observer le point signalé (${r.label})`, attendu: r.reco, obtenu: r.constat };
       if (typeof bugWithGlobal === 'function') bugWithGlobal(a, title.replace(/<[^>]+>/g, ''), tbH, '');
@@ -659,7 +721,7 @@ async function openExploCard() {
   const card = add('plan card-in', `<h3>🔭 Exploratoire — session basée sur les normes</h3>
     <div class="meta">Lance une exploration <b>sans écrire de test</b> : la page ou le site est lu, comparé à des normes générales, et les écarts sont listés avec leur référence. <b>Passif</b> : aucun clic, aucun envoi de formulaire. Les défauts ne sont créés qu’après ton approbation.</div>
     <fieldset style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>📚 Normes appliquées</b> <span class="meta">(enregistrées aussitôt)</span></legend>
-      ${EXPLO_NORMS.map(([k, l]) => `<label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-exn="${k}" ${cfg.norms.includes(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}</label>`).join('')}
+      ${EXPLO_NORMS.map(([k, l]) => `<label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-exn="${k}" ${cfg.norms.includes(k) ? 'checked' : ''} style="width:auto"> ${esc(l)}${EXPLO_NORM_COVER[k] ? ` <span class="meta">(contrôle rapide — ${esc(EXPLO_NORM_COVER[k])})</span>` : ''}</label>`).join('')}
       <div class="meta" style="margin-top:4px">Ajouter les modules existants à la session :</div>
       <label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-exo="axe" ${cfg.axe ? 'checked' : ''} style="width:auto"> ♿ axe-core (accessibilité détaillée)</label>
       <label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-exo="cyber" ${cfg.cyber ? 'checked' : ''} style="width:auto"> 🛡 Cyber passif (OWASP, en-têtes, cookies)</label>

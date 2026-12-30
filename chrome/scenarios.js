@@ -31,7 +31,7 @@ function majState(t) { if (!t || !t.modifiedAt) return null; return t.appliedAt 
 /** Icône MAJ affichée après chaque modification d’un cas, dans tous les modules. */
 function majBadge(t) {
   const st = majState(t); if (!st) return '';
-  const when = new Date(t.modifiedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const when = new Date(t.modifiedAt).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { hour: '2-digit', minute: '2-digit' });
   return st === 'pending'
     ? `<span class="maj" title="Modifié à ${when} : appliqué à la prochaine exécution de ce cas" style="font-size:11px;border-radius:6px;padding:1px 6px;background:#fde68a;color:#7c2d12;white-space:nowrap">🔄 MAJ</span>`
     : `<span class="maj" title="Modifié à ${when}, déjà appliqué à une exécution" style="font-size:11px;border-radius:6px;padding:1px 6px;background:#dcfce7;color:#166534;white-space:nowrap">🔄 MAJ appliquée</span>`;
@@ -119,7 +119,7 @@ function nextOccurrence(sch, from = Date.now()) {
 
 function scheduleLabel(sch) {
   if (!sch || !sch.enabled || sch.type === 'none') return 'Non programmé';
-  if (sch.type === 'once') return 'Une fois le ' + new Date(sch.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+  if (sch.type === 'once') return 'Une fois le ' + new Date(sch.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { dateStyle: 'short', timeStyle: 'short' });
   if (sch.type === 'interval') return `Toutes les ${sch.every} h`;
   const days = (sch.days && sch.days.length && sch.days.length < 7) ? ' (' + sch.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => DAYS_FR[d]).join(' ') + ')' : '';
   return `Tous les jours à ${sch.time}${days}`;

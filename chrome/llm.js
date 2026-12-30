@@ -57,7 +57,7 @@ async function getLLMConfig() {
 }
 
 /** 🚫 Garde-fou PROD : aucune donnée de page ni capture ne part vers un fournisseur d'IA depuis un hôte de production. */
-const PROD_HOSTS_DEFAULT = []; // à renseigner dans Options → Garde-fous IA (hôtes de production où l’IA est interdite)
+const PROD_HOSTS_DEFAULT = [];
 async function llmProdGuardCfg() {
   try { const { aiGuard = {} } = await chrome.storage.local.get('aiGuard'); return { on: aiGuard.on !== false, hosts: Array.isArray(aiGuard.hosts) ? aiGuard.hosts : PROD_HOSTS_DEFAULT, runCap: Number(aiGuard.runCap) >= 0 && aiGuard.runCap !== undefined && aiGuard.runCap !== '' ? Number(aiGuard.runCap) : 200 }; }
   catch (_) { return { on: true, hosts: PROD_HOSTS_DEFAULT, runCap: 200 }; }
@@ -100,14 +100,14 @@ function withTimeout(promise, ms, label) {
 }
 
 async function callLLM(system, messages, opts = {}) {
-  // Profil d'usage + langue de sortie (profile.js) ; jeton ⟦SITE⟧ des prompts d'origine remplacé
-  if (typeof qaPromptAdapt === 'function') { try { system = await qaPromptAdapt(system, opts); messages = await qaMessagesAdapt(messages); } catch (_) { /* profil illisible : prompt d'origine */ } }
   // Garde-fous : jamais d'IA sur un hôte de production ; plafond d'appels par exécution
   const guard = await llmProdGuardCfg();
   if (guard.on && !opts.allowProd) {
     for (const u of await llmTargetUrls()) { const h = await llmProdHostFor(u); if (h) throw new Error(`🚫 Fonctions IA désactivées sur la production (${h}) : aucune donnée de page ni capture n’est envoyée au fournisseur. Les contrôles passifs (accessibilité, cyber, exploratoire, tracking) restent disponibles. Hôtes de production : Options → Sécurité de l’IA.`); }
   }
   if (guard.runCap > 0 && LLM_STATS.calls - (LLM_STATS.runBase || 0) >= guard.runCap) throw new Error(`🛑 Plafond de ${guard.runCap} appels IA atteint pour cette exécution (coût maîtrisé). Relance l’exécution ou augmente le plafond : Options → Sécurité de l’IA.`);
+  // Langue de l’outil : les textes rédigés par l’IA suivent la langue choisie (sauf demande interne de traduction)
+  if (!opts.noLang && typeof self.qaLangDirective === 'function' && typeof system === 'string') system += self.qaLangDirective();
   let cfg = await getLLMConfig();
   if (opts.role === 'exec') cfg = llmExecConfig(cfg);
   const t0 = Date.now();
@@ -121,7 +121,7 @@ async function callLLM(system, messages, opts = {}) {
   const ms = await getTimingMs('llm');
   try {
     return await withTimeout(dispatch(), ms, 'Le modèle IA');
-  } finally { if (!opts.noStats) { LLM_STATS.calls++; LLM_STATS.ms += Date.now() - t0; } }
+  } finally { LLM_STATS.calls++; LLM_STATS.ms += Date.now() - t0; }
 }
 /** Début d'une exécution : repart de zéro pour le plafond d'appels et le suivi des jetons. */
 function llmRunStart() { LLM_STATS.runBase = LLM_STATS.calls; LLM_STATS.runIn0 = LLM_STATS.inTok || 0; LLM_STATS.runOut0 = LLM_STATS.outTok || 0; }

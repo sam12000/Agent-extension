@@ -50,7 +50,7 @@ function add(cls, html, isHtml = false) {
 }
 // ---------- Un seul exemplaire de chaque module par session ----------
 // La session (conversation de l'onglet) garde déjà la page du module : un nouveau clic la réaffiche au lieu d'en ouvrir une autre.
-const MOD_SINGLE = { modeE2E: '🔗 E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Onglets', modeVer: '🔀 Versions', modePerf: '⏱ Performance', yopBtn: '📧 Comptes de test', legalAgent: '⚖️ Juridique', audit: '♿ Audit', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', skillBtn: '🎓 Apprentissage', cyberBtn: '🛡 Cyber', mockBtn: '🪄 Mock API', exploBtn: '🔭 Exploratoire', autoBtn: '🤖 Automatisation', jtBtn: '🧪 Tickets de test', scoutBtn: '🧭 L’Explorateur', tagsBtn: '📑 Pages testées', pwBtn: '🎭 Playwright' };
+const MOD_SINGLE = { modeE2E: '🔗 E2E', modeBuild: '🧱 Construire', modeTabs: '🪟 Onglets', modeVer: '🔀 Versions', modePerf: '⏱ Performance', yopBtn: '📧 Comptes de test', legalAgent: '⚖️ Juridique', audit: '♿ Audit', trackBtn: '🏷 Tracking', ihmBtn: '🎨 IHM', pageCtlBtn: '🎯 Page', skillBtn: '🎓 Apprentissage', cyberBtn: '🛡 Cyber', mockApiBtn: '🪄 Mock API', exploBtn: '🔭 Exploratoire', autoBtn: '🤖 Automatisation', jtBtn: '🧪 Tickets de test', scoutBtn: '🧭 L’Explorateur', tagsBtn: '📑 Pages testées', mockBtn: '🧪 Mock réseau', anaBtn: '🔬 Analyste', pwBtn: '🎭 Playwright' };
 let modOpening = null;
 // ---------- Liens module ↔ résultats : fermer / supprimer un bloc retire tout ce qui en dépend ----------
 const ownerOf = (card) => {
@@ -141,7 +141,7 @@ async function modDelete(card, quiet) {
   linkedOf(card).forEach(x => x.remove());
   card.remove();
   [...box.querySelectorAll('.m[data-modinfo]')].forEach(x => x.remove());
-  if (!quiet) { const nt = add('sys', `🗑 ${MOD_SINGLE[id]} : session du module supprimée (page, saisies et résultats effacés). Son bouton ouvre une nouvelle session.`); setTimeout(() => nt.remove(), 6000); }   // information passagère : ne s'empile plus dans le fil
+  if (!quiet) add('sys', `🗑 ${MOD_SINGLE[id]} : session du module supprimée (page, saisies et résultats effacés). Son bouton ouvre une nouvelle session.`);
   return true;
 }
 /** 🗑 Sessions de tous les modules ouverts : supprimées en une fois. */
@@ -280,10 +280,10 @@ async function applyModulesSidepanel() {
   const ex = $('exploBtn'); if (ex) ex.style.display = (await moduleOn('explo')) ? '' : 'none';
   const au = $('autoBtn'); if (au) au.style.display = (await moduleOn('playwright')) ? '' : 'none';
   const cy = $('cyberBtn'); if (cy) cy.style.display = (await moduleOn('cyber')) ? '' : 'none';
-  const mkb = $('mockBtn'); if (mkb) mkb.style.display = (await moduleOn('mock')) ? '' : 'none';
+  const mkb = $('mockApiBtn'); if (mkb) mkb.style.display = (await moduleOn('mockapi')) ? '' : 'none';
   const pwb = $('pwBtn'); if (pwb) pwb.style.display = (await moduleOn('playwright')) ? '' : 'none';
   // Boutons des modules de l'en-tête : visibles selon Mes modules (Options) et les choix de l'équipe
-  for (const [id, key] of Object.entries({ modeE2E: 'e2e', modeBuild: 'build', modeTabs: 'tabs', modeVer: 'ver', pinBtn: 'pin', yopBtn: 'yop', audit: 'a11y', trackBtn: 'tracking', ihmBtn: 'ihm', tagsBtn: 'tags', mecaBtn: 'mecanicien', pageCtlBtn: 'pagectl', almBtn: 'alm', modePerf: 'perf', modeJira: 'jira', jtBtn: 'jira', scoutBtn: 'scout' })) { const el = $(id); if (el) el.style.display = (await moduleOn(key)) ? '' : 'none'; }
+  for (const [id, key] of Object.entries({ modeE2E: 'e2e', modeBuild: 'build', modeTabs: 'tabs', modeVer: 'ver', pinBtn: 'pin', yopBtn: 'yop', audit: 'a11y', trackBtn: 'tracking', ihmBtn: 'ihm', tagsBtn: 'tags', mockBtn: 'mock', anaBtn: 'analyste', mecaBtn: 'mecanicien', pageCtlBtn: 'pagectl', almBtn: 'alm', modePerf: 'perf', modeJira: 'jira', jtBtn: 'jira', scoutBtn: 'scout' })) { const el = $(id); if (el) el.style.display = (await moduleOn(key)) ? '' : 'none'; }
   if (typeof window.hlSync === 'function') window.hlSync();
   if (!(await moduleOn(mode))) {
     for (const [key] of SIDE_MODES) { if (await moduleOn(key)) { setMode(key); break; } }
@@ -343,9 +343,11 @@ async function captureTab(windowId) {
     await sleep(PROF.slowMo ? 400 : 120); // laisse le temps à la page / à la surbrillance de se stabiliser
     // Exécution dans un onglet en arrière-plan : une capture montrerait la page affichée à la place → on s'abstient
     if (runTabId != null) { const [act] = await chrome.tabs.query({ active: true, windowId }); if (act && act.id !== runTabId) return null; }
-    // 📑 Le repère « 🧪 QA Agent » est masqué le temps de la capture (la preuve montre la page seule)
+    // 📌 Agent épinglé à un onglet qui n'est pas affiché : la capture montrerait un autre onglet → pas de preuve plutôt qu'une mauvaise preuve
+    if (typeof PIN !== 'undefined' && PIN.tabId != null) { const [actP] = await chrome.tabs.query({ active: true, windowId }); if (actP && actP.id !== PIN.tabId) return null; }
+    // 📑 Le repère « 🧪 QA007 » est masqué le temps de la capture (la preuve montre la page seule)
     const [act2] = await chrome.tabs.query({ active: true, windowId });
-    if (act2 && /^(chrome-extension|moz-extension):/.test(act2.url || '')) return null; // l'onglet affiché est l'outil lui-même : pas de capture plutôt qu'une preuve qui montre QA Agent
+    if (act2 && /^(chrome-extension|moz-extension):/.test(act2.url || '')) return null; // l'onglet affiché est l'outil lui-même : pas de capture plutôt qu'une preuve qui montre QA007
     const hideTag = (on) => act2 ? chrome.scripting.executeScript({ target: { tabId: act2.id }, func: (h) => { const t = document.getElementById('qa-agent-tag'); if (t) t.style.visibility = h ? 'hidden' : ''; }, args: [on] }).catch(() => {}) : null;
     await hideTag(true);
     try { return await chrome.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 70 }); } finally { await hideTag(false); }
@@ -895,6 +897,7 @@ async function persistEditsBeforeRun(meta) {
 /** Campagne : environnement figé pour toute la durée + modifications sauvegardées avant le lancement. */
 async function runCampaign(cases, meta = {}) {
   if (run || !cases.length) return null;
+  if (typeof discretRedirect === 'function' && await discretRedirect(cases, meta)) return null; // 🫥 mode discret : l'exécution continue dans la mini-fenêtre (discret.js)
   const tab = await getTab();
   runTabId = tab.id;
   try {
@@ -973,7 +976,7 @@ async function runCampaignInner(cases, meta = {}) {
     }
     if (t.modifiedAt && (!t.appliedAt || t.appliedAt < t.modifiedAt)) {
       t.appliedAt = new Date().toISOString();
-      add('sys', `🔄 MAJ appliquée au cas ${t.id} (modifié à ${new Date(t.modifiedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}) : exécution avec la version à jour.`);
+      add('sys', `🔄 MAJ appliquée au cas ${t.id} (modifié à ${new Date(t.modifiedAt).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { hour: '2-digit', minute: '2-digit' })}) : exécution avec la version à jour.`);
     }
     // 🧭 Page validée affichée ? sinon recherche dans les onglets, sinon on te demande de t'y placer (cas sans adresse de départ)
     let epRes = null;
@@ -1093,12 +1096,12 @@ function toPlaywrightResults(c) {
     (suites[title] = suites[title] || []).push({
       title: r.caseId + ' ' + (r.plan ? r.plan.title.replace(/^[^—]+—\s*/, '') : ''),
       ok: r.verdict === 'PASS',
-      tests: [{ projectName: 'QA Agent', expectedStatus: 'passed', status: exp, results: [{ status: st, duration: isFinite(dur) ? dur : 0, errors, steps: r.steps.map((s, i) => ({ title: `${i + 1}. ${s.action}`, expected: s.expected, status: s.status, error: s.status === 'fail' ? (s.reason || '') : undefined })) }] }]
+      tests: [{ projectName: 'QA007', expectedStatus: 'passed', status: exp, results: [{ status: st, duration: isFinite(dur) ? dur : 0, errors, steps: r.steps.map((s, i) => ({ title: `${i + 1}. ${s.action}`, expected: s.expected, status: s.status, error: s.status === 'fail' ? (s.reason || '') : undefined })) }] }]
     });
   });
   const all = c.runs;
   return {
-    config: { projectName: 'QA Agent', run: c.title, date: c.startedAt, finishedAt: c.finishedAt || null },
+    config: { projectName: 'QA007', run: c.title, date: c.startedAt, finishedAt: c.finishedAt || null },
     stats: { expected: all.filter(r => r.verdict === 'PASS').length, unexpected: all.filter(r => r.verdict === 'FAIL').length, skipped: all.filter(r => r.verdict !== 'PASS' && r.verdict !== 'FAIL').length, flaky: 0 },
     suites: Object.entries(suites).map(([title, specs]) => ({ title, specs })),
     executions: all.map(r => ({ caseId: r.caseId, verdict: r.verdict, startedAt: r.startedAt, finishedAt: r.finishedAt || null, steps: r.steps.map((s, i) => ({ index: i + 1, action: s.action, expected: s.expected, status: s.status, reason: s.reason || '' })) })),
@@ -1277,6 +1280,7 @@ const withVars = (t, vars, forLLM = false) => {
 
 async function execute(p, planEl) {
   if (run) return;
+  if (typeof discretRedirect === 'function' && await discretRedirect([p], {}, 'plan')) { try { planEl && planEl.remove && planEl.remove(); } catch (_) { /* plan déjà retiré */ } return null; } // 🫥 mode discret (discret.js)
   userStopRequested = false; // un Stop précédent ne concerne pas ce lancement
   // Même barre de contrôle que la campagne : pause, passer l'étape, stop
   const dock = document.getElementById('runDock'), ownBar = !runCtl;
@@ -1405,6 +1409,11 @@ async function runPlanInner(p, planEl) {
       skipStepFlag = false;
       step.status = 'running'; mark(i, 'run');
       if (STATE_RE.test(`${step.action} ${step.expected || ''} ${step.data || ''}`)) { const sb = await stateSnap(tab); step.shotBefore = sb.shot; step.stateBefore = sb.lines; step.stateStep = true; }
+      else if (!step.figmaOnly) { // 📸 Preuve AVANT de chaque étape : l'état « après » de l'étape précédente (même page) ; capture dédiée pour la première
+        const pv = i > 0 ? run.steps[i - 1] : null;
+        if (pv && pv.screenshot) step.shotBefore = pv.screenshot;
+        else { try { const t0 = await chrome.tabs.get(tab.id); if (!t0.active) await chrome.tabs.update(tab.id, { active: true }); step.shotBefore = await captureTab(tab.windowId); if (step.shotBefore && typeof proofStamp === 'function') step.shotBefore = await proofStamp(step.shotBefore, '', ''); } catch (_) { /* onglet fermé */ } }
+      }
       // 🪟 Multi-onglets : l'étape se joue dans son onglet (ouvert ou repris), l'exécution suit l'onglet
       if (step.tab && typeof mtSwitchForStep === 'function') {
         await waitIfPaused();
@@ -1715,7 +1724,7 @@ ${snapshotToText(snap)}${attempt > 1 && execCfgLive.reunderstand !== false && ty
         step.screenshot = await captureTab(tab.windowId); // preuve de CHAQUE étape (colonne « Preuve » du rapport)
         step.proofAt = new Date().toISOString();
         try { step.proofUrl = (await chrome.tabs.get(tab.id)).url; } catch (_) { step.proofUrl = ''; }
-        if (step.screenshot && typeof proofStamp === 'function') step.screenshot = await proofStamp(step.screenshot, p.proof ? `${String(p.title || '').slice(0, 60)} · étape ${i + 1}/${run.steps.length} · ${String(step.status || '').toUpperCase()} · ${new Date().toLocaleString('fr-FR')}` : '', step.proofUrl);
+        if (step.screenshot && typeof proofStamp === 'function') step.screenshot = await proofStamp(step.screenshot, p.proof ? `${String(p.title || '').slice(0, 60)} · étape ${i + 1}/${run.steps.length} · ${String(step.status || '').toUpperCase()} · ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}` : '', step.proofUrl);
       }
       if (step.stateStep) { step.stateAfter = stateLines(await pageTextsOf(tab.id)); step.stateChanged = JSON.stringify(step.stateBefore || []) !== JSON.stringify(step.stateAfter || []); }
       if (!step.screen) step.screen = await pageTextsOf(tab.id);
@@ -1790,7 +1799,7 @@ ${snapshotToText(snap)}${attempt > 1 && execCfgLive.reunderstand !== false && ty
   if (await rememberRun(finalRun)) add('sys', '🧠 Exécution mémorisée dans ce navigateur (aucune base de données)');
   // Compte yopmail créé pendant le test : conservé dans les comptes de test pour être réutilisé
   if (finalRun.vars && finalRun.vars.yopmail_email && finalRun.vars.__yopPassword) {
-    const acc = await addYopAccount({ email: finalRun.vars.yopmail_email, password: finalRun.vars.__yopPassword }, `Yopmail — ${finalRun.plan.title.slice(0, 50)} — ${new Date().toLocaleDateString('fr-FR')}${finalRun.verdict === 'PASS' ? '' : ' (test en échec)'}`);
+    const acc = await addYopAccount({ email: finalRun.vars.yopmail_email, password: finalRun.vars.__yopPassword }, `Yopmail — ${finalRun.plan.title.slice(0, 50)} — ${new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}${finalRun.verdict === 'PASS' ? '' : ' (test en échec)'}`);
     finalRun.createdAccount = { id: acc.id, email: acc.email };
     add('sys', `📧 Compte de test conservé : ${acc.email} → réutilisable avec {{email:${acc.id}}} / {{password:${acc.id}}} (📧 dans l’en-tête pour ouvrir la boîte).`);
   }
@@ -1809,7 +1818,7 @@ async function createDefectFromAnomaly(a, caseId) {
   const n = Math.max(0, ...P.defects.map(x => parseInt(String(x.id).replace(/\D/g, ''), 10) || 0)) + 1;
   const id = 'ANO-' + String(n).padStart(3, '0');
   const shot = typeof a.screenshot === 'string' && a.screenshot.startsWith('data:image/') && a.screenshot.length < 400000 ? a.screenshot : '';
-  P.defects.push({ id, title: a.titre, kind: a.type || '', url: a.url || '', ...(a.globalHtml ? (() => { const same = P.defects.find(x => x.globalHtml && x.globalHtml === a.globalHtml); return same ? { globalRef: same.id } : { globalTitle: a.globalTitle || '', globalHtml: a.globalHtml, globalCss: a.globalCss || '' }; })() : {}), sev, status: 'Ouverte', caseId: caseId || '', jira: '', desc: anomalyText({ preuves: [], env: {}, ...a }) + (shot ? '\nCapture : jointe au défaut dans QA-ALM' : ''), shot, date: new Date().toLocaleDateString('fr-FR') });
+  P.defects.push({ id, title: a.titre, kind: a.type || '', url: a.url || '', ...(a.globalHtml ? (() => { const same = P.defects.find(x => x.globalHtml && x.globalHtml === a.globalHtml); return same ? { globalRef: same.id } : { globalTitle: a.globalTitle || '', globalHtml: a.globalHtml, globalCss: a.globalCss || '' }; })() : {}), sev, status: 'Ouverte', caseId: caseId || '', jira: '', desc: anomalyText({ preuves: [], env: {}, ...a }) + (shot ? '\nCapture : jointe au défaut dans QA-ALM' : ''), shot, date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
   await chrome.storage.local.set({ almProject: P });
   return { id, shot: !!shot };
 }
@@ -1834,7 +1843,7 @@ async function showInterruptedRun() {
     const { runCheckpoint: cp } = await chrome.storage.local.get('runCheckpoint');
     if (!cp || cp.finished || !cp.run) return;
     const r = cp.run; const done = (r.steps || []).filter(s => ['pass', 'fail', 'blocked', 'skipped'].includes(s.status)).length;
-    const el = add('sys', `⚠ Une exécution a été interrompue (panneau fermé ou onglet perdu) le ${esc(new Date(cp.savedAt).toLocaleString('fr-FR'))} : ${done}/${(r.steps || []).length} étape(s) jouée(s) pour « ${esc(String(r.plan && r.plan.title || r.caseId || '?').slice(0, 80))} ». <div class="acts"><button data-a="dl">⬇ Résultats partiels (JSON)</button><button data-a="rm">🗑 Ignorer</button></div>`, true);
+    const el = add('sys', `⚠ Une exécution a été interrompue (panneau fermé ou onglet perdu) le ${esc(new Date(cp.savedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} : ${done}/${(r.steps || []).length} étape(s) jouée(s) pour « ${esc(String(r.plan && r.plan.title || r.caseId || '?').slice(0, 80))} ». <div class="acts"><button data-a="dl">⬇ Résultats partiels (JSON)</button><button data-a="rm">🗑 Ignorer</button></div>`, true);
     el.querySelector('[data-a=dl]').onclick = () => download(JSON.stringify(r, null, 2), 'execution-interrompue.json', 'application/json');
     el.querySelector('[data-a=rm]').onclick = async () => { await chrome.storage.local.remove('runCheckpoint'); el.remove(); };
   } catch (_) { /* ignoré */ }
@@ -1881,10 +1890,10 @@ function showRunResult(finalRun, p) {
     card.querySelector('[data-a=cp]').onclick = async (ev) => { await navigator.clipboard.writeText(anomalyText(a)); ev.target.textContent = '✔ Copié'; };
     const db = document.createElement('button'); db.textContent = '🐞 Créer le défaut dans QA-ALM'; db.dataset.a = 'def';
     card.querySelector('.acts').appendChild(db);
-    if (typeof anomalyHtmlButton === 'function') anomalyHtmlButton(card.querySelector('.acts'), a, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString('fr-FR') });
+    if (typeof anomalyHtmlButton === 'function') anomalyHtmlButton(card.querySelector('.acts'), a, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
     db.onclick = async () => { db.disabled = true; if (typeof bugWithGlobal === 'function') bugWithGlobal(a, 'Résultat de l’exécution « ' + p.title + ' »', res.innerHTML, ''); const r = await createDefectFromAnomaly(a, finalRun.caseId || ''); db.textContent = `✔ ${r.id} créé dans QA-ALM${r.shot ? ' (capture jointe)' : ''}`; if (typeof bugHtmlButton === 'function') bugHtmlButton(db, [r.id]); };
   });
-  if (anos.length && typeof anomalyHtmlButton === 'function') anomalyHtmlButton(res.querySelector('[data-a=html]').parentNode, anos, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString('fr-FR') }, `⬇ ${anos.length} anomalie(s) en HTML`);
+  if (anos.length && typeof anomalyHtmlButton === 'function') anomalyHtmlButton(res.querySelector('[data-a=html]').parentNode, anos, { title: p.title, source: 'exécution ' + new Date(finalRun.startedAt || Date.now()).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) }, `⬇ ${anos.length} anomalie(s) en HTML`);
   res.querySelector('[data-a=addscn]').onclick = () => scenarioAddForm(res, p, finalRun);
   res.querySelector('[data-a=pw]').onclick = () => download(toPlaywright(finalRun), slug(p.title) + '.spec.ts');
   res.querySelector('[data-a=gh]').onclick = () => download(toGherkin(p), slug(p.title) + '.feature');
@@ -1911,8 +1920,7 @@ function describeAction(a, rec) {
 // ---------------- Exports ----------------
 const slug = (s) => (s || 'cas-de-test').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
-async function download(content, name, type = 'text/plain') {
-  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) { /* on garde l'original */ } }
+function download(content, name, type = 'text/plain') {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([content], { type: type === 'application/zip' ? type : type + ';charset=utf-8' }));
   a.download = name;
@@ -1961,7 +1969,7 @@ function toPlaywright(r, bare = false) {
     "import { test, expect } from '@playwright/test';",
     ...(r.steps.some(s => s.actions.some(a => a.type === 'a11y_audit')) ? ["import AxeBuilder from '@axe-core/playwright'; // npm i -D @axe-core/playwright"] : []),
     '',
-    `// Généré par QA Agent le ${new Date().toLocaleString('fr-FR')} — verdict de l'exécution : ${r.verdict}`,
+    `// Généré par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} — verdict de l'exécution : ${r.verdict}`,
     '// Identifiants : définir TEST_EMAIL et TEST_PASSWORD (et TEST_EMAIL_<ID> pour les autres comptes) dans l’environnement.',
     ...SPEC_HEADER, ''
   ];
@@ -2023,7 +2031,7 @@ function toBugReport(r) {
   const L = [
     `# ${r.verdict === 'PASS' ? 'Rapport d’exécution' : 'Anomalie'} — ${r.plan.title}`, '',
     `- **Environnement** : ${r.startUrl}`,
-    `- **Date** : ${new Date(r.startedAt).toLocaleString('fr-FR')}`,
+    `- **Date** : ${new Date(r.startedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}`,
     `- **Navigateur** : ${navigator.userAgent}`,
     `- **Verdict** : ${r.verdict}`, ''
   ];
@@ -2142,7 +2150,7 @@ async function runA11yOne(tabIn, cfgOverride, res) {
     }
     // Résultat par critère pour ce bloc, avec rapport et pièces jointes
     Object.assign(res, { focus: focusSel, audit, free: freeRes });
-    if (rc.proofEach && audit && audit.violations.length && typeof a11yCaptureProofs === 'function') { const w3 = add('sys', '📸 Preuve par constat : capture des éléments en défaut…'); try { const np = await a11yCaptureProofs(tab, audit); w3.remove(); { const w4 = add('sys', `📸 ${np} preuve(s) capturée(s) (12 éléments au plus).`); setTimeout(() => w4.remove(), 8000); } } catch (e) { w3.remove(); add('err', 'Preuves par constat impossibles : ' + e.message); } }
+    if (rc.proofEach && audit && audit.violations.length && typeof a11yCaptureProofs === 'function') { const w3 = add('sys', '📸 Preuve par constat : capture des éléments en défaut…'); try { const np = await a11yCaptureProofs(tab, audit); w3.remove(); add('sys', `📸 ${np} preuve(s) capturée(s) (12 éléments au plus).`); } catch (e) { w3.remove(); add('err', 'Preuves par constat impossibles : ' + e.message); } }
     if (rc.runRgaa && typeof a11yRgaaRun === 'function') { try { res.rgaa = await a11yRgaaRun(tab, audit, focusSel); } catch (e) { add('err', '📋 Validation RGAA impossible : ' + e.message); } }
     if (rc.criteria && (rc.criteria.length || rc.critFree || rc.critOne || focusSel)) {
       try {
@@ -2230,7 +2238,7 @@ async function declareStepAnomaly(run, i, caseId) {
   const P = almProject || { folders: [], reqs: [], cases: [], sets: [], runs: [], defects: [] };
   P.defects = P.defects || [];
   const id = 'ANO-' + String(P.defects.length + 1).padStart(3, '0');
-  P.defects.push({ id, title: a.titre, sev: a.gravite, status: 'Ouverte', caseId: caseId || '', jira: '', desc: text, date: new Date().toLocaleDateString('fr-FR') });
+  P.defects.push({ id, title: a.titre, sev: a.gravite, status: 'Ouverte', caseId: caseId || '', jira: '', desc: text, date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')) });
   await chrome.storage.local.set({ almProject: P });
   const el = add('bot', `<b>🐞 ${esc(id)}</b> créée dans QA-ALM (Anomalies) — ${esc(a.titre)}<pre style="white-space:pre-wrap;font-size:12px">${esc(text)}</pre><div class="acts"><button data-t="copy">📋 Copier le ticket</button><button data-t="md">⬇ .md</button></div>`, true);
   el.querySelector('[data-t=copy]').onclick = () => navigator.clipboard.writeText(text).then(() => add('sys', 'Ticket copié.'));
@@ -2262,7 +2270,7 @@ async function syncAlmStatus(t, r, reason) {
     if (verdict === 'IGNORÉ' || verdict === 'ARRÊTÉ') return; // cas passé ou arrêté volontairement : le statut QA-ALM ne change pas
     const st = verdict === 'PASS' ? 'PASS' : verdict === 'BLOQUÉ' ? 'BLOQUÉ' : 'FAIL';
     const failed = (r.steps || []).find(s => s.status === 'fail');
-    c.status = st; c.lastRun = new Date().toLocaleString('fr-FR');
+    c.status = st; c.lastRun = new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
     c.comment = st === 'PASS' ? '' : (reason || (failed && failed.reason) || 'Échec ou blocage signalé par l’agent');
     await chrome.storage.local.set({ almProject });
     if (st !== 'PASS') add('err', `⛔ ${t.id} signalé dans QA-ALM : ${st} — ${c.comment}`);
@@ -2277,7 +2285,7 @@ function welcome() {
 3. J’exécute les cas validés en direct dans l’onglet du site.
 4. Tu vois les résultats ici et tu les télécharges (rapport HTML avec captures, CSV, fiches anomalies à copier dans Jira).
 
-▶ Rejouer des scénarios sauvegardés, directement dans le chat : « /rejouer », « rejoue les scénarios de la squad Parcours principal », « rejoue tous les E2E », « relance les scénarios en échec », « rejoue « TNR Ajout panier » sans Chrome » ou « … en fond ».`), true);
+▶ Rejouer des scénarios sauvegardés, directement dans le chat : « /rejouer », « rejoue les scénarios de la squad Tunnel d’achat », « rejoue tous les E2E », « relance les scénarios en échec », « rejoue « TNR Ajout panier » sans Chrome » ou « … en fond ».`), true);
 }
 welcome();
 
@@ -2721,7 +2729,7 @@ async function runJiraBugInAgent(key) {
 /** Lit un ou plusieurs tickets de test Jira (Xray ou non) et les exécute dans l’agent, SANS rédaction de cas. */
 async function runJiraTestsInAgent(keys, extraCases) {
   let cases = [...(extraCases || [])]; const skipped = [];
-  if (cases.length) add('sys', `🔍 ${cases.length} cas détecté(s) dans les tickets (lecture seule) ajouté(s) à l’exécution.`);
+  if (cases.length) add('sys', `🔍 ${cases.length} cas prêt(s) (détectés, importés ou modifiés ; lecture seule dans Jira) ajouté(s) à l’exécution.`);
   const detectOn = typeof tcAutoOn === 'function' && !(extraCases && extraCases.length) ? await tcAutoOn() : false;
   for (const k of keys.slice(0, 10)) {
     const t = await fetchJiraTest(k);
@@ -3071,10 +3079,10 @@ async function openScenariosCard(opts = {}) {
     listEl.innerHTML = list.length ? list.slice().reverse().map(sc => {
       const ag = agents.find(a => a.id === sc.agentId);
       const nb = sc.suite.testCases.length, val = sc.suite.testCases.filter(t => t.status === 'validated' && t.automatable !== false).length;
-      const lr = sc.lastRun ? `<span class="st ${sc.lastRun.verdict === 'PASS' ? 'ok' : 'ko'}">${sc.lastRun.verdict} ${sc.lastRun.pass}/${sc.lastRun.pass + sc.lastRun.fail}</span> ${esc(new Date(sc.lastRun.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))} (${esc(sc.lastRun.trigger)})` : 'jamais exécuté';
+      const lr = sc.lastRun ? `<span class="st ${sc.lastRun.verdict === 'PASS' ? 'ok' : 'ko'}">${sc.lastRun.verdict} ${sc.lastRun.pass}/${sc.lastRun.pass + sc.lastRun.fail}</span> ${esc(new Date(sc.lastRun.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { dateStyle: 'short', timeStyle: 'short' }))} (${esc(sc.lastRun.trigger)})` : 'jamais exécuté';
       return `<div class="scn" data-id="${esc(sc.id)}"><b>${esc(sc.name)}</b> <span class="meta">v${sc.version}</span>
         <div class="meta">${ag ? esc(ag.icon + ' ' + ag.name) + ' · ' : ''}${nb} cas (${val} prêts) · dernière exécution : ${lr}</div>
-        <div class="meta">⏰ ${esc(scheduleLabel(sc.schedule))}${sc.nextRun ? ' · prochaine : ' + esc(new Date(sc.nextRun).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })) : ''}</div>
+        <div class="meta">⏰ ${esc(scheduleLabel(sc.schedule))}${sc.nextRun ? ' · prochaine : ' + esc(new Date(sc.nextRun).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { dateStyle: 'short', timeStyle: 'short' })) : ''}</div>
         <label class="meta" style="display:block;margin-top:4px">Prérequis (exécuté avant, même page)<select data-s="pre" data-id="${esc(sc.id)}" style="width:100%">${preOptions(sc.id, sc.prerequisiteId)}</select></label>
         <div class="acts"><button data-s="run">▶ Rejouer</button><button data-s="oracle" title="Ajoute les cas validés de ce scénario à l’oracle de tests : références pour la conception des cas et les exécutions">🔮 Oracle</button><button data-s="edit">✏️ Modifier</button><button data-s="sch">⏰ Programmer</button><button data-s="runwin" title="Lancer maintenant comme une exécution programmée (fenêtre dédiée)">🚀 Lancer en fond</button><button data-s="pubHl" title="Publier la spec Playwright vers le runner n8n (exécution sans Chrome)">☁️ Publier</button><button data-s="runHl" title="Exécuter maintenant sans Chrome via n8n">☁️ Exécuter sans Chrome</button><button data-s="spec" title="Télécharger la spec Playwright du scénario">⬇ Spec</button><button data-s="h">🕘</button><button data-s="dup">⧉</button><button data-s="del">🗑</button></div>
         ${openForms.has(sc.id) ? schForm(sc) : ''}<div class="hist" hidden></div></div>`;
@@ -3085,10 +3093,10 @@ async function openScenariosCard(opts = {}) {
     const planned = all.filter(x => x.schedule && x.schedule.enabled && x.nextRun).sort((a, b) => a.nextRun - b.nextRun);
     const n8cfg = await getN8nConfig(); const { n8nPlanning } = await chrome.storage.local.get('n8nPlanning');
     const n8nBlock = n8cfg.baseUrl && n8cfg.pollJobs ? `<div style="margin-top:6px;border-top:1px dashed #e9d5ff;padding-top:4px"><b>🔁 Planning n8n</b> <button class="lnk" data-s="n8nPoll">🔄 Interroger maintenant</button>
-        ${n8nPlanning && n8nPlanning.ok ? (n8nPlanning.planning || []).map(p => `<div class="meta" style="color:var(--txt)">▸ ${p.next ? '<b>' + esc(new Date(p.next).toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</b> — ' : ''}${esc(p.scenario)} <span class="meta">(${esc(p.cron)} · ${p.mode === 'headless' ? '☁️ sans Chrome' : '🖥 extension'}${p.known === false ? ' · ⚠️ scénario introuvable dans l’extension' : ''})</span></div>`).join('') || '<div class="meta">Planning n8n vide.</div>'
+        ${n8nPlanning && n8nPlanning.ok ? (n8nPlanning.planning || []).map(p => `<div class="meta" style="color:var(--txt)">▸ ${p.next ? '<b>' + esc(new Date(p.next).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</b> — ' : ''}${esc(p.scenario)} <span class="meta">(${esc(p.cron)} · ${p.mode === 'headless' ? '☁️ sans Chrome' : '🖥 extension'}${p.known === false ? ' · ⚠️ scénario introuvable dans l’extension' : ''})</span></div>`).join('') || '<div class="meta">Planning n8n vide.</div>'
           : `<div class="meta">${n8nPlanning ? '⚠️ ' + esc(n8nPlanning.error || 'n8n injoignable') : 'Pas encore interrogé.'}</div>`}</div>` : '';
     scnCard.querySelector('.planning').innerHTML = `<div class="sch-form" style="display:block;margin-top:8px"><b>⏰ Planning</b> <span class="meta">(${planned.length} programmation(s) active(s))</span>
-      ${planned.length ? planned.map(x => `<div class="meta" style="color:var(--txt);margin-top:3px">▸ <b>${esc(new Date(x.nextRun).toLocaleString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</b> — ${esc(x.name)} <span class="meta">(${esc(scheduleLabel(x.schedule))})</span></div>`).join('')
+      ${planned.length ? planned.map(x => `<div class="meta" style="color:var(--txt);margin-top:3px">▸ <b>${esc(new Date(x.nextRun).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</b> — ${esc(x.name)} <span class="meta">(${esc(scheduleLabel(x.schedule))})</span></div>`).join('')
         : `<div class="meta" style="margin-top:3px">Aucune exécution programmée dans l’extension. ${all.length ? 'Clique sur ⏰ Programmer sous un scénario.' : 'Sauvegarde d’abord un scénario depuis l’éditeur (bouton 💾 ou ⏰ Programmer).'}</div>`}${n8nBlock}</div>`;
     if (opts.scheduleFor) {
       const f = listEl.querySelector(`.scn[data-id="${opts.scheduleFor}"] .sch-form`);
@@ -3103,7 +3111,7 @@ async function openScenariosCard(opts = {}) {
   async function showHistory(box, scId) {
     const h = (await getHistory(scId)).slice(0, 15);
     box.hidden = !box.hidden; if (box.hidden) return;
-    box.innerHTML = h.length ? h.map(e => `<div><span class="st ${e.verdict === 'PASS' ? 'ok' : 'ko'}">${e.verdict}</span><span style="flex:1">${esc(new Date(e.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(e.trigger)} · ${e.pass}/${e.pass + e.fail}${scId ? '' : ' · ' + esc(e.scenarioName)}</span>${e.campaign && e.campaign.runs.length ? `<button class="lnk" data-hrep="${esc(e.id)}">⬇ rapport</button><button class="lnk" data-hcsv="${esc(e.id)}">CSV</button>` : ''}<button class="lnk" data-hdel="${esc(e.id)}" title="Supprimer cette exécution (irréversible)">🗑</button></div>`).join('') : '<div>Aucune exécution.</div>';
+    box.innerHTML = h.length ? h.map(e => `<div><span class="st ${e.verdict === 'PASS' ? 'ok' : 'ko'}">${e.verdict}</span><span style="flex:1">${esc(new Date(e.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { dateStyle: 'short', timeStyle: 'short' }))} · ${esc(e.trigger)} · ${e.pass}/${e.pass + e.fail}${scId ? '' : ' · ' + esc(e.scenarioName)}</span>${e.campaign && e.campaign.runs.length ? `<button class="lnk" data-hrep="${esc(e.id)}">⬇ rapport</button><button class="lnk" data-hcsv="${esc(e.id)}">CSV</button>` : ''}<button class="lnk" data-hdel="${esc(e.id)}" title="Supprimer cette exécution (irréversible)">🗑</button></div>`).join('') : '<div>Aucune exécution.</div>';
   }
 
   scnCard.querySelector('[name=q]').oninput = render;
@@ -3163,7 +3171,7 @@ async function openScenariosCard(opts = {}) {
         if (type === 'daily' && !schedule.days.length) return alert('Coche au moins un jour.');
         const up = await updateSchedule(sc.id, schedule);
         openForms.delete(sc.id);
-        add('sys', `⏰ « ${up.name} » : ${scheduleLabel(up.schedule)}${up.nextRun ? ' — prochaine exécution le ' + new Date(up.nextRun).toLocaleString('fr-FR') : ''}`);
+        add('sys', `⏰ « ${up.name} » : ${scheduleLabel(up.schedule)}${up.nextRun ? ' — prochaine exécution le ' + new Date(up.nextRun).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) : ''}`);
         render(); break;
       }
       case 'spec': try { download(await scenarioSpec(sc), slug(sc.name) + '.spec.ts', 'text/plain'); } catch (err) { add('err', err.message); } break;
@@ -3204,7 +3212,6 @@ async function openScenariosCard(opts = {}) {
 
 // ======================= Exécution automatique (fenêtre ouverte par une programmation) =======================
 async function autoDownload(content, filename, type) {
-  if (typeof content === 'string' && typeof qaTrDoc === 'function') { try { content = await qaTrDoc(content, type); } catch (_) {} }
   const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
   if (chrome.downloads && chrome.downloads.download) await chrome.downloads.download({ url, filename: 'QA-Agent/' + filename, saveAs: false, conflictAction: 'uniquify' });
   else download(content, filename, type);
@@ -3237,13 +3244,13 @@ async function startAutoRun() {
         if (st.anos) await autoDownload(campaignAnomaliesCsv(c), name + '-anomalies.csv', 'text/csv');
       }
       if (sch.notify !== false && chrome.notifications) {
-        chrome.notifications.create('qa-run-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: `QA Agent — ${autoScenario.name}`,
+        chrome.notifications.create('qa-run-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: `QA007 — ${autoScenario.name}`,
           message: `${st.fail ? '❌' : '✅'} ${st.pass} PASS · ${st.fail} FAIL · ${st.anos} anomalie(s)${sch.autoDownload !== false ? ' — rapports dans Téléchargements/QA-Agent' : ''}`, priority: st.fail ? 2 : 0 });
       }
     }
   } catch (e) {
     add('err', 'Exécution programmée interrompue : ' + e.message);
-    if (chrome.notifications) chrome.notifications.create('qa-run-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: 'QA Agent — exécution programmée en échec', message: e.message });
+    if (chrome.notifications) chrome.notifications.create('qa-run-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: 'QA007 — exécution programmée en échec', message: e.message });
   } finally {
     await chrome.storage.local.remove('runnerLock');
     try { await chrome.runtime.sendMessage({ type: 'scn:next' }); } catch (_) { /* pas de file d'attente */ }
@@ -3309,7 +3316,7 @@ async function openYopCard() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.y === 'gen') {
       const y = genYopmail(q('prefix').value || 'qa');
-      const acc = await addYopAccount(y, 'Généré à la main le ' + new Date().toLocaleString('fr-FR'));
+      const acc = await addYopAccount(y, 'Généré à la main le ' + new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')));
       q('new').innerHTML = `<div class="mdl" style="border-color:var(--violet)">✅ <b>${esc(y.email)}</b> (${esc(acc.id)})<div class="meta">Mot de passe proposé : <code>${esc(y.password)}</code> — à utiliser lors de l’inscription.</div>
         <div class="acts"><button data-open="${esc(y.email)}">📬 Ouvrir la boîte</button><button data-copy="${esc(y.email)}">📋 Copier l’adresse</button></div></div>`;
       renderList(); return;
@@ -3355,7 +3362,7 @@ async function scenarioSpec(sc) {
   if (!runs.length) throw new Error(`Joue d’abord « ${sc.name} » une fois dans l’extension (▶ Rejouer) : la spec est générée à partir des actions réellement effectuées.`);
   const a11y = runs.some(r => r.steps.some(s => s.actions.some(a => a.type === 'a11y_audit')));
   return ["import { test, expect } from '@playwright/test';", ...(a11y ? ["import AxeBuilder from '@axe-core/playwright';"] : []), '',
-    `// Scénario « ${sc.name} » v${sc.version} — généré par QA Agent le ${new Date().toLocaleString('fr-FR')} à partir des exécutions enregistrées.`,
+    `// Scénario « ${sc.name} » v${sc.version} — généré par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} à partir des exécutions enregistrées.`,
     '// Comptes : TEST_EMAIL / TEST_PASSWORD (et TEST_EMAIL_<ID>) dans l’environnement du runner.', ...SPEC_HEADER, '',
     ...chainRuns(runs).map(r => toPlaywright(r, true))].join('\n');
 }
@@ -3497,7 +3504,7 @@ async function recordAlmUpdate(caseId, before, after, stepNo, newData = {}) {
     const i = (c.steps || []).findIndex(s => s.action === before.action);
     if (i >= 0) c.steps[i] = { action: after.action, expected: after.expected };
     if (Object.keys(newData).length) c.data = appendDataLines(c.data, newData);
-    c.updates = [...(c.updates || []), { at: new Date().toLocaleString('fr-FR'), step: i >= 0 ? i + 1 : stepNo, before, after, source: 'Agent (exécution)' }];
+    c.updates = [...(c.updates || []), { at: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), step: i >= 0 ? i + 1 : stepNo, before, after, source: 'Agent (exécution)' }];
     await chrome.storage.local.set({ almProject });
     return true;
   } catch (_) { return false; }
@@ -3671,7 +3678,7 @@ function bindA11yCard(el, audit, tabId, outIn) {
 try { const vt = document.getElementById('verTag'); if (vt) vt.textContent = 'v' + chrome.runtime.getManifest().version; } catch (_) { /* hors extension */ }
 
 // ---- Indicateurs verts : module (onglet) actif et agent de squad actif ----
-const ACT_IDS = ['modeE2E', 'modeBuild', 'modeTabs', 'modeVer', 'modePerf', 'yopBtn', 'legalAgent', 'audit', 'trackBtn', 'ihmBtn', 'pageCtlBtn', 'cyberBtn', 'mockBtn', 'exploBtn', 'autoBtn', 'jtBtn', 'scoutBtn', 'tagsBtn', 'pwBtn', 'almBtn'];
+const ACT_IDS = ['modeE2E', 'modeBuild', 'modeTabs', 'modeVer', 'modePerf', 'yopBtn', 'legalAgent', 'audit', 'trackBtn', 'ihmBtn', 'pageCtlBtn', 'cyberBtn', 'mockApiBtn', 'exploBtn', 'autoBtn', 'jtBtn', 'scoutBtn', 'tagsBtn', 'mockBtn', 'anaBtn', 'pwBtn', 'almBtn'];
 function markActiveTab(id) {
   document.querySelectorAll('.act').forEach(x => x.classList.remove('act'));
   document.querySelectorAll('.mode.on').forEach(x => x.classList.remove('on'));

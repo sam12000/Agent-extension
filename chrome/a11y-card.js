@@ -29,16 +29,14 @@ async function openA11yCard() {
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0"><label style="display:inline-flex;gap:4px;align-items:center;font-weight:400"><input type="radio" name="sc${Date.now()}" data-sc="page" checked style="width:auto"> 📄 Page entière</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400"><input type="radio" name="sc${Date.now()}" data-sc="bloc" style="width:auto"> 🎯 Bloc précis</label></div>
       <div style="display:flex;gap:6px"><input data-ac="focus" placeholder="#checkout, .cart-summary, footer (sélecteur CSS)" style="flex:1"><button data-ac="pick" ${ok ? '' : 'disabled'} title="Clique ensuite sur le bloc dans la page">🎯 Choisir sur la page</button></div>
-      <div class="acts" style="margin:4px 0"><button data-ac="blkAdd" type="button" title="Garde ce sélecteur dans la liste pour tester PLUSIEURS blocs avec les mêmes critères">➕ Ajouter ce bloc à la liste</button></div>
+      <div class="acts" style="margin:4px 0"><button data-ac="blkAdd" type="button" title="Garde ce bloc dans la liste : recommence pour en ajouter un deuxième, un troisième… Les mêmes critères sont testés sur chacun">➕ Ajouter un bloc ou plus</button></div>
       <div data-ac="blkList" style="line-height:2"></div>
       <div class="meta" data-ac="blkmsg"></div>
       <div class="meta">Plusieurs blocs : le même test est exécuté sur chacun, le résultat est affiché par critère et par bloc.</div>
     </fieldset>
     <fieldset style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>📋 Critères à vérifier</b> <span class="meta">(facultatif)</span></legend>
-      <label>🎯 Tester UN critère <span class="meta">(liste déroulante : remplit les cases / la saisie ci-dessous)</span>
-        <select data-ac="critOne">${critOptions(rgRef)}</select></label>
-      <label>Critère à vérifier <span class="meta">(coche, saisis, ou les deux ; rien = tous les critères du paramétrage)</span></label>
-      <div style="line-height:1.8">${Object.entries(A11Y_CRITERIA).map(([k, c]) => `<label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:10px"><input type="checkbox" data-accr="${k}" style="width:auto"> ${esc(c.l)}</label>`).join('')}</div>
+      <div data-eb-skip hidden><select data-ac="critOne" tabindex="-1" aria-hidden="true">${critOptions(rgRef)}</select></div>
+      <div class="meta">👉 Les critères à valider (cases et liste) se choisissent dans le bloc <b>🚀 Lancement du diagnostic</b>, plus bas : un seul endroit, pas de doublon.</div>
       <label>Critère saisi <span class="meta">(identifiant de règle axe, ex. <code>color-contrast</code>, ou une consigne libre vérifiée par l’IA, ex. « le bouton Payer est annoncé avec son prix »)</span></label>
       <input data-ac="critFree" placeholder="color-contrast ; le bouton Payer a un nom accessible clair">
       <div data-ac="expbox" hidden><label>✅ Attendu à pré-valider avant l’exécution <span class="meta">(modifiable)</span></label>
@@ -58,7 +56,11 @@ async function openA11yCard() {
     <div class="qa-launch" style="border:3px solid #16a34a;border-radius:12px;padding:10px 12px;margin:18px 0 8px;background:color-mix(in srgb,#16a34a 8%,transparent)">
       <div style="font-weight:600;font-size:14px;text-align:center">🚀 Lancement du diagnostic</div>
       <div class="meta" style="text-align:center">Dernière étape : vérifie ce qui va être exécuté, puis lance.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><label style="flex:2;min-width:180px">🎯 Critère à valider<select data-ac="critOne2">${critOptions(rgRef)}</select></label>
+      <div data-ac="critSel" class="qa-critsel" style="margin:6px 0;padding:6px 8px;border:1px solid var(--bd);border-radius:8px"></div>
+      <div class="meta" style="margin-top:4px"><b>📋 Critères à vérifier</b> (coche un ou plusieurs ; la saisie libre est dans « Critères à vérifier » plus haut)</div>
+      <div style="line-height:1.8">${Object.entries(A11Y_CRITERIA).map(([k, c]) => `<label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:10px"><input type="checkbox" data-accr="${k}" style="width:auto"> ${esc(c.l)}</label>`).join('')}</div>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:400;margin:2px 0"><input type="checkbox" data-ac="critAll" data-keep-checked style="width:auto"> Tous les critères du paramétrage <span class="meta">(si tu ne choisis pas de critère précis)</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><label style="flex:2;min-width:180px">🎯 Ou un seul critère (liste)<select data-ac="critOne2">${critOptions(rgRef)}</select></label>
         <label style="flex:2;min-width:180px">Objectif<select data-ac="critMode"><option value="check">🔎 Valider le critère (état actuel)</option><option value="fix">🔁 Valider la mise en conformité après correctif</option></select></label></div>
       <div data-ac="plan" style="margin:8px 0;font-size:12.5px"></div>
       <div style="border-top:1px dashed var(--bd);padding-top:6px;margin:6px 0"><b>Exécutions à lancer</b> <span class="meta">(décoche ce que tu ne veux pas exécuter)</span>
@@ -67,13 +69,14 @@ async function openA11yCard() {
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px"><input type="checkbox" data-ac="keyboard" style="width:auto" ${cfg.keyboard !== false ? 'checked' : ''}> ⌨ Navigation au clavier</label>
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px"><input type="checkbox" data-ac="reader" style="width:auto" ${cfg.reader !== false ? 'checked' : ''}> 🔊 Parcours lecteur d’écran</label>
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px" title="Les 106 critères du RGAA sur la page ou sur chaque bloc choisi : contrôle automatique partiel, critères à juger, tableau et rapport"><input type="checkbox" data-ac="runRgaa" style="width:auto" ${cfg.runRgaa ? 'checked' : ''}> 📋 Validation RGAA (106 critères)</label>
-        <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px" title="En option : une capture de CHAQUE élément en défaut (12 au plus), jointe aux rapports d’exécution, aux tableaux et aux bugs"><input type="checkbox" data-ac="proofEach" style="width:auto" ${cfg.proofEach ? 'checked' : ''}> 📸 Preuve par constat (capture de chaque élément)</label>
+        <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px" title="Une capture AVANT et APRÈS de CHAQUE élément en défaut (12 au plus ; focus clavier appliqué pour les constats de focus), jointe aux rapports d’exécution, aux tableaux et aux bugs"><input type="checkbox" data-ac="proofEach" style="width:auto" ${cfg.proofEach ? 'checked' : ''}> 📸 Preuve avant / après par constat (capture de chaque élément)</label>
         <label data-ac="runFreeBox" hidden style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px"><input type="checkbox" data-ac="runFree" checked style="width:auto"> 🧠 Vérification IA du critère saisi</label>
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px"><input type="checkbox" data-ac="proof" style="width:auto"> 📸 Preuve : capture du bloc</label>
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400;margin-right:12px"><input type="checkbox" data-ac="htmldata" style="width:auto"> 🧾 Code HTML du bloc + rapport HTML</label>
         <label style="display:inline-flex;gap:4px;align-items:center;font-weight:400"><input type="checkbox" data-ac="ptable" style="width:auto"> 📋 Tableau de preuve HTML + CSS</label></div></div>
       <div data-ac="besoinState" class="meta"></div>
       <label data-ac="oklabel" hidden style="display:flex;gap:6px;align-items:center;font-weight:600;margin:6px 0"><input type="checkbox" data-ac="expok" style="width:auto"> ✅ J’ai relu l’attendu et je valide : l’audit peut être lancé</label>
+      <div class="qa-gate" data-ac="gate" role="status" aria-live="polite" style="text-align:center;margin:6px 0;font-weight:700"></div>
       <div class="acts" style="justify-content:center"><button class="primary" data-ac="go" ${ok ? '' : 'disabled data-why="Ouvre d’abord une page du site (adresse http ou https) dans l’onglet à tester"'} style="font-size:14px;padding:8px 18px">✅ Valider et lancer le diagnostic</button></div>
       <div class="acts" style="justify-content:center"><button data-ac="save">💾 Garder ces réglages par défaut</button><button data-ac="opts">⚙ Options</button><button data-ac="rgaa" title="Les 106 critères du RGAA : contrôle automatique partiel + jugement critère par critère">📋 Critères RGAA (106)</button></div>
       <div class="meta" data-ac="msg"></div>
@@ -89,7 +92,7 @@ async function openA11yCard() {
   const read = () => ({
     tool: q('tool').value, version: q('version').value, level: q('level').value, best: q('best').checked, impactMin: q('impactMin').value,
     categories: [...card.querySelectorAll('[data-accat]')].filter(c => c.checked).map(c => c.dataset.accat), exclude: q('exclude').value.trim(),
-    incomplete: q('incomplete').checked, keyboard: q('keyboard').checked, reader: q('reader').checked, runRgaa: q('runRgaa').checked, proofEach: q('proofEach').checked, runAxe: q('runAxe').checked, runFree: q('runFree').checked,
+    incomplete: q('incomplete').checked, keyboard: q('keyboard').checked, reader: q('reader').checked, runRgaa: q('runRgaa').checked, proofEach: q('proofEach').checked, runAxe: q('runAxe').checked || ![q('keyboard').checked, q('reader').checked, q('runRgaa').checked, q('critFree').value.trim() && q('runFree').checked].some(Boolean) /* aucune exécution cochée : l’audit automatique est lancé d’office, plus de blocage */, runFree: q('runFree').checked,
     proof: q('proof').checked, htmldata: q('htmldata').checked, ptable: q('ptable').checked, expected: q('expected').value.trim(), focus: scopeBloc() ? (blocks()[0] || '') : '', focuses: scopeBloc() ? blocks() : [], expectedEdited: q('expected').dataset.edited === '1', criteria: [...card.querySelectorAll('[data-accr]')].filter(c => c.checked).map(c => c.dataset.accr), critFree: q('critFree').value.trim(), critOne: q('critOne').value, critMode: q('critMode').value
   });
   // Résumé du paramétrage dans le titre de la section pliable (mis à jour à chaque changement)
@@ -115,7 +118,7 @@ async function openA11yCard() {
   };
   q('critOne').addEventListener('change', () => applyCrit(q('critOne').value));
   q('critOne2').addEventListener('change', () => applyCrit(q('critOne2').value));
-  card.addEventListener('change', (e) => { if (e.target.dataset && (e.target.dataset.accr !== undefined)) { q('critOne').value = ''; q('critOne2').value = ''; } });
+  card.addEventListener('change', (e) => { if (e.isTrusted && e.target.dataset && (e.target.dataset.accr !== undefined)) { q('critOne').value = ''; q('critOne2').value = ''; } });
   q('critFree').addEventListener('input', () => { const cv = q('critOne').value, exp = cv.startsWith('r:') ? cv.slice(2) : cv.startsWith('rg:') ? a11yRgaaRules(rgRef, cv.slice(3)).join(' ') : ''; if (q('critFree').value.trim() !== exp) { q('critOne').value = ''; q('critOne2').value = ''; } });
   const critNames = (c) => (c.critOne || '').startsWith('rg:') ? ['RGAA ' + c.critOne.slice(3) + ' (règles liées : ' + (c.critFree || 'aucune, contrôle manuel / collecte de la page') + ')'] : [...c.criteria.map(k => (A11Y_CRITERIA[k] || {}).l || k), ...(c.critFree ? ['« ' + c.critFree + ' »'] : [])];
   const planUp = () => {
@@ -125,13 +128,32 @@ async function openA11yCard() {
     q('plan').innerHTML = `<div><b>Cette exécution va :</b></div><ul style="margin:2px 0 2px 18px;padding:0">
       <li>auditer la page : ${target ? `🟢 <b>${esc(String(target.title || '').slice(0, 70))}</b> <span class="meta" style="word-break:break-all">${esc(target.url)}</span>` : '⚠ <b>aucune page du site choisie</b> (bloc « Page diagnostiquée »)'}</li>
       <li>portée : ${scopeBloc() ? (blocks().length > 1 ? '🎯 <b>' + blocks().length + ' blocs</b> (même test sur chacun) : ' + blocks().map(b => '<code>' + esc(b) + '</code>').join(' · ') : blocks().length ? '🎯 <b>bloc</b> <code>' + esc(blocks()[0]) + '</code>' : '⚠ <b>bloc précis choisi mais sélecteur vide</b>') : '📄 <b>page entière</b>' + (raw ? ' <span class="meta">(le sélecteur « ' + esc(raw) + ' » est renseigné mais ignoré : coche « Bloc précis » pour l’utiliser)</span>' : '')}</li>
-      <li>exécutions : ${runs.length ? esc(runs.join(' · ')) : '⚠ <b>aucune exécution cochée</b>'}</li>
+      <li>exécutions : ${runs.length ? esc(runs.join(' · ')) + (q('runAxe').checked ? '' : ' <span class="meta">(audit automatique lancé d’office : aucune exécution cochée)</span>') : '⚠ <b>aucune exécution cochée</b>'}</li>
       ${c.critOne ? `<li>objectif : <b>${c.critMode === 'fix' ? '🔁 valider la mise en conformité après correctif' : '🔎 valider le critère'}</b> (comparaison avec le dernier diagnostic de ce critère sur ce bloc)</li>` : ''}
       <li>critère(s) : ${names.length ? esc(names.join(' ; ')) : 'tous ceux du paramétrage (WCAG ' + esc(c.version) + ' ' + esc(c.level) + ')'}</li>
       ${targeted() ? `<li>✅ <b>exécuter l’attendu ${c.focuses.length > 1 ? 'de chaque bloc' : 'du bloc « ' + esc(blk) + ' »'}</b> : « ${esc(c.expected || '(attendu à saisir ci-dessus)')} »</li>` : ''}</ul>`;
     const bs = card.dataset.besoinState; q('besoinState').innerHTML = bs === 'ok' ? '🧠 Compréhension du besoin : <b style="color:#15803d">✅ validée</b>' : bs === 'stale' ? '🧠 Compréhension du besoin : <b style="color:#b91c1c">⚠ modifiée — à revalider avant de lancer</b>' : '';
   };
-  card.addEventListener('change', planUp); card.addEventListener('input', planUp); card.addEventListener('a11y:state', planUp);
+  // 🚦 Porte de lancement : le bouton reste grisé tant que quelque chose manque ; le message (en gras, clignotant) dit quoi faire
+  const critPicked = () => { const c = read(); return !!(c.criteria.length || String(c.critFree || '').trim() || q('critOne').value || q('critOne2').value); };
+  const gateWhy = () => {
+    if (!target) return 'Choisis d’abord la page du site à tester (bloc « 📄 Page diagnostiquée »).';
+    if (!critPicked() && !q('critAll').checked) return 'Choisis au moins UN critère à valider : coche-en un dans « 📋 Critères à vérifier », prends-en un dans la liste « 🎯 Critère à valider », saisis-en un — ou coche « Tous les critères du paramétrage ».';
+    if (scopeBloc() && !blocks().length) return 'Tu as choisi « 🎯 Bloc précis » : saisis un sélecteur puis « ➕ Ajouter un bloc ou plus », ou repasse en « 📄 Page entière ».';
+    const c = read(); if (![c.runAxe, c.keyboard, c.reader, c.runRgaa, c.critFree && c.runFree].some(Boolean)) return 'Coche au moins une exécution dans « Exécutions à lancer » (audit automatique, clavier, lecteur d’écran, validation RGAA ou vérification IA).';
+    if (card.dataset.besoinState === 'stale') return 'Le besoin a été modifié : clique « ✅ Valider cette compréhension » avant de lancer.';
+    if (targeted() && !q('expok').checked) return 'Relis l’attendu ci-dessus puis coche « ✅ J’ai relu l’attendu et je valide ».';
+    return '';
+  };
+  const gateUp = () => {
+    const names = critNames(read()), all = q('critAll').checked, g = gateWhy();
+    q('critSel').innerHTML = names.length ? `<b>📋 Critère(s) sélectionné(s) :</b> ${names.map(n => `<span class="qa-chip">${esc(n)}</span>`).join(' ')}` : all ? '<b>📋 Critères :</b> <span class="qa-chip">tous ceux du paramétrage</span>' : '<b class="qa-blink">📋 Aucun critère sélectionné</b>';
+    q('go').disabled = !!g || card.dataset.running === '1'; q('go').classList.toggle('qa-off', !!g);
+    const m = q('gate'); m.className = 'qa-gate' + (g ? ' qa-blink' : ' qa-ready'); m.textContent = g ? '⚠ ' + g : '✅ Tout est prêt : tu peux valider et lancer.';
+    return g;
+  };
+  card.addEventListener('change', gateUp); card.addEventListener('input', gateUp); card.addEventListener('click', () => setTimeout(gateUp, 0)); card.addEventListener('a11y:state', gateUp);
+  card.addEventListener('change', planUp); card.addEventListener('input', planUp); card.addEventListener('click', () => setTimeout(planUp, 0)); card.addEventListener('a11y:state', planUp);
   // Portée : saisir un sélecteur choisit « bloc précis » ; le vider revient à « page entière » ; vérification que le bloc existe
   let probeT = 0;
   q('focus').addEventListener('input', () => { card.querySelector(blocks().length ? '[data-sc=bloc]' : '[data-sc=page]').checked = true; clearTimeout(probeT); probeT = setTimeout(probe, 500); });
@@ -140,7 +162,7 @@ async function openA11yCard() {
   q('blkAdd').onclick = () => { const v = q('focus').value.trim(); if (!v) { q('blkmsg').textContent = '⚠ Saisis ou choisis d’abord un bloc.'; return; } if (!blks.includes(v)) blks.push(v); q('focus').value = ''; card.querySelector('[data-sc=bloc]').checked = true; drawBlks(); probe(); card.dispatchEvent(new Event('change', { bubbles: true })); };
   // Page du SITE (jamais le ticket Jira) : cherchée dans le descriptif du ticket ouvert, puis repérée / ouverte
   let cands = [];
-  const setTarget = (t) => { target = t; const cur = q('pgCur'); if (cur) cur.textContent = t ? '🟢 Page retenue : ' + String(t.title || '').slice(0, 70) + ' — ' + t.url : ''; planUp(); };
+  const setTarget = (t) => { target = t; setTimeout(() => gateUp(), 0); const cur = q('pgCur'); if (cur) cur.textContent = t ? '🟢 Page retenue : ' + String(t.title || '').slice(0, 70) + ' — ' + t.url : ''; planUp(); };
   const fillPages = (list, why) => {
     const sel = q('pgSel'); if (!sel) return; cands = list;
     sel.innerHTML = list.map((p, i) => `<option value="${i}">${esc((p.label + ' — ' + p.origin).slice(0, 110))}${p.url ? '' : ''}</option>`).join('') + '<option value="__other">Autre adresse…</option>';
@@ -164,8 +186,10 @@ async function openA11yCard() {
       catch (e) { q('msg').textContent = '❌ ' + e.message; } finally { q('pgOpen').disabled = false; }
     };
   }
-  planUp();
+  planUp(); gateUp();
+  const gateT = setInterval(() => { if (!card.isConnected) clearInterval(gateT); else gateUp(); }, 1500);   // rattrape les changements faits par d’autres blocs (besoin, ticket…)
   q('go').onclick = async () => {
+    if (gateUp()) { q('gate').scrollIntoView({ block: 'center' }); return; }
     const c = read();
     if (!target) { q('msg').textContent = '⚠ Choisis d’abord la page du site à tester : l’onglet actif est un ticket Jira.'; return; }
     if (scopeBloc() && !blocks().length) { q('msg').textContent = '⚠ « Bloc précis » est choisi mais aucun bloc n’est renseigné : saisis un sélecteur (ou 🎯 Choisir sur la page), ou repasse en « Page entière ».'; return; }
@@ -176,10 +200,10 @@ async function openA11yCard() {
       const yes = await panelConfirm(`Cette exécution va exécuter l’attendu ${c.focuses.length > 1 ? 'des ' + c.focuses.length + ' blocs « ' + c.focuses.join(' », « ') + ' »' : 'du bloc « ' + (c.focus || 'page entière') + ' »'} sur la page « ${String(target.title || '').slice(0, 60)} » (${target.url}) :\n« ${c.expected || '—'} »\n\nCritère(s) : ${critNames(c).join(' ; ') || 'ceux du paramétrage'}.\n\nLancer le diagnostic ?`, { ok: 'Lancer', cancel: 'Annuler' });
       if (!yes) { q('msg').textContent = 'Lancement annulé.'; return; }
     }
-    q('go').disabled = true;
+    card.dataset.running = '1'; q('go').disabled = true;
     q('msg').textContent = `▶ Diagnostic ${c.level}${c.best ? ' + bonnes pratiques' : ''} (WCAG ${c.version}) lancé…`;
     try { await runA11yFromCard(target, c); q('msg').textContent = '✔ Diagnostic terminé : résultats ci-dessous.'; }
-    catch (e) { q('msg').textContent = '❌ ' + e.message; } finally { q('go').disabled = false; }
+    catch (e) { q('msg').textContent = '❌ ' + e.message; } finally { card.dataset.running = ''; gateUp(); }
   };
   if (ok && typeof a11yBesoinMount === 'function') { try { a11yBesoinMount(card, tabRef, q); } catch (_) { /* mode besoin indisponible */ } }
   if (typeof a11yTicketMount === 'function') a11yTicketMount(card, tab).catch(() => {});

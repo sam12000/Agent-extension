@@ -2,7 +2,7 @@
   "type": "object",
   "properties": {
     "teamConfig": {
-      "title": "Configuration d'équipe QA Agent",
+      "title": "Configuration d'équipe QA007",
       "description": "Contenu JSON de team-config.json (généré par l'administratrice dans Options → Équipe). Prioritaire sur le fichier de l'extension.",
       "type": "string"
     }

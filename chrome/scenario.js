@@ -1,4 +1,4 @@
-// Scénario smoke — exemple de scénario (à adapter au site testé).
+// Scénario smoke — sélecteurs relevés sur test.monsite.com (29/10/2026).
 // Chaque étape : { id, label, run(ctx) } ; run lève une erreur => FAIL.
 // Une étape qui déclenche une navigation renvoie { navigates: true } : le runner
 // reprend automatiquement à l'étape suivante au chargement de la page.

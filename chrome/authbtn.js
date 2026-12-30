@@ -1,5 +1,5 @@
 // 🔐 Libellés des boutons de connexion et de création de compte, par type de compte (Options → Connexion).
-// Les agents (exécution, conception des cas, création de compte yopmail) et le Smoke Runner s'y réfèrent : ils cherchent ces libellés EXACTS en priorité.
+// Les agents (exécution, conception des cas, création de compte yopmail) et le QA007 s'y réfèrent : ils cherchent ces libellés EXACTS en priorité.
 
 const AUTH_TYPES = [
   { id: 'client', icon: '👤', label: 'Particulier', login: 'Se connecter', create: 'Créer un compte', loginSubmit: '', createSubmit: '' },

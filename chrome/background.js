@@ -1,11 +1,16 @@
 // Service worker : identité d'onglet + déclenchement des scénarios programmés (chrome.alarms).
 // Chrome / Edge : service worker (importScripts) · Firefox : page d'arrière-plan (scripts listés dans le manifeste)
-if (typeof importScripts === 'function' && typeof getScenarios === 'undefined') importScripts('scenarios.js', 'profile.js', 'llm.js', 'n8n.js', 'team.js');
+if (typeof importScripts === 'function' && typeof getScenarios === 'undefined') importScripts('i18n-data.js', 'i18n.js', 'scenarios.js', 'llm.js', 'n8n.js', 'team.js', 'netmock-bg.js', 'discret-bg.js', 'panel-return.js');
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Mécanicien affiché sur une page du site : l’appel au modèle IA passe par l’arrière-plan (pas de CORS depuis la page)
   if (msg.type === 'meca:llm') { callLLM(msg.system, msg.messages, msg.opts || {}).then(text => sendResponse({ ok: true, text })).catch(e => sendResponse({ ok: false, error: e.message })); return true; }
   if (msg.type === 'meca:doc') { const f = ['guide.html', 'guide.js'].includes(msg.file) ? msg.file : null; if (!f) { sendResponse({ ok: false }); return true; } fetch(chrome.runtime.getURL(f)).then(r => r.text()).then(text => sendResponse({ ok: true, text })).catch(() => sendResponse({ ok: false })); return true; }
+  if (msg.type === 'qa:i18nBuild') { qaI18nBg(msg.code).then(sendResponse); return true; }
+  if (msg.type === 'qa:i18nTr') { (async () => { try { const I = self.qaI18n; if (typeof llmRunStart === 'function') llmRunStart(); sendResponse({ out: await I.translateBatch(msg.items || [], msg.code) }); } catch (e) { sendResponse({ out: null, error: String((e && e.message) || e).slice(0, 160) }); } })(); return true; }
+  if (msg.type === 'qa:i18nStop') { if (self.__qaI18nCtl) self.__qaI18nCtl.abort(); sendResponse({ ok: true }); return false; }
+  if (msg.type && String(msg.type).startsWith('disc:') && self.qaDiscMsg) { self.qaDiscMsg(msg).then(sendResponse); return true; }
+  if (msg.type && String(msg.type).startsWith('mock:') && self.qaMockMsg) { self.qaMockMsg(msg, sender).then(sendResponse); return true; }
   if (msg.type === 'whoami') sendResponse(sender.tab ? sender.tab.id : null);
   if (msg.type === 'scn:launch') { launchScenario(msg.id, msg.trigger || 'manuel', msg.caseId || null).then((r) => sendResponse(r || { ok: true })); return true; }
   if (msg.type === 'scn:queue') { queueScenarios(msg.ids || [], msg.trigger || 'rejeu').then(() => sendResponse(true)); return true; }
@@ -16,7 +21,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'pin:apply') { applyPanelPin().then(() => sendResponse(true)); return true; }
 });
 
-/* ---------- Smoke Runner : le runner est injecté sur le site à tester (URL de base des options) ; il est injecté ---------- */
+/* ---------- QA007 : le runner est injecté dans l’onglet testé ---------- */
 async function ensureSmokeRunner(tabId) {
   try {
     const t = await chrome.tabs.get(tabId);
@@ -56,6 +61,9 @@ chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.pa
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   try { const { panelPin } = await chrome.storage.local.get('panelPin'); if (panelPin && panelPin.tabId === tabId) await chrome.storage.local.remove('panelPin'); } catch (_) { /* meilleur effort */ }
 });
+
+// 📌 Les identifiants d'onglets sont renumérotés au redémarrage : un épinglage conservé pointerait vers un autre onglet
+chrome.runtime.onStartup.addListener(() => { chrome.storage.local.remove(['panelPin', 'panelPinPrev']).catch(() => {}); });
 
 // Les alarmes survivent au redémarrage de Chrome, mais on les recalcule par sécurité.
 chrome.runtime.onStartup.addListener(() => { resyncAllAlarms(); setupN8nAlarms(); setupTeam(); });
@@ -103,7 +111,7 @@ async function pollN8nInbox() {
     await chrome.storage.local.set({ n8nInbox: { at: Date.now(), issues: r.issues || [] } });
     chrome.action.setBadgeText({ text: fresh.length ? String(fresh.length) : '' });
     chrome.action.setBadgeBackgroundColor({ color: '#7c3aed' });
-    if (fresh.length && chrome.notifications) chrome.notifications.create('qa-inbox-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: 'QA Agent — US prêtes pour la recette', message: fresh.slice(0, 4).map(i => `${i.key} ${i.summary}`).join('\n') });
+    if (fresh.length && chrome.notifications) chrome.notifications.create('qa-inbox-' + Date.now(), { type: 'basic', iconUrl: 'icons/icon128.png', title: 'QA007 — US prêtes pour la recette', message: fresh.slice(0, 4).map(i => `${i.key} ${i.summary}`).join('\n') });
   } catch (_) { /* n8n injoignable : on réessaiera */ }
 }
 
@@ -174,7 +182,7 @@ async function launchScenario(id, trigger, caseId) {
       await browser.sidebarAction.setPanel({ tabId: siteTab.id, panel: chrome.runtime.getURL(runPath) });
       if (byUser) try { await browser.sidebarAction.open(); } catch (_) { /* geste requis */ }
     }
-  } catch (_) { /* sans panneau latéral : le Smoke Runner affiche sa fenêtre dans la page */ }
+  } catch (_) { /* sans panneau latéral : le QA007 affiche sa fenêtre dans la page */ }
   await chrome.storage.local.set({ runnerLock: { at: Date.now(), id, tabId: siteTab.id } }); // l'onglet de test est lié au verrou
   try { await chrome.storage.session.set({ runPanel: { path: runPath, tabId: siteTab.id, tabs: [] } }); } catch (_) { /* session indisponible */ }
   return { ok: true };
@@ -185,7 +193,7 @@ chrome.notifications && chrome.notifications.onClicked.addListener((nid) => {
 });
 
 
-// 🎭 Icône de la barre d'outils : suit le choix « QA Agent » des Options (emoji ou image importée), sinon l'icône d'origine.
+// 🎭 Icône de la barre d'outils : suit le choix « QA007 » des Options (emoji ou image importée), sinon l'icône d'origine.
 async function applyActionIcon() {
   const act = chrome.action || chrome.browserAction;
   if (!act || !act.setIcon) return;
@@ -249,3 +257,19 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
     if (runnerLock && runnerLock.tabId === tabId) { await chrome.storage.local.remove('runnerLock'); await nextQueued(); }
   } catch (_) { /* ignoré */ }
 });
+
+
+// 🌐 Traduction automatique des textes manquants d'une langue (déclenchée au choix de la langue) : tourne ici pour survivre à la fermeture du pop-in.
+async function qaI18nBg(code) {
+  if (self.__qaI18nCtl) return { started: false, why: 'déjà en cours' };
+  const I = self.qaI18n; if (!I || !code || code === 'fr') return { started: false };
+  const total = I.missing(code, 'all').length; if (!total) return { started: false, why: 'complet' };
+  const ctl = self.__qaI18nCtl = new AbortController(); const prog = (o) => chrome.storage.local.set({ qaLangProg: Object.assign({ code, total, running: true, at: Date.now() }, o) }).catch(() => {});
+  prog({ done: 0, ok: 0, fail: 0 });
+  (async () => {
+    try { const r = await I.buildPack(code, { scope: 'all', signal: ctl.signal, onProgress: (p) => prog({ done: p.done, ok: p.ok, fail: p.fail }) }); await prog({ running: false, done: total, ok: r.done, fail: r.fail, left: r.left, stopped: ctl.signal.aborted }); }
+    catch (e) { await prog({ running: false, error: String((e && e.message) || e).slice(0, 200) }); }
+    finally { self.__qaI18nCtl = null; }
+  })();
+  return { started: true, total };
+}

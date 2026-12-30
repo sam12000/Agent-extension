@@ -312,7 +312,7 @@ function suiteCsv(suite) {
 function suiteGherkin(suite) {
   const tag = (s) => '@' + String(s).replace(/\s+/g, '-').normalize('NFD').replace(/[̀-ͯ]/g, '');
   const groups = suite.stories.length ? suite.stories : [{ key: null, summary: 'Cas de test' }];
-  const out = ['# language: fr', `# Généré par QA Agent le ${new Date().toLocaleString('fr-FR')} depuis Jira (lecture seule)`, ''];
+  const out = ['# language: fr', `# Généré par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} depuis Jira (lecture seule)`, ''];
   groups.forEach(st => {
     const tcs = suite.testCases.filter(t => (t.storyKey || null) === (st.key || null) || (!st.key && !suite.stories.length));
     if (!tcs.length) return;
@@ -359,7 +359,7 @@ ol.steps{margin:6px 0 0;padding-left:0;list-style:none}ol.steps li{margin:4px 0;
 @media print{body{background:#fff}.tc{break-inside:avoid}}
 </style></head><body><main>
 <h1>Cas de test — ${e(suite.stories.map(s => (s.key ? s.key + ' ' : '') + (s.summary || '')).join(' · ') || 'User stories')}</h1>
-<div class="mut">Généré le ${e(new Date(suite.generatedAt).toLocaleString('fr-FR'))} par QA Agent · Jira consulté en lecture seule${suite.request ? ' · Demande : ' + e(suite.request) : ''}</div>
+<div class="mut">Généré le ${e(new Date(suite.generatedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} par QA007 · Jira consulté en lecture seule${suite.request ? ' · Demande : ' + e(suite.request) : ''}</div>
 <div class="kpi"><div><span class="mut">US</span><b>${stt.stories}</b></div><div><span class="mut">Critères couverts</span><b>${stt.covered} / ${stt.criteria}</b></div><div><span class="mut">Cas de test</span><b>${stt.cases}</b></div><div><span class="mut">Automatisables</span><b>${stt.automatable}</b></div>
 ${stt.byType.map(([t, n]) => `<div><span class="mut">${e(t)}</span><b>${n}</b></div>`).join('')}</div>
 ${suite.reply ? `<div class="card">${e(suite.reply)}</div>` : ''}
@@ -655,7 +655,7 @@ function renderSuiteEditor(suite, hooks) {
         case 'tnr': {
           const titre = suite.stories.map(s => s.summary || s.key).filter(Boolean).join(' · ') || 'Tests de non-régression';
           const b = tnrBundle(suite, { name, title: titre });
-          if (!b.included.length) { alert('Aucun cas à automatiser : exécute d’abord les cas validés (verdict PASS) pour que QA Agent enregistre les sélecteurs.'); break; }
+          if (!b.included.length) { alert('Aucun cas à automatiser : exécute d’abord les cas validés (verdict PASS) pour que QA007 enregistre les sélecteurs.'); break; }
           hooks.download(tnrZip(b.files), name + '-tnr.zip', 'application/zip');
           alert(`Paquet TNR : ${b.included.length} cas inclus.` + (b.skipped.length ? `\nNon inclus (pas de rejeu réussi ou manuels) : ${b.skipped.join(', ')}` : ''));
           break;

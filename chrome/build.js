@@ -11,7 +11,7 @@ function bldNewStep(action = '', expected = '') { return { action, expected, sta
 async function openBuildCard() {
   if (bldCard && document.body.contains(bldCard)) { bldCard.scrollIntoView({ behavior: 'smooth' }); return bldCard; }
   const scns = await getScenarios();
-  BLD = { title: 'Scénario construit ' + new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ''), startUrl: '', steps: [bldNewStep()], vars: {}, started: false, scenarioId: null, caseIdx: 0, scn: null };
+  BLD = { title: 'Scénario construit ' + new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ''), startUrl: '', steps: [bldNewStep()], vars: {}, started: false, scenarioId: null, caseIdx: 0, scn: null };
   const el = add('plan card-in bld', `<h3>🧱 Construire un scénario <span class="meta" style="font-weight:400">— test en direct, étape par étape</span>${typeof figmaTglHtml === 'function' ? ' ' + figmaTglHtml() : ''}</h3>
     <div class="meta">Écris une étape, <b>▶ Joue-la</b> sur le site, puis <b>✔ Valide</b>, <b>corrige</b> et rejoue, ou <b>capte ton propre geste</b>. Rien n’est enregistré tant que tu n’as pas cliqué sur 💾. Le compte, l’onglet et l’environnement verrouillé restent les mêmes d’une étape à l’autre.</div>
     <fieldset data-b="srcbox" style="border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0"><legend><b>Créer le scénario à partir de</b></legend>
@@ -364,7 +364,7 @@ async function openBuildCard() {
       q('title').value = BLD.title; q('url').value = BLD.startUrl; if (BLD.scenarioId) { q('from').value = BLD.scenarioId; showSrc('scn'); }
       if (BLD.gen && BLD.gen.testCases && BLD.gen.testCases.length > 1) { q('case').innerHTML = BLD.gen.testCases.map((t, i) => `<option value="${i}">${esc(t.id)} — ${esc(t.title || '')}</option>`).join(''); q('case').value = String(BLD.caseIdx || 0); q('caserow').hidden = false; }
       el.querySelector('[data-b-go=openscn]').hidden = !BLD.scenarioId;
-      st('↩ Brouillon repris (dernière modification ' + new Date(d.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ') : rien n’est perdu en fermant le panneau. 🆕 pour recommencer.');
+      st('↩ Brouillon repris (dernière modification ' + new Date(d.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { dateStyle: 'short', timeStyle: 'short' }) + ') : rien n’est perdu en fermant le panneau. 🆕 pour recommencer.');
     }
   } catch (_) { /* pas de brouillon */ }
   const cd = q('combo'); cd.addEventListener('toggle', () => { if (cd.open) bldComboInit(q('combobody')); });
@@ -468,7 +468,7 @@ async function bldComboInit(box) {
     try {
       if (k === 'save') {
         const suite = await combineScenarios(scs, { chain: opt.chain, includeDraft: opt.draft, name: opt.name }); if (!suite) throw new Error('aucun cas prêt dans la sélection');
-        const nm = opt.name.trim() || 'Combinaison ' + new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+        const nm = opt.name.trim() || 'Combinaison ' + new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
         const sc = await saveScenario({ name: nm, suite, agentId: suite.agent && suite.agent.id }); st(`💾 Combinaison enregistrée : scénario « ${sc.name} » (${suite.testCases.length} cas). Retrouve-la dans 🗂 Scénarios.`); add('sys', `💾 Combinaison « ${sc.name} » enregistrée dans 🗂 Scénarios.`); return;
       }
       if (k === 'go') {

@@ -48,7 +48,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const scrub = (s) => String(s ?? '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, m => (/yopmail/i.test(m) ? m : '<e-mail>'));
   const cut = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);
-  const nowFr = () => new Date().toLocaleString('fr-FR');
+  const nowFr = () => new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
 
   // ---------- Contexte envoyé au modèle (données locales uniquement, e-mails masqués) ----------
   async function mecaContext(question) {
@@ -465,7 +465,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
     pageState.textContent = '🔄 Lecture de la page testée…';
     try {
       lastPage = await readTestedPage();
-      pageState.textContent = '📄 ' + (lastPage.title || '(sans titre)') + ' · ' + (lastPage.path || '/') + ' · MAJ ' + new Date().toLocaleTimeString('fr-FR');
+      pageState.textContent = '📄 ' + (lastPage.title || '(sans titre)') + ' · ' + (lastPage.path || '/') + ' · MAJ ' + new Date().toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'));
       return lastPage;
     } catch (e) { lastPage = null; pageState.textContent = '⚠️ ' + e.message; return null; }
   }
@@ -608,7 +608,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
     P.defects.push({
       id, title, sev: f.sev.value, status: 'Ouverte', caseId: f.caseId.value.trim(), jira: '',
       desc: f.desc.value.trim() + (anoImgs.length ? `\n\nImages jointes : ${anoImgs.map(i => i.name).join(', ')}` : '') + `\n\nDéclarée par la testeuse pendant l’exécution (${nowFr()}).`,
-      date: new Date().toLocaleDateString('fr-FR'), kind: 'Mécanicien', url: location.href,
+      date: new Date().toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR')), kind: 'Mécanicien', url: location.href,
       ...(anoImgs.length ? { shot: anoImgs[0].preview, images: anoImgs.map(i => i.preview), imageNames: anoImgs.map(i => i.name) } : {})
     });
     try { await chrome.storage.local.set({ almProject: P }); }
@@ -627,8 +627,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
       const d = ((almProject && almProject.defects) || []).find(x => x.id === id); if (!d) throw new Error('anomalie introuvable');
       const e = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${e(d.id)} — ${e(d.title)}</title><style>body{font:13px system-ui;margin:24px;max-width:1000px}pre{white-space:pre-wrap;background:#f7f7f7;padding:8px;border-radius:6px}img{max-width:100%;border:1px solid #ddd;border-radius:6px;margin:6px 0}</style></head><body><h1>🐞 ${e(d.id)} — ${e(d.title)}</h1><p>Gravité : ${e(d.sev)} · Statut : ${e(d.status)} · ${e(d.date)}${d.caseId ? ' · Cas : ' + e(d.caseId) : ''}</p><pre>${e(d.desc)}</pre>${(d.images || (d.shot ? [d.shot] : [])).map((u, i) => `<h3>Image ${i + 1}</h3><img src="${u}" alt="Image ${i + 1}">`).join('')}</body></html>`;
-      const html2 = typeof qaTrDoc === 'function' ? await qaTrDoc(html, 'text/html').catch(() => html) : html;
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html2], { type: 'text/html' })); a.download = `anomalie-${d.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `anomalie-${d.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       f.msg.textContent = `⬇ ${id} téléchargée en HTML.`;
     } catch (err) { f.msg.textContent = '⚠️ HTML impossible : ' + err.message; }
   }
@@ -656,7 +655,7 @@ Une US est « app-mobile » si son titre, ses labels ou ses composants désignen
   // ---------- 🔍 Aide : recherche dans le guide + question sur le fonctionnement de toute l'extension ----------
   const HELP_RULES = `
 
-POUR CETTE DEMANDE (aide sur l’extension) : la testeuse te demande comment fonctionne l’extension QA Agent (modules, options, exécution, scénarios, comptes, etc.). Réponds en français, de façon structurée et concise (étapes numérotées si c’est une procédure), UNIQUEMENT à partir des extraits du guide fournis. Cite le titre de la rubrique entre crochets, par exemple [Scénarios]. Si les extraits ne répondent pas à la question, dis clairement que ce n’est pas documenté et propose la rubrique la plus proche ; n’invente aucune fonction, option ni bouton.`;
+POUR CETTE DEMANDE (aide sur l’extension) : la testeuse te demande comment fonctionne l’extension QA007 (modules, options, exécution, scénarios, comptes, etc.). Réponds en français, de façon structurée et concise (étapes numérotées si c’est une procédure), UNIQUEMENT à partir des extraits du guide fournis. Cite le titre de la rubrique entre crochets, par exemple [Scénarios]. Si les extraits ne répondent pas à la question, dis clairement que ce n’est pas documenté et propose la rubrique la plus proche ; n’invente aucune fonction, option ni bouton.`;
   const hNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const H_STOP = new Set(['les', 'des', 'une', 'pour', 'dans', 'est', 'que', 'qui', 'quoi', 'comment', 'avec', 'sur', 'pas', 'par', 'the', 'and', 'ton', 'mon', 'mes', 'ses', 'aux', 'faire', 'peut', 'puis', 'fonctionne', 'fonctionnement']);
   let helpChunks = null;

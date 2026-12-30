@@ -121,7 +121,7 @@ async function auApplySkills(agent, skills, toHints) {
 /** Carte 🔄 MAJ des agents : dans un conteneur (Options → 🔄 MAJ des agents) ou, à défaut, dans le fil du panneau. */
 async function openAgentUpdateCard(container, opts = {}) {
   const cfg = await getAgentsConfig();
-  let ags = cfg.agents.filter(a => a.kind !== 'orchestrator' && a.id !== 'mecanicien');
+  let ags = cfg.agents.filter(a => a.kind !== 'orchestrator' && a.id !== 'mecanicien' && a.id !== 'analyste');
   // Intégrée dans un module (ex. ⚖️ juridique) : seulement l'agent concerné, déjà coché
   if (opts.agentId) { const only = ags.filter(a => a.id === opts.agentId || (opts.agentId === 'juridique' && a.kind === 'legal')); if (only.length) ags = only.slice(0, 1); }
   const escH = typeof esc === 'function' ? esc : (x) => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -162,7 +162,7 @@ async function openAgentUpdateCard(container, opts = {}) {
   const projClause = () => auProjClause([...card.querySelectorAll('[data-auproj]')].filter(c => c.checked).map(c => c.dataset.auproj), projs);
   const auDl = (text, name, mime) => { if (typeof download === 'function') return download(text, name, mime); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
   const skCsv = (list) => { const q2 = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"'; return '\uFEFF' + [['Situation', 'Bonne façon de faire', 'Site / parcours', 'Source', 'Statut', 'Agent', 'Date'].map(q2).join(';'), ...list.map(k => [k.situation || k.point, k.resolution, k.site, k.source, k.status || 'proposé', k.agent || '', k.at || ''].map(q2).join(';'))].join('\n'); };
-  const skMd = (list, title) => [`# ${title}`, '', `_Extrait par QA Agent le ${new Date().toLocaleString('fr-FR')} — à relire avant usage._`, '', '| Situation | Bonne façon de faire | Site / parcours | Source | Statut |', '|---|---|---|---|---|',
+  const skMd = (list, title) => [`# ${title}`, '', `_Extrait par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} — à relire avant usage._`, '', '| Situation | Bonne façon de faire | Site / parcours | Source | Statut |', '|---|---|---|---|---|',
     ...list.map(k => `| ${String(k.situation || k.point || '').replace(/\|/g, '\\|')} | ${String(k.resolution || '').replace(/\|/g, '\\|')} | ${k.site || ''} | ${k.source || ''} | ${k.status || 'proposé'} |`)].join('\n');
   const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
   const rowOf = (id) => card.querySelector(`[data-ag="${id}"]`);
@@ -205,7 +205,7 @@ async function openAgentUpdateCard(container, opts = {}) {
   const validated = async () => { const l = typeof skillsList === 'function' ? await skillsList() : ((await chrome.storage.local.get('agentSkills')).agentSkills || []); const ags2 = (await getAgentsConfig()).agents; return l.filter(k => k.status === 'validé').map(k => ({ ...k, agent: (ags2.find(a => a.id === k.agentId) || {}).name || '' })); };
   if (opts.noSkills) return card;
   q('allcsv').onclick = async () => { const l = await validated(); if (!l.length) { q('skst').textContent = 'Aucune compétence validée à exporter.'; return; } auDl(skCsv(l), `skills-valides-${stamp()}.csv`, 'text/csv'); };
-  q('allmd').onclick = async () => { const l = await validated(); if (!l.length) { q('skst').textContent = 'Aucune compétence validée à exporter.'; return; } auDl(skMd(l, 'Compétences validées de l’agent (QA Agent)'), `skills-valides-${stamp()}.md`, 'text/markdown'); };
+  q('allmd').onclick = async () => { const l = await validated(); if (!l.length) { q('skst').textContent = 'Aucune compétence validée à exporter.'; return; } auDl(skMd(l, 'Compétences validées de l’agent (QA007)'), `skills-valides-${stamp()}.md`, 'text/markdown'); };
   q('skgo').onclick = async () => {
     const c2 = await getAgentsConfig(); const ag = c2.agents.find(x => x.id === q('skag').value);
     q('skgo').disabled = true; q('skres').innerHTML = ''; q('skst').textContent = '🎫 Lecture des tickets (lecture seule)…';

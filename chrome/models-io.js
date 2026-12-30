@@ -29,7 +29,7 @@ async function mdlBuild() {
 function mdlBlocks(m) {
   const B = [];
   const cell = (v) => String(v ?? '');
-  B.push({ t: 'h', l: 1, x: 'Modèles QA Agent' }, { t: 'p', x: 'Exporté le ' + new Date(m.exportedAt).toLocaleString('fr-FR') + ' (format ' + m.format + ' v' + m.version + ').' });
+  B.push({ t: 'h', l: 1, x: 'Modèles QA007' }, { t: 'p', x: 'Exporté le ' + new Date(m.exportedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) + ' (format ' + m.format + ' v' + m.version + ').' });
   if (m.smoke) {
     B.push({ t: 'h', l: 2, x: 'Parcours Smoke' });
     B.push({ t: 'p', x: 'Affichage par défaut : ' + m.smoke.view + '.' });
@@ -84,7 +84,7 @@ function mdlToHtml(m) {
     if (b.t === 'table') return `<table><thead><tr>${b.head.map(h => `<th>${htEsc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${htEsc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     return '';
   }).join('\n');
-  return `<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Modèles QA Agent</title>\n<style>body{font:14px system-ui,sans-serif;margin:24px;color:#1d1d1d;max-width:1100px}h1{color:#e31e24}table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:13px}th,td{border:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top}thead th{background:#f3f4f6}pre{background:#f6f6f8;padding:10px;border-radius:6px;overflow:auto;white-space:pre-wrap}@media (prefers-color-scheme:dark){body{background:#151518;color:#e8e8ea}th,td{border-color:#333}thead th{background:#222}pre{background:#1e1e22}}</style></head>\n<body>\n${body}\n</body></html>\n`;
+  return `<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Modèles QA007</title>\n<style>body{font:14px system-ui,sans-serif;margin:24px;color:#1d1d1d;max-width:1100px}h1{color:#e31e24}table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:13px}th,td{border:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top}thead th{background:#f3f4f6}pre{background:#f6f6f8;padding:10px;border-radius:6px;overflow:auto;white-space:pre-wrap}@media (prefers-color-scheme:dark){body{background:#151518;color:#e8e8ea}th,td{border-color:#333}thead th{background:#222}pre{background:#1e1e22}}</style></head>\n<body>\n${body}\n</body></html>\n`;
 }
 function mdlDownload(name, mime, text) {
   const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }));
@@ -107,7 +107,7 @@ async function mdlImportFile(file) {
   try {
     if (/\.md$|\.html?$/i.test(file.name)) { mdlMsg('⚠️ L’import se fait depuis un fichier JSON exporté par cette page (Markdown et HTML sont en lecture seule).'); return; }
     const m = JSON.parse(await file.text());
-    if (!m || m.format !== MDL_FORMAT) { mdlMsg('⚠️ Ce fichier n’est pas un export de modèles QA Agent.'); return; }
+    if (!m || m.format !== MDL_FORMAT) { mdlMsg('⚠️ Ce fichier n’est pas un export de modèles QA007.'); return; }
     const parts = [];
     if (m.smoke) parts.push(m.smoke.steps.length + ' étape(s) Smoke', (m.smoke.templates || []).length + ' modèle(s) Smoke');
     if (m.agents) parts.push((m.agents.agents || []).length + ' agent(s)');

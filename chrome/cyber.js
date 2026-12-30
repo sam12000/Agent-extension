@@ -176,10 +176,15 @@ function cyberResultCard(title, rows, cfg, ctx) {
   const el = add('bot cyber', `<b>${title}</b> <span class="meta">· normes : ${cfg.norms.map(cyberNormLbl).map(esc).join(', ')} · analyse passive</span>
     <div style="margin:4px 0">${ko.length ? `<b style="color:#b91c1c">⚠ ${ko.length} faille(s) à traiter</b>` : '<b style="color:#15803d">✅ Aucune faille au-dessus du seuil</b>'} <span class="meta">(${rows.filter(r => r.statut === 'ok').length} contrôle(s) conforme(s))</span></div>
     ${cyberTableHtml(rows, cfg.minGravite, !!ctx.multi)}
-    <div class="acts">${ko.length ? '<button class="primary" data-cy="bugs">🐞 Approuver et créer les défauts cochés</button>' : ''}<button data-cy="csv">⬇ CSV</button><button data-cy="html">🌐 Rapport d’exécution (HTML)</button></div><div class="meta" data-cy="st"></div>`, true);
+    <div class="acts">${ko.length ? '<button class="primary" data-cy="bugs">🐞 Approuver et créer les défauts cochés</button>' : ''}<button data-cy="recap" title="Tableau d’exécution : localiser, rejouer, confirmer, valider et déclarer le bug de chaque faille">📋 Tableau d’exécution</button><button data-cy="csv">⬇ CSV</button><button data-cy="html">🌐 Rapport d’exécution (HTML)</button></div><div class="meta" data-cy="st"></div>`, true);
   const q = (k) => el.querySelector(`[data-cy=${k}]`);
   q('html').onclick = () => download(cyberReportHtml(rows, cfg, ctx), 'cyber-rapport-execution.html', 'text/html');
   q('csv').onclick = () => { const Q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"'; download(['Contrôle;Statut;Gravité;Normes;Constat;Correction;Pages', ...rows.map(r => [r.label, r.statut === 'ko' ? 'Faille' : 'Conforme', r.statut === 'ko' ? r.grav : '', r.refs.map(x => cyberNormLbl(x.n) + ' ' + x.ref).join(' | '), r.constat, r.reco, (r.pages || []).map(p => p.url).join(' ')].map(Q).join(';'))].join('\n'), 'cyber-' + (ctx.multi ? 'exploration' : 'page') + '.csv', 'text/csv'); };
+  if (q('recap')) q('recap').onclick = () => {
+    if (!ko.length) { q('st').textContent = '⚠ Aucune faille à afficher.'; return; }
+    const list = ko.map(r => ({ source: '🛡 Cyber › ' + r.label, gravite: r.grav, titre: r.label, attendu: r.reco || '', obtenu: r.constat, norme: (r.refs || []).map(x => cyberNormLbl(x.n) + ' ' + x.ref).join(' ; '), sel: '', url: ctx.url || (r.pages && r.pages[0] && r.pages[0].url) || '', details: (r.pages && r.pages.length ? ['Page(s) : ' + r.pages.slice(0, 4).map(p => p.url).join(' ; ')] : []).concat(['Analyse passive : aucune attaque']) }));
+    modRecapCard({ title: '📋 Tableau d’exécution — Cyber', ctx: { module: 'Cyber', title: 'Cyber — ' + title.replace(/<[^>]+>/g, ''), url: ctx.url || '' }, list, after: el });
+  };
   if (q('bugs')) q('bugs').onclick = async (ev) => {
     const btn = ev.currentTarget;
     const pick = ko.filter(r => { const c = el.querySelector(`[data-cyk="${r.id}"]`); return c && c.checked; });

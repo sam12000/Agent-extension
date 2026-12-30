@@ -67,7 +67,7 @@ function vtCompare(a, b) {
 }
 const VT_COL = { Identique: '#15803d', 'Écart': '#d97706', 'Rubrique absente': '#b91c1c', 'Nouvelle rubrique': '#2563eb' };
 function vtHtml(c) {
-  const lbl = (t) => `${esc(t.host)} — ${t.pages} page(s)${t.truncated ? ' (limite de lecture atteinte)' : ''}${t.ref ? ' · ⭐ référence du ' + new Date(t.at).toLocaleString('fr-FR') : ''}`;
+  const lbl = (t) => `${esc(t.host)} — ${t.pages} page(s)${t.truncated ? ' (limite de lecture atteinte)' : ''}${t.ref ? ' · ⭐ référence du ' + new Date(t.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) : ''}`;
   return `<div style="margin-top:6px"><b>${c.ko ? '⚠ ' + c.ko + ' rubrique(s) différente(s)' : '✅ Arborescences identiques'}</b> <span class="meta">· profondeur ${c.a.depth}${c.a.scope && c.a.scope !== '/' ? ` à partir de <code>${esc(c.a.scope)}</code> (référence A)` : ''} · A : ${lbl(c.a)} · B : ${lbl(c.b)}</span></div>
     <table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Rubrique (${c.a.scope && c.a.scope !== '/' ? esc(c.a.scope) + (c.a.depth === 1 ? '/chemin' : '/chemin/chemin') : 'domaine' + (c.a.depth === 1 ? '/chemin1' : '/chemin1/chemin2')})</th><th>Pages A</th><th>Pages B</th><th>Écart</th><th>Statut</th></tr></thead><tbody>
     ${c.rows.map(r => `<tr><td><code>${esc(r.k)}</code>${r.onlyA.length || r.onlyB.length ? `<details><summary class="meta" style="cursor:pointer">pages différentes</summary>${r.onlyA.length ? '<div class="meta">Seulement A : ' + r.onlyA.map(esc).join(', ') + '</div>' : ''}${r.onlyB.length ? '<div class="meta">Seulement B : ' + r.onlyB.map(esc).join(', ') + '</div>' : ''}</details>` : ''}</td><td>${r.na}</td><td>${r.nb}</td><td>${r.d > 0 ? '+' + r.d : r.d}</td><td><b style="color:${VT_COL[r.statut]}">${esc(r.statut)}</b></td></tr>`).join('')}
@@ -80,7 +80,7 @@ async function vtRefSet(tree) { const r = (await chrome.storage.local.get('verTr
 function vtMount(card) {
   const q = (k) => card.querySelector(`[data-vt=${k}]`); if (!q('go')) return;
   getTab().then(t => { if (t && /^https?:/.test(t.url || '') && !q('a').value) q('a').value = new URL(t.url).origin + '/'; }).catch(() => {});
-  const drawRef = async () => { const r = await vtRefGet(+q('depth').value); q('ref').textContent = r ? `⭐ Référence profondeur ${r.depth} : ${r.host} — ${r.pages} page(s), ${Object.keys(r.groups).length} rubrique(s), ${new Date(r.at).toLocaleString('fr-FR')}. Site B vide = comparaison à cette référence.` : 'Aucune référence enregistrée pour cette profondeur : renseigne le site B, ou ⭐ garde A comme référence.'; };
+  const drawRef = async () => { const r = await vtRefGet(+q('depth').value); q('ref').textContent = r ? `⭐ Référence profondeur ${r.depth} : ${r.host} — ${r.pages} page(s), ${Object.keys(r.groups).length} rubrique(s), ${new Date(r.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}. Site B vide = comparaison à cette référence.` : 'Aucune référence enregistrée pour cette profondeur : renseigne le site B, ou ⭐ garde A comme référence.'; };
   q('depth').addEventListener('change', drawRef); drawRef();
   let lastA = null, lastCmp = null;
   card.addEventListener('click', async (e) => {

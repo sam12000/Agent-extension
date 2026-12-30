@@ -6,7 +6,7 @@ const IMPACT_GRAVITE = { critical: 'Majeure', serious: 'Majeure', moderate: 'Min
 // ---- Colonne « Preuve » : capture d'écran de CHAQUE étape dans le détail de chaque cas (clic = agrandir) ----
 const PROOF_CSS = '.thumb{width:200px;max-width:100%;cursor:zoom-in;border:1px solid #e3e3e6;border-radius:4px;margin:0;display:block}.thumb.zoom{position:fixed;inset:0;margin:auto;width:auto;max-width:96vw;max-height:96vh;z-index:99;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.72);background:#fff}.proof small{display:block;color:#6b6b6b}';
 const PROOF_JS = "document.addEventListener('click',function(ev){var i=ev.target.closest('img.thumb');if(i)i.classList.toggle('zoom');});";
-const proofCell = (s, e) => `<td class="proof">${s.stateStep ? `<div class="mut"><b>Changement d’état</b> — ${s.stateChanged ? '✔ constaté' : '⚠ aucun changement détecté'}<br>Avant : ${(s.stateBefore || []).length ? e(s.stateBefore.join(' | ')) : '<i>état non lu</i>'}<br>Après : ${(s.stateAfter || []).length ? e(s.stateAfter.join(' | ')) : '<i>état non lu</i>'}</div>${s.shotBefore ? `<small>Avant</small><img class="thumb" src="${s.shotBefore}" alt="Capture avant l’étape">` : '<small>Avant : pas de capture</small>'}${s.screenshot ? '<small>Après</small>' : ''}` : ''}${s.screenshot ? `<img class="thumb" src="${s.screenshot}" alt="Capture de l’étape" title="Cliquer pour agrandir">${s.proofAt ? '<small>' + e(new Date(s.proofAt).toLocaleTimeString('fr-FR')) + '</small>' : ''}` : '<span class="mut">pas de capture</span>'}</td>`;
+const proofCell = (s, e) => `<td class="proof">${s.stateStep ? `<div class="mut"><b>Changement d’état</b> — ${s.stateChanged ? '✔ constaté' : '⚠ aucun changement détecté'}<br>Avant : ${(s.stateBefore || []).length ? e(s.stateBefore.join(' | ')) : '<i>état non lu</i>'}<br>Après : ${(s.stateAfter || []).length ? e(s.stateAfter.join(' | ')) : '<i>état non lu</i>'}</div>${s.shotBefore ? `<small>Avant</small><img class="thumb" src="${s.shotBefore}" alt="Capture avant l’étape">` : '<small>Avant : pas de capture</small>'}${s.screenshot ? '<small>Après</small>' : ''}` : ''}${!s.stateStep && s.shotBefore && s.screenshot ? `<small>Avant</small><img class="thumb" src="${s.shotBefore}" alt="Capture avant l’étape" title="Cliquer pour agrandir"><small>Après</small>` : ''}${s.screenshot ? `<img class="thumb" src="${s.screenshot}" alt="Capture de l’étape" title="Cliquer pour agrandir">${s.proofAt ? '<small>' + e(new Date(s.proofAt).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'))) + '</small>' : ''}` : '<span class="mut">pas de capture</span>'}</td>`;
 const hasStepData = (r) => r.steps.some(s => s.data);
 
 function reportEnv(r) {
@@ -14,7 +14,7 @@ function reportEnv(r) {
   const m = ua.match(/Chrome\/([\d.]+)/);
   return {
     url: r.startUrl,
-    date: new Date(r.startedAt).toLocaleString('fr-FR'),
+    date: new Date(r.startedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')),
     navigateur: m ? 'Chrome ' + m[1] : ua,
     os: navigator.userAgentData?.platform || navigator.platform || '',
     resolution: r.viewport || '',
@@ -138,7 +138,7 @@ function buildAnomalies(r) {
     anos.push({ type: 'Technique', titre: `[QA] Exécution interrompue — ${r.error.slice(0, 90)}`, us, gravite: 'À qualifier', preconditions: r.plan.preconditions || '',
       repro: r.steps.map((s, k) => `${k + 1}. ${s.action}`).join('\n'), attendu: 'Exécution complète du cas de test', obtenu: r.error, url: env.url, preuves: [], screenshot: null, etape: null, env });
   }
-  return anos.map((a, k) => ({ id: 'ANO-' + String(k + 1).padStart(2, '0'), ...a }));
+  return anos.map((a, k) => { const st = a.etape ? r.steps[a.etape - 1] : null; return { id: 'ANO-' + String(k + 1).padStart(2, '0'), ...(st && st.shotBefore && st.shotBefore !== a.screenshot ? { screenshotBefore: st.shotBefore } : {}), ...a }; });
 }
 
 /** Texte prêt à coller dans la description d'un ticket Jira (le nouvel éditeur Jira interprète le Markdown collé). */
@@ -154,8 +154,8 @@ function anomalyText(a) {
     '**Résultat attendu**', a.attendu, '',
     '**Résultat obtenu**', a.obtenu, '',
     a.preuves.length ? '**Éléments techniques**\n' + a.preuves.map(p => '- ' + p).join('\n') + '\n' : null,
-    a.screenshot ? '_Capture d’écran : voir pièce jointe (rapport HTML QA Agent)._' : null,
-    '_Détecté par QA Agent (exécution automatisée), à confirmer manuellement._'
+    a.screenshot ? '_Capture d’écran : voir pièce jointe (rapport HTML QA007)._' : null,
+    '_Détecté par QA007 (exécution automatisée), à confirmer manuellement._'
   ].filter(x => x !== null).join('\n');
 }
 
@@ -224,13 +224,13 @@ ${storyboardHtml(r, e)}
 <h2>Fiches anomalies (${anos.length})</h2>
 ${anos.length ? '' : '<div class="card">Aucune anomalie détectée.</div>'}
 ${anos.map((a, k) => `<section class="card ano"><h3>${e(a.id)} — ${e(a.titre)}</h3>
-<div class="mut">${e(a.type)} · Gravité suggérée : ${e(a.gravite)}${a.etape ? ' · Étape ' + a.etape : ''}</div>
+<div class="mut"><span>${e(a.type)}</span><span> · Gravité suggérée : </span><span>${e(a.gravite)}</span>${a.etape ? '<span> · Étape ' + a.etape + '</span>' : ''}</div>
 <dl>${a.us ? `<dt>US / ticket lié</dt><dd>${e(a.us)}</dd>` : ''}<dt>URL</dt><dd>${e(a.url)}</dd>${a.preconditions ? `<dt>Préconditions</dt><dd>${e(a.preconditions)}</dd>` : ''}
 <dt>Étapes de reproduction</dt><dd>${e(a.repro)}</dd><dt>Résultat attendu</dt><dd>${e(a.attendu)}</dd><dt>Résultat obtenu</dt><dd>${e(a.obtenu)}</dd>
 ${a.preuves.length ? `<dt>Éléments techniques</dt><dd>${e(a.preuves.join('\n'))}</dd>` : ''}</dl>
-${a.screenshot ? `<img alt="Capture de la page au moment de l'étape ${a.etape}" src="${a.screenshot}">` : ''}
+${a.screenshotBefore ? `<div class="mut">Avant</div><img alt="Capture de la page avant l'étape ${a.etape}" src="${a.screenshotBefore}"><div class="mut">Après</div>` : ''}${a.screenshot ? `<img alt="Capture de la page au moment de l'étape ${a.etape}" src="${a.screenshot}">` : ''}
 <div class="tools"><button data-copy="${k}">📋 Copier pour Jira</button>${a.screenshot ? `<button class="sec" data-img="${k}">⬇ Capture (.jpg)</button>` : ''}</div></section>`).join('')}
-<p class="mut" style="margin-top:24px">Rapport généré par QA Agent — aucune donnée n'a été écrite dans Jira. Imprimable en PDF (Ctrl+P).</p>
+<p class="mut" style="margin-top:24px">Rapport généré par QA007 — aucune donnée n'a été écrite dans Jira. Imprimable en PDF (Ctrl+P).</p>
 </main>
 <script>
 const TEXTS=${JSON.stringify(texts).replace(/</g, '\\u003c')};
@@ -297,7 +297,7 @@ function campaignCsv(c) {
     const f = r.steps.find(s => s.status === 'fail');
     return [r.caseId || '', r.plan.title, r.plan.jiraKey || '', r.verdict, r.steps.filter(s => s.status === 'pass').length, r.steps.length,
       f ? f.action : '', f ? f.reason : (r.error || ''), buildAnomalies(r).length,
-      new Date(r.startedAt).toLocaleString('fr-FR'), r.finishedAt ? new Date(r.finishedAt).toLocaleString('fr-FR') : '', r.startUrl].map(q).join(';');
+      new Date(r.startedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), r.finishedAt ? new Date(r.finishedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')) : '', r.startUrl].map(q).join(';');
   });
   return '﻿' + cols.map(q).join(';') + '\r\n' + rows.join('\r\n') + '\r\n';
 }
@@ -323,7 +323,7 @@ function campaignHtml(c) {
     const failStep = r.steps.find(s => s.status === 'fail');
     const shot = (failStep && failStep.screenshot) || (r.steps.filter(s => s.screenshot).slice(-1)[0] || {}).screenshot;
     return `<section class="card" id="c${ri}"><h3>${r.verdict === 'PASS' ? '✅' : '❌'} ${e(r.caseId || '')} — ${e(r.plan.title.replace(/^TC-[^—]+—\s*/, ''))}</h3>
-      <div class="mut">${r.chainedFrom ? '↪ suite de ' + e(r.chainedFrom) + ' (même page) · ' : ''}${e(r.plan.jiraKey || '')} · ${e(new Date(r.startedAt).toLocaleString('fr-FR'))} · ${e(r.startUrl)}</div>
+      <div class="mut">${r.chainedFrom ? '↪ suite de ' + e(r.chainedFrom) + ' (même page) · ' : ''}${e(r.plan.jiraKey || '')} · ${e(new Date(r.startedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))} · ${e(r.startUrl)}</div>
       ${r.plan.preconditions ? `<div style="margin-top:6px"><b>Préconditions :</b> ${e(r.plan.preconditions)}</div>` : ''}
       <table style="margin-top:8px"><tr><th>#</th><th>Étape</th>${hasStepData(r) ? '<th>Données</th>' : ''}<th>Attendu</th><th>Statut</th><th>Constat</th><th>Preuve (capture)</th></tr>
       ${r.steps.map((s, i) => `<tr><td>${i + 1}</td><td>${e(String(s.action).replace(/\{\{var\.([\w-]+)\}\}/g, (m, n) => (r.vars && n in r.vars ? r.vars[n] : m)))}${s.squad || s.siteLabel ? `<div class="mut">${s.squad ? e(s.squad) : ''}${s.squad && s.siteLabel ? ' · ' : ''}${s.siteLabel ? '🌐 ' + e(s.siteLabel) : ''}</div>` : ''}</td>${hasStepData(r) ? `<td>${e(s.data || '')}</td>` : ''}<td>${e(s.expected)}</td><td>${badge(s.status)}</td><td>${e(s.reason || '')}</td>${proofCell(s, e)}</tr>`).join('')}</table>
@@ -331,7 +331,7 @@ function campaignHtml(c) {
       ${r.error ? `<div class="ko-t">Erreur technique : ${e(r.error)}</div>` : ''}
       ${storyboardHtml(r, e)}
       ${shot ? `<details${r.verdict !== 'PASS' ? ' open' : ''}><summary>Capture d’écran${failStep ? ' au moment de l’échec' : ''}</summary><img src="${shot}" alt="Capture ${e(r.caseId || '')}"></details>` : ''}
-      ${anos.map(({ a, idx }) => `<div class="ano"><b>${e(a.id)} — ${e(a.titre)}</b><div class="mut">${e(a.type)} · ${e(a.gravite)}</div>
+      ${anos.map(({ a, idx }) => `<div class="ano"><b>${e(a.id)} — ${e(a.titre)}</b><div class="mut"><span>${e(a.type)}</span><span> · </span><span>${e(a.gravite)}</span></div>
         <dl><dt>Étapes de reproduction</dt><dd>${e(a.repro)}</dd><dt>Attendu</dt><dd>${e(a.attendu)}</dd><dt>Obtenu</dt><dd>${e(a.obtenu)}</dd>${a.preuves.length ? `<dt>Technique</dt><dd>${e(a.preuves.join('\n'))}</dd>` : ''}</dl>
         <div class="tools"><button data-copy="${idx}">📋 Copier pour Jira</button>${a.screenshot ? `<button class="sec" data-img="${idx}">⬇ Capture (.jpg)</button>` : ''}</div></div>`).join('')}
     </section>`;
@@ -357,7 +357,7 @@ ${PROOF_CSS}
 @media (max-width:600px){.ano dl{grid-template-columns:1fr}}
 </style></head><body><main>
 <h1>Campagne de test — ${e(c.title)}</h1>${c.agent ? `<div class="mut">Agent : ${e(c.agent.icon)} ${e(c.agent.name)}</div>` : ''}
-<div class="mut">${e(new Date(c.startedAt).toLocaleString('fr-FR'))}${st.duration != null ? ' · durée ' + Math.floor(st.duration / 60) + ' min ' + (st.duration % 60) + ' s' : ''} · Jira consulté en lecture seule · aucune donnée écrite dans Jira</div>
+<div class="mut">${e(new Date(c.startedAt).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}${st.duration != null ? '<span> · durée ' + Math.floor(st.duration / 60) + ' min ' + (st.duration % 60) + ' s</span>' : ''}<span> · Jira consulté en lecture seule · aucune donnée écrite dans Jira</span></div>
 <div class="kpi"><div><span class="mut">Cas exécutés</span><b>${st.total}</b></div><div><span class="mut">PASS</span><b style="color:var(--ok)">${st.pass}</b></div><div><span class="mut">FAIL</span><b style="color:var(--red)">${st.fail}</b></div><div><span class="mut">Anomalies à créer</span><b>${st.anos}</b></div></div>
 <h2>Synthèse</h2>
 <table><tr><th>Cas</th><th>Titre</th><th>US</th><th>Verdict</th><th>Étapes OK</th><th>Constat</th></tr>
@@ -366,7 +366,7 @@ ${(c.blocked || []).length ? `<div class="card"><b>⛔ Bloqués</b> (prérequis 
 ${c.notRun && c.notRun.filter(id => !(c.blocked || []).some(b => b.id === id)).length ? `<div class="card"><b>Non exécutés</b> (arrêt) : ${e(c.notRun.filter(id => !(c.blocked || []).some(b => b.id === id)).join(', '))}</div>` : ''}
 <h2>Détail par cas</h2>
 ${sections.join('')}
-<p class="mut">Rapport généré par QA Agent. Imprimable en PDF (Ctrl+P).</p>
+<p class="mut">Rapport généré par QA007. Imprimable en PDF (Ctrl+P).</p>
 </main>
 <script>
 const ANOS=${JSON.stringify(allAnos).replace(/</g, '\\u003c')};

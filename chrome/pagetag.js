@@ -1,6 +1,6 @@
 // 📑 Repères des pages testées : chaque onglet ouvert ou testé par l'agent est repéré, avec le(s) module(s) qui l'ont
 // testé et leur retour (en cours, conforme, écarts). Deux affichages :
-//  - dans la page : un petit repère « 🧪 QA Agent » (coin bas gauche, shadow DOM fermé : invisible pour les tests,
+//  - dans la page : un petit repère « 🧪 QA007 » (coin bas gauche, shadow DOM fermé : invisible pour les tests,
 //    l'accessibilité et les instantanés de l'agent), repliable, masquable par l'option « Repère visible dans les pages » ;
 //  - dans le panneau : la page du module 📑 Pages testées (liste, aller à l'onglet, retirer le repère).
 // Les modules sont repérés en enveloppant leurs fonctions de lancement (exécution, page, cyber, accessibilité, juridique,
@@ -39,8 +39,9 @@ function qaTagInPage(data) {
   sr.innerHTML = `<style>.b{font:12px/1.35 system-ui,sans-serif;color:#0f172a;background:#fff;border:2px solid #7c3aed;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:320px;overflow:hidden}
     .h{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer}.h span{flex:1}.x{cursor:pointer;opacity:.85}
     .l{padding:4px 8px}.r{display:flex;gap:6px;align-items:baseline;margin:2px 0}.r b{white-space:nowrap}.d{color:#475569;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}</style>
-    <div class="b"><div class="h" data-t="1"><span>🧪 QA Agent · page testée (${data.mods.length})</span><span class="x" data-x="1" title="Masquer jusqu’au prochain chargement">✕</span></div>
-    ${open ? `<div class="l">${data.mods.map(m => `<div class="r"><span>${m.icon}</span><b style="color:${m.color}">${m.mod}</b><span class="d">${m.label}${m.detail ? ' · ' + m.detail : ''}</span></div>`).join('')}</div>` : ''}</div>`;
+    <div class="b"><div class="h" data-t="1"><span>🧪 QA007 · page testée (${data.mods.length})</span><span class="x" data-x="1" title="Masquer jusqu’au prochain chargement">✕</span></div>
+    ${open ? `<div class="l">${data.mods.map(m => `<div class="r"><span>${m.icon}</span><b style="color:${m.color}">${m.mod}</b><span class="d">${m.label}${m.detail ? ' · ' + m.detail : ''}</span></div>`).join('')}<div class="r"><a href="#" data-back="1" style="color:#15803d;font-weight:700;text-decoration:underline" title="Retourne à l’onglet qui a lancé l’agent (exécution en cours ou résultats) et rouvre son panneau">↩ Page de l’agent (exécution / résultats)</a></div></div>` : ''}</div>`;
+  const bk = sr.querySelector('[data-back]'); if (bk) bk.onclick = (e) => { e.preventDefault(); e.stopPropagation(); try { chrome.runtime.sendMessage({ type: 'qa:panelAct', act: 'back' }); } catch (_) { /* extension rechargée */ } };
   sr.querySelector('[data-t]').onclick = (e) => { if (e.target.dataset.x) { host.remove(); return; } host.dataset.open = open ? '0' : '1'; qaTagInPage(data); };
 }
 async function qaTagBadgeShow(tabId) {
@@ -82,14 +83,14 @@ qaTagInstall();
 function qaTagListHtml() {
   const rows = Object.values(qaTags).sort((a, b) => b.at - a.at);
   if (!rows.length) return '<div class="meta">Aucune page testée pour l’instant : chaque page ouverte ou testée par un module apparaîtra ici.</div>';
-  return `<table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Page</th><th>Module(s) et retour</th><th></th></tr></thead><tbody>${rows.map(e => `<tr><td><b>${esc(String(e.title || '').slice(0, 60))}</b><div class="meta" style="word-break:break-all">${esc(e.url)}</div><div class="meta">${new Date(e.at).toLocaleTimeString('fr-FR')}</div></td>
+  return `<table class="ihm" style="font-size:12px;width:100%"><thead><tr><th>Page</th><th>Module(s) et retour</th><th></th></tr></thead><tbody>${rows.map(e => `<tr><td><b>${esc(String(e.title || '').slice(0, 60))}</b><div class="meta" style="word-break:break-all">${esc(e.url)}</div><div class="meta">${new Date(e.at).toLocaleTimeString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}</div></td>
     <td>${Object.entries(e.mods).sort((a, b) => b[1].at - a[1].at).map(([m, v]) => { const s = QA_TAG_ST[v.state] || QA_TAG_ST.done; return `<div>${s[0]} <b style="color:${s[2]}">${esc(m)}</b> <span class="meta">${s[1]}${v.detail ? ' · ' + esc(v.detail) : ''}</span></div>`; }).join('')}</td>
     <td><button data-qt="go" data-id="${e.tabId}" title="Aller à cet onglet">👁</button> <button data-qt="rm" data-id="${e.tabId}" title="Retirer le repère de cette page">🧹</button></td></tr>`).join('')}</tbody></table>`;
 }
 function qaTagRenderList() { document.querySelectorAll('[data-qtlist]').forEach(x => { x.innerHTML = qaTagListHtml(); }); }
 async function openTagsCard() {
   const card = add('plan card-in', `<h3>📑 Pages testées par l’agent</h3>
-    <div class="meta">Chaque onglet ouvert ou testé par un module est repéré : le module, son état (⏳ en cours, ✅ conforme, ❌ écarts, ✔ terminé) et un détail. Dans la page, un repère « 🧪 QA Agent » (coin bas gauche) donne le même retour ; il n’est vu ni par les tests, ni par l’audit d’accessibilité, ni par l’agent.</div>
+    <div class="meta">Chaque onglet ouvert ou testé par un module est repéré : le module, son état (⏳ en cours, ✅ conforme, ❌ écarts, ✔ terminé) et un détail. Dans la page, un repère « 🧪 QA007 » (coin bas gauche) donne le même retour ; il n’est vu ni par les tests, ni par l’audit d’accessibilité, ni par l’agent.</div>
     <label style="display:flex;gap:6px;font-weight:400"><input type="checkbox" data-qt="badge" ${qaTagBadge ? 'checked' : ''} style="width:auto"> Repère visible dans les pages</label>
     <div data-qtlist>${qaTagListHtml()}</div>
     <div class="acts"><button data-qt="clear">🧹 Retirer tous les repères</button></div>`, true);

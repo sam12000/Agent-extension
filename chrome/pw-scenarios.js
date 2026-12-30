@@ -107,7 +107,7 @@ function pwsBuildSpec(name, cases, scenariosToEmbed) {
   const origin = (() => { const u = (cases.find(c => c.startUrl) || {}).startUrl; try { return u ? new URL(u).origin : ''; } catch (_) { return ''; } })();
   const a11y = cases.some(c => (c.replay || []).some(st => (st || []).some(a => a && a.type === 'a11y_audit')));
   const L = ["import { test, expect, type Page } from '@playwright/test';", ...(a11y ? ["import AxeBuilder from '@axe-core/playwright';"] : []), '',
-    `// Généré par QA Agent le ${new Date().toLocaleString('fr-FR')} — parcours « ${String(name).replace(/[\r\n]/g, ' ')} » (${cases.length} cas).`,
+    `// Généré par QA007 le ${new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR'))} — parcours « ${String(name).replace(/[\r\n]/g, ' ')} » (${cases.length} cas).`,
     '// Variables : BASE_URL (adresse du site), TEST_EMAIL / TEST_PASSWORD (comptes) — .env en local, secrets de la CI. Aucun secret dans ce fichier.',
     ...(scenariosToEmbed || []).map(sc => `// ${PWS_MARK} ${pwsB64enc(JSON.stringify(sc))}`), '', ...PWS_HEADER, '',
     "test.describe.configure({ mode: 'serial' });", `test.describe(${pwsQ(name)}, () => {`, '  let page: Page;',
@@ -117,7 +117,7 @@ function pwsBuildSpec(name, cases, scenariosToEmbed) {
     const ran = Array.isArray(c.replay) && c.replay.some(st => st && st.length);
     const title = (c.role === 'pre' ? '[prérequis] ' : '') + (c.scenario && cases.some(x => x.scenario !== c.scenario) ? c.scenario + ' › ' : '') + (c.title || 'Cas ' + (ci + 1));
     L.push(`  ${ran ? 'test' : 'test.fixme'}(${pwsQ(title)}, async () => {`);
-    if (!ran) L.push('    // ⚠ Aucune exécution réussie enregistrée pour ce cas : squelette (test.fixme). Exécute-le dans QA Agent pour obtenir les vraies actions.');
+    if (!ran) L.push('    // ⚠ Aucune exécution réussie enregistrée pour ce cas : squelette (test.fixme). Exécute-le dans QA007 pour obtenir les vraies actions.');
     if (c.preconditions) L.push(`    // Préconditions : ${String(c.preconditions).replace(/\s+/g, ' ')}`);
     if (c.data) L.push(`    // Données : ${String(c.data).replace(/\s+/g, ' ')}`);
     const firstAct = ((c.replay || [])[0] || [])[0];
@@ -193,7 +193,7 @@ function pwsProjectFiles(specs, baseUrl) {
     ['.gitignore', 'node_modules/\n.env\nresults/\nplaywright-report/\ntest-results/\n'],
     ['.github/workflows/playwright.yml', `name: Playwright\non: [push, pull_request, workflow_dispatch]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 20 }\n      - run: npm install\n      - run: npx playwright install --with-deps chromium\n      - run: npm run test:ci\n        env:\n          BASE_URL: \${{ secrets.BASE_URL }}\n          TEST_EMAIL: \${{ secrets.TEST_EMAIL }}\n          TEST_PASSWORD: \${{ secrets.TEST_PASSWORD }}\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with: { name: playwright-report, path: "playwright-report\\nresults" }\n`],
     ['.gitlab-ci.yml', `playwright:\n  image: mcr.microsoft.com/playwright:v${V}-jammy\n  script:\n    - npm install\n    - npm run test:ci\n  artifacts:\n    when: always\n    paths: [playwright-report, results]\n    reports:\n      junit: results/junit.xml\n`],
-    ['README.md', `# Parcours Playwright générés par QA Agent\n\n${specs.length} fichier(s) dans \`tests/\`. Chaque fichier embarque son scénario : QA Agent peut le ré-importer (module 🎭 › Importer).\n\n## Lancer\n\n1. \`npm install\` puis \`npx playwright install chromium\`\n2. Copier \`.env.example\` en \`.env\` (BASE_URL, TEST_EMAIL, TEST_PASSWORD)\n3. \`npm test\`\n\nEn CI : définir les secrets BASE_URL, TEST_EMAIL, TEST_PASSWORD. Playwright est figé en ${V} (image GitLab identique).\n\nLes cas jamais exécutés avec succès dans QA Agent sont des \`test.fixme\` (jamais comptés verts).\n`]
+    ['README.md', `# Parcours Playwright générés par QA007\n\n${specs.length} fichier(s) dans \`tests/\`. Chaque fichier embarque son scénario : QA007 peut le ré-importer (module 🎭 › Importer).\n\n## Lancer\n\n1. \`npm install\` puis \`npx playwright install chromium\`\n2. Copier \`.env.example\` en \`.env\` (BASE_URL, TEST_EMAIL, TEST_PASSWORD)\n3. \`npm test\`\n\nEn CI : définir les secrets BASE_URL, TEST_EMAIL, TEST_PASSWORD. Playwright est figé en ${V} (image GitLab identique).\n\nLes cas jamais exécutés avec succès dans QA007 sont des \`test.fixme\` (jamais comptés verts).\n`]
   ];
 }
 

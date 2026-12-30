@@ -1,6 +1,6 @@
 // 🧠 Accessibilité : mode « compréhension du besoin » (comme l’Explorateur). La testeuse décrit ce qu'elle veut vérifier (texte libre, pièces jointes,
 // bloc ciblé) ; l'IA dit ce qu'elle a compris, ce qui manque, l'attendu ; la testeuse corrige ou applique. L'audit n'est lancé que par « Valider et lancer ».
-const A11Y_BESOIN_SYSTEM = `Tu es expert accessibilité numérique (WCAG 2.2, RGAA 4.1) dans l'outil QA Agent. Une testeuse décrit en français ce qu'elle veut vérifier sur une page ou un bloc de page.
+const A11Y_BESOIN_SYSTEM = `Tu es expert accessibilité numérique (WCAG 2.2, RGAA 4.1) dans l'outil QA007. Une testeuse décrit en français ce qu'elle veut vérifier sur une page ou un bloc de page.
 Réponds UNIQUEMENT en JSON : {"comprehension":"2 à 4 phrases : ce que tu as compris","besoin":"le besoin en une phrase","criteres":["clés parmi la liste fournie"],"consigne_libre":"critère précis non couvert par les clés (une phrase, vide sinon)","manque":["information absente qu'il faudrait"],"hypotheses":["…"],"attendu":"résultat attendu observable en une phrase"}
 RÈGLES : n'invente ni sélecteur, ni valeur, ni exigence absente de ce qu'elle écrit, de ses pièces jointes ou du bloc fourni ; ce qui manque va dans "manque". Choisis les clés de critères strictement utiles au besoin. Si elle corrige ta compréhension, renvoie une version corrigée. Tu ne lances rien : elle valide ensuite l'audit elle-même.`;
 function a11yBesoinMount(card, tab, q) {

@@ -1,3 +1,18 @@
+## 3.221.0
+- Zoom : icône 🔠 à côté de QA-ALM, appliqué à la zone de lecture seulement ; barre du bas ajustable (dock-resize.js) ; champ squad vidé / module en cours + notifications (ctx-bar.js) ; épinglage : pas de capture d'un autre onglet, juridique sur l'onglet épinglé, levé au redémarrage.
+
+- Fusion samQA : toutes les nouveautés de la version 3.221.0 de l’agent (zoom, barre ajustable, Analyste QA, Mock réseau, mode discret, Explorateur renforcé, etc.) reportées sans toucher au logo phare, aux offres Essai / Pro / Complète (blocs grisés), au Mock API, au branchement outil de projet ni aux guides. Le produit s’appelle « QA007 ».
+
+## Historique samQA (offres, logo, Mock API, outils de projet)
+## samQA 3.192.5
+- Nouveau logo : phare de nuit (icônes 16/32/48/128 tirées du gif, logo animé léger dans le popup et le guide).
+
+## 3.192.4
+- Blocs par offre : 1 (essai), 2 au maximum (Pro), tous (Complète) ; modules « page complète » réservés aux offres payantes (`paidOnly`).
+
+## 3.192.3
+- Guide client simplifié (lien de paiement, clé d’activation). Côté éditeur : guide d’abonnement complété (brancher le paiement, suivre les abonnés), registre de clés `licence-registre.csv` et commande `list`.
+
 ## 3.192.2
 - Explorateur disponible en offre Pro, limité aux tests autorisés (scénarios, accessibilité, performance) ; Complète = tous les types de phases.
 
@@ -8,7 +23,7 @@
 - Branchement à tout outil de gestion de projet (Options → 🔌) : Jira intégré + GitHub, GitLab, Azure DevOps, Trello, Redmine, YouTrack, API REST JSON ; lecture seule.
 
 ## 3.191.1
-- Renommage : « agent samQA extension ».
+- Renommage : « QA007 ».
 
 ## 3.191.0
 - Offres commerciales : essai gratuit 3 jours (modules sans IA, blocs limités), Pro 5 €/mois, Complète 10 €/mois ; licence par clé signée vérifiée hors ligne (outil éditeur : outils/licence-generer.mjs, hors zip). Paiement en ligne à brancher (license-config.js).
@@ -17,23 +32,149 @@
 ## 3.190.6
 - Traduction complète en anglais sans IA : sous-titres, libellés des rapports et du panneau (Attendu, Résultat, Pourquoi, Corriger, Localiser, impacts, rôles), plus de 900 libellés ajoutés ; texte de la page testée laissé intact ; noms des langues affichés dans la langue choisie.
 
-## 3.190.5
-- Blocs des modules repliés par défaut à l'ouverture ; messages passagers qui disparaissent seuls ; plus de 3 400 textes supplémentaires traduits (boutons, liens, champs, en-têtes de tableaux, messages d'exécution).
+## Historique de l’agent (versions précédentes)
 
-## 3.190.4
-- Rapports téléchargés et module Explorateur traduits dans la langue choisie (anglais sans IA, autres langues via l'IA avec cache).
+## 3.220.0
+- Audit ♿ : critères uniquement dans le bloc Lancement (pas de doublon), récap mis à jour, audit lancé d’office si aucune exécution cochée, raison du grisage au-dessus du bouton.
+- Zoom page / polices sur toutes les pages (zoom.js).
 
-## 3.190.3
-- Guide d'utilisation traduit (anglais intégré sans IA, autres langues via l'IA avec cache) ; textes longs et messages restants de l'interface traduits.
+## 3.219.0
+- Alerte au changement d’onglet (panneau perdu) : 📌 Épingler l’agent / ↩ Revenir à la page de l’agent ; lien vert dans la pastille « page testée » ; réglage « Ne plus me le rappeler ». Nouveaux fichiers panel-alive.js (panneau) et panel-return.js (arrière-plan).
 
-## 3.190.2
-- Anglais intégré (dictionnaire de plus de 1 800 textes) : traduction immédiate sans IA ; autres langues via l'IA avec cache.
+## 3.218.0
+- 🎯 Preuves cadrées : sur les captures de preuve, l’élément ou le bloc en écart est encadré en rouge (numéroté) avec un bandeau qui dit pourquoi. Exploratoire (champs sans étiquette, images, liens, cibles trop petites, débordement, critères axe…, élément cliqué pour les écarts de parcours ; les écarts globaux sont signalés « Écart global » dans le bandeau), Analyste (dernier élément utilisé + erreur, sur les captures du bug et d’après) et IHM (éléments en écart de la maquette). Nouveau fichier proof-frame.js (qaProofShot) réutilisable par les autres modules.
+- ▶ Bloc « Exécution — ce qui sera lancé » : il est maintenant un bloc INDÉPENDANT, jamais imbriqué dans un autre bloc ; il récapitule ce qui est sélectionné dans les autres blocs de la carte. Analyste réorganisé : ① Page · ② Source · ③ Réglages d’observation · ④ Exécution (récapitulatif + boutons de lancement + observation en cours) · ⑤ Détecter les API (outil indépendant) · ⑥ Analyses précédentes.
 
-## 3.190.1
-- Options : Tout déplier / Tout replier, lien du guide visible ; traduction appliquée dès le choix (bug corrigé) avec progression ; modules et blocs IA grisés si aucun modèle n'est configuré ; icône raffinée.
+## 3.217.0
+- 🔒 Grisage « sans IA » rétabli et étendu : sont de nouveau grisés (avec explication au clic) la comparaison du design IHM, le bouton 🧠 IA de l’Analyste, « Proposer par l’IA » du RGAA, la lecture de la capture du tracking, l’analyse Jira de la base du site, l’IA de l’Exploratoire (phrase libre) et la génération de cas de QA-ALM. Un bouton marqué data-needs-ai est grisé automatiquement. Le grisage disparaît dès qu’une IA est configurée.
+
+## 3.216.0
+- 🎯 IHM › Comparaison du design : nouveau bloc « ③ Focus sur un bloc de la page ». Choisis le bloc d’un clic sur la page (🎯) ou saisis son sélecteur CSS, puis donne le lien Figma du bloc (importé automatiquement au lancement) ou colle son image : seuls les éléments du bloc sont lus et la capture est recadrée sur lui.
+- IHM : si un lien Figma est saisi mais pas encore importé, « Comparer le design de la page » l’importe d’abord ; message clair si le bloc est introuvable ; le résultat indique que la comparaison est limitée au bloc.
+
+## 3.215.0
+- 📸 Analyste : les copies d’écran du bug (avant, au moment du bug, après) sont toujours prises comme preuve, sans case à cocher ; un message explique si Chrome n’a pas pu capturer l’onglet.
+- 🌍 Filtre par domaine (tous / domaine testé / tiers / un hôte) sur les tableaux d’appels et de console de l’analyse, et sur le bloc « Détecter les API de la page ».
+- 🎥 Icône vidéo à côté de « Observer ma reproduction » : filme la reproduction (pour les rapports et les bugs), désactivée par défaut.
+- ✅🗑 Exploratoire et Analyste : sur chaque constat, « Conforme, pas un bug » (passe dans les conformes, mention visible) et « Supprimer le constat » (retiré de la liste, des rapports et des défauts). Analyste : aussi dans l’historique.
+
+## 3.214.0
+- Analyste : retrait de « Page tronquée » ; tableaux à défilement ; focus domaine testé (tiers écartés) ; bloc ④ « Détecter les API » + audit d'incohérences (`anaApiAudit`) ; vidéo réservée aux rapports / bugs ; lecture du corps via clone synchrone (correctif : formes de réponse non lues quand la page consomme la réponse aussitôt).
+
+## 3.213.0
+- Analyste : suppression du langage simple / mots expliqués ; DevTools = appels en erreur seulement ; contrôle d'intégrité (page tronquée) + autres modules DevTools si problème ; capture d'écran du bug privilégiée (vidéo facultative) ; bandeau de démarrage/marque/arrêt sur la page testée (`anaOverlayPage`).
+
+## 3.212.0
+- Analyste : reproduction par vidéo en direct (`qaTabStream` + MediaRecorder, option décochée), bloc « DevTools analysé » (appels/console regroupés, lecture QA des statuts, origine probable, sources), suppression des doublons (« ×N »), « Bug HTML (avec preuves) » (captures, vidéo ≤ 8 Mo intégrée, moments clés).
+
+## 3.211.0
+- 🔬 Analyste QA (agent + module) : analyse de bug depuis reproduction humaine / constat / défaut / ticket / description ; observation passive (réseau, erreurs, événements), cause expliquée en langage simple + localisation ; fiche HTML, résumé ticket, avis IA facultatif, défaut QA-ALM après validation.
+- Fichiers : `analyst-probe.js`, `analyst-engine.js`, `analyst.js` ; agent `analyste` (agents.js), prompt `analyste` (prompts.js).
+
+## 3.210.0
+- Audit ♿ : critères visibles dans « Lancement du diagnostic », bouton grisé + message clignotant en gras tant qu'il manque quelque chose, case « Tous les critères du paramétrage » ; bouton « Ajouter un bloc ou plus ».
+- Thème sombre / navigation privée : contraste des boîtes de dialogue et des couleurs en dur (`ui-dialog.js`, `theme.css`).
+- `report-bucket.js` : « ⬇ Tous les rapports » (zip) ; en navigation privée, les 4 fichiers de chaque campagne y sont gardés en mémoire.
+
+## 3.209.0
+- Exploratoire : tableau des constats en premier, localisation, preuves avant / après (`explore-proof.js`), fiche bug HTML individuelle, pages testées avec liens, rapport enrichi ; deux faux positifs corrigés.
+
+## 3.208.0
+- Exploratoire : blocs activables / grisés et exécution globale (`explore-audit.js`) ; Agent auditeur sans norme obligatoire.
+
+## 3.207.0
+- Aucune option cochée d'office dans les cartes de module (`no-precheck.js`) ; seuls les choix faits par la testeuse sont mémorisés.
+
+## 3.206.0
+- Repère « Agent en cours » sur la page testée, pop-up de fin, rejeu en masse des constats à confirmer, blocs Résultats au format distinct.
+- Exploratoire : Agent auditeur (baseline du site + comparaison, `explore-audit.js`).
+
+## 3.205.0
+- Exploratoire : contrôles d’utilisabilité humaine et de robustesse / cohérence des données (nouveau fichier `explore-usab.js`), défauts de normes revus, indication des normes déjà couvertes par d’autres modules, contrôles dynamiques du monkey test (pop-up sans fermeture, bouton Retour).
+
+## 3.204.0
+- Mock réseau — résultats : bouton « 🌐 Rapport HTML » (rapport autonome : règles, appel joué, réponse sans mock / avec mock, constat, preuve avant / après) et bouton « 🐞 Constats et bugs » (tableau d’exécution : confirmer, valider, déclarer le bug dans QA-ALM, bug en HTML, rapport).
+
+## 3.203.0
+- Mock réseau — l’exécution appelle elle-même l’API visée : ① mock désactivé → ② appel réel SANS mock (référence, lecture GET uniquement) → ③ activation avec les seules règles cochées → ④ appel AVEC mock → ⑤ comparaison (statut, délai, corps, appel bien intercepté) et preuve avant / après. Les méthodes d’écriture (POST, PUT…) ne sont jamais jouées sans mock et demandent confirmation.
+- Mock réseau — suivi du process : les 5 étapes s’affichent en puces ; l’étape en cours est pleine et la SUIVANTE clignote (sans animation si le système demande de réduire les animations) ; un badge indique en direct « 🟢 Mock ACTIF » ou « ⚪ Mock INACTIF ».
+- Mock réseau — carte réorganisée en 6 blocs repliables : ① Activation, ② Détecter les API (français + appels observés), ③ Règles, ④ Exécution, ⑤ Résultats (sans mock / avec mock côte à côte), ⑥ Journal. Tous les tableaux ont un en-tête fixe et une zone défilante ; les longues cellules (corps, résumés) ont leur propre ascenseur.
+
+## 3.202.0
+- Mock réseau : bloc « ▶ Exécution des règles enregistrées » — coche les règles à jouer (jeu actif), durée d’observation, rechargement de l’onglet, désactivation à la fin ; résultat par règle (déclenchée ou non, nombre d’appels interceptés, effet obtenu) avec capture avant / après et export CSV.
+- Mock réseau : le corps de la réponse est modulable — champ redimensionnable, modèles (liste vide, objet vide, erreur, message, null, texte), ✨ Mettre en forme, ⇥ Compacter, ⬍ Agrandir, 🧹 Vider.
+- Mock réseau : tableau des appels observés ajusté (colonnes Méthode / État / bouton « ＋ Règle » sans retour à la ligne, chemin lisible, zone redimensionnable).
+
+## 3.201.0
+- Mock réseau : bloc « 💬 Détecter les API et les simuler en français ». « 🔍 Détecter » active l’observation et recharge l’onglet ; les API de la page apparaissent dans « Appels observés ».
+- Mock réseau : écris ce que tu veux (« panier en erreur 500 ; recherche liste vide ; connexion lente 5 s ; paiement timeout ; POST connexion non autorisé ; /api/stores redirige vers https://… ; toutes les API hors ligne ; panier renvoie {…} ») : l’outil retrouve l’appel concerné, propose les règles, tu valides avant ajout. Analyse locale par mots-clés, aucune IA, rien envoyé ; « liste vide » reprend la forme de la vraie réponse observée.
+- Mock réseau : correction d’une perte possible d’entrées du journal quand deux appels arrivent en même temps.
+
+## 3.200.0
+- Tickets de test : bloc « ✏️ Étapes, page et bloc à tester » — charge les étapes des tickets, modifie action / données / attendu, ajoute ou retire des étapes, fixe la page à tester et le bloc à tester (📍 repérage dans la page) ; rien n’est écrit dans Jira.
+- Mock réseau : si la permission « débogage » est refusée (ou absente, ex. Firefox), l’activation bascule automatiquement en mode page — fetch et XHR sont remplacés dans la page (réponse simulée, panne, redirection, délai, en-têtes), sans bandeau de débogage ni permission. Limites : pas les images/scripts ni les service workers ; recharger l’onglet pour couvrir les appels du chargement.
+- Mock réseau : la carte n’affiche plus le bloc récapitulatif automatique (il n’apportait rien).
+
+## 3.199.0
+- Tickets de test : la carte est réorganisée en blocs numérotés — ① Tickets à tester (clés, ticket de l’onglet, recherche repliable), ② Détection des cas à tester, ③ Pages et conditions, ④ Exécution, ⑤ Résultats.
+- Nouveau bloc « ④ Exécution » : il reprend ce qui est renseigné pour les tests (tickets, cas et critères cochés, validation des pages, preuves) et se met à jour tout seul ; les boutons Exécuter / Lire les étapes y sont regroupés.
+- Les autres modules sans cette logique reçoivent automatiquement un bloc « ▶ Exécution — ce qui sera lancé » avant leur bouton de lancement : page testée, options cochées, listes et champs remplis (mots de passe, clés et jetons jamais repris).
+
+## 3.198.0
+- `mod-recap.js` : `modRecapCard` (tableau d’exécution générique : localisation 📍 + lien, preuve avant/après, rejeu, confirmation, validation, création de bug QA-ALM via `createA11yDefect`), branché sur Exploratoire, Cyber, IHM, Pied de page légal, `modReportBar` (Page, Responsive).
+- Rejeux propres : Exploratoire (`exploRetest`), Responsive (`respReplayFinding`), Pied de page (HTTP) ; défaut honnête « indéterminé » ailleurs.
+
+## 3.197.0
+- Icône 🫥 = fenêtre flottante redimensionnable pour tout l’agent (remplace le mode discret / réglage execView retiré) ; taille mémorisée (`qaFloatBounds`), poignée `disc:ready`, réintégration par `sidePanel.open`.
+
+## 3.196.0
+- Fenêtre détachée (`disc:detach`, discret-bg.js) : choix à l’icône 🫥 (détacher / mini-fenêtre à l’exécution / panneau normal).
+- Responsive : zooms par élément (`respCrops`), HTML + style calculé + correctif suggéré (`respFix`), constats viewport / zoom / cibles tactiles, colonnes Avant / Après dans le rapport.
+- Fiches d’anomalies : `captures` (zooms).
+
+## 3.195.0
+- Preuve AVANT / APRÈS : chaque étape d’exécution (colonne Preuve du rapport + fiche d’anomalie) et chaque constat de chaque module (capture avant sans surlignage, après avec l’élément entouré ; focus appliqué pour les constats de focus clavier ; capture de page pour les constats sans élément).
+- Fiches d’anomalies : section « Preuve avant / après ». Case « Preuve avant / après par constat » cochée par défaut (accessibilité : `proofEach` activé par défaut).
+- Limites : 12 constats avec élément max par rapport ; captures non exportées en JSON.
+
+## 3.194.1
+- Accessibilité, focus clavier : double vérification avant chaque constat. (1) mesure élargie du focus (élément, pseudo-éléments, 3 parents, frères, libellé, enfants, déplacement à l'écran) ; (2) même mesure avec la navigation au clavier simulée (touche Tab : sites qui n'affichent le focus qu'après Tab) ; (3) preuve dans les feuilles de style du site. Un constat n'est remonté que si tout concorde.
+- Fin de plusieurs faux positifs : indicateur porté par un frère ou un descendant (`input:focus + span`), champs masqués reliés à un libellé visible (cases personnalisées), lien d'évitement qui apparaît au focus, mises en page en colonnes (ordre de tabulation), feuilles de style d'un autre domaine illisibles (le point devient « à vérifier à la main », plus un constat), `tabIndex` réel, éléments désactivés.
+- Seuil de l'ordre de tabulation relevé à 4 retours en arrière dans la même colonne. Le rapport indique confirmés / écartés / non tranchés.
+
+## 3.194.0
+- Mode discret réparé : s'applique aussi à l'exécution d'un seul cas (bouton Exécuter), fermeture du panneau plus fiable (close() puis désactivation par onglet, rétablie à la fin ou à la fermeture de la mini-fenêtre), mini-fenêtre plus grande avec les 4 derniers messages (230 px), garde-fou si aucune suite n'est chargée.
+- Mock réseau : appels observés (XHR / fetch) de l'onglet ; un clic sur un appel, le menu « Compléter depuis un appel observé » ou la saisie d'un motif connu pré-remplissent la règle (méthode, motif d'URL avec identifiants remplacés par *, statut, type de contenu, corps de la vraie réponse). Données gardées en session seulement, effacées à l'arrêt.
+
+## 3.193.1
+- Bouton 🫥 dans l’en-tête (à côté de QA-ALM) pour activer / désactiver le mode discret en un clic ; synchronisé avec Options. Masqué si le navigateur ne le permet pas (Firefox).
+- Rapports d’exécution (HTML, Markdown) : traduction anglaise complétée (libellés, gravités, durée, étapes, avant / après, preuves) ; le texte des cas de test reste dans sa langue d’écriture. Les CSV ne sont pas traduits.
+
+## 3.193.0
+- Mode discret pendant l’exécution (discret.js, discret-bg.js) : le panneau se ferme, l’agent continue dans une mini-fenêtre (étape en cours, durée, Arrêter) et s’agrandit à la fin ou dès qu’une action humaine est attendue. Choix proposé au lancement ou fixé dans Options → Exécution. Chrome/Edge uniquement.
+- Traduction : plus de « vibration » des mots (écho de stockage qui vidait le cache et relançait la traduction en boucle).
+- Options : lien du guide plus tronqué, boutons flottants ne couvrent plus le contenu, libellés manquants traduits.
+
+## 3.192.0
+- Nouveau module Outils → Mock réseau (netmock.js, moteur netmock-bg.js) : réponse simulée, panne, redirection, en-têtes, délai ; jeux de règles, journal, export JSON/Playwright ; Chrome/Edge, hors production.
+
+## 3.191.3
+- Guide : schéma ajusté (textes jamais coupés), mise en page sans débordement, sections Responsive / Langue / Modules grisés, traductions EN complétées.
+
+## 3.191.2
+- Messages des modules/blocs grisés (sans IA) traduits (FR/EN intégrés) : toast, raisons, info-bulles, boutons ; réappliqués à chaque changement de langue.
+
+## 3.191.1
+- FR et EN intégrés sans IA (≈ 5 000 textes en anglais), traduction réappliquée à chaque changement de langue.
+- Correction : historique des versions du guide de nouveau affiché.
+
+## 3.191.0
+- Responsive : rapport d’exécution + capture fiabilisée (élément qui déborde entouré) ; rapport Page même sans constat.
+- Langue : traduction à la volée (IA ou traducteur local Chrome), appliquée dès le choix sur tout l’outil ; dictionnaire EN étendu (~4 000 textes).
+- IA non configurée : modules/blocs IA grisés avec explication, les autres restent utilisables.
 
 ## 3.190.0
-- Outil universel : plus de 110 langues (interface traduite par le modèle d'IA + réponses de l'IA dans la langue choisie), profil d'usage (type de produit, nom, description) ajouté à tous les prompts, module Loup renommé Explorateur, nouvelle icône neutre, suppression de toute référence à une enseigne (domaines, squads, prompts, exemples), runner injecté à la demande au lieu d'être déclaré sur un domaine.
+- Langue de l’outil : 82 langues (EN intégré, autres via pack généré par l’IA, mis en cache, exportable/importable), appliquée au panneau, pop-in, Options, QA-ALM, agents, guide, rapports téléchargés, dates et textes IA. RTL pour ar/he/fa/ur. Nouveaux fichiers : i18n.js, i18n-data.js, i18n-ui.js.
 
 ## 3.189.0
 - Pop-in replié + accès Options ; détection auto des modèles IA ; Options (recherche, sommaire) ; Explorateur (export bugs/résultats) ; icônes 📄/🐞 par bloc ; case « relu l'attendu » corrigée ; Responsive sous Normes web.
@@ -178,11 +319,11 @@
 
 ## 3.164.0 — L’Explorateur : icône déplaçable, résultats des agents comme l'agent accessibilité
 
-- L'icône flottante se déplace par glisser-déposer (position mémorisée dans `wolfFabPos`) ; un clic simple ouvre le chat. Le dessin reste un icône d’origine.
+- L'icône flottante se déplace par glisser-déposer (position mémorisée dans `wolfFabPos`) ; un clic simple ouvre le chat. Le dessin reste un loup original.
 - Appel de l'agent accessibilité ou juridique depuis l’Explorateur : 1) carte des constats avec positionnement (sélecteur, coordonnées, 📍 localiser, tableau global, création de bugs) ; 2) validation constat par constat ; 3) rapport détaillé `.md`.
 - Pièces jointes (collage, glisser, 📎 ; `loup-pj.js`) et focus sur un ou plusieurs blocs (🎯 / sélecteur) pris en compte dans le plan et l'exécution.
 - Plan modifiable : ➕ ajouter une phase (test, scénario, accessibilité, juridique), 🗑 supprimer ; les phases hors périmètre restent bloquées.
-- 🖼 : image d'icône personnalisée (`wolfIcon`, 300 Ko max), clic droit sur l'icône pour revenir au icône par défaut.
+- 🖼 : image d'icône personnalisée (`wolfIcon`, 300 Ko max), clic droit sur l'icône pour revenir au loup par défaut.
 - `bindA11yCard` accepte une fonction de sortie, pour afficher ses messages dans le chat de l’Explorateur.
 
 ## 3.163.0 — 🧭 L’Explorateur (chatbot libre)
@@ -266,7 +407,7 @@
 - Étapes : ① tests à automatiser (cases « 🎭 Automatiser » / « 🚫 Écarter » dans la liste) → ② format de sortie → ③ options → ④ aperçu / export.
 - Formats : script Playwright (.spec.ts ou .spec.js CommonJS), projet complet CI, transfert incrémental, plan Markdown, lot JSON/CSV, résultats JSON, sauvegarde de scénarios.
 - Blocs facultatifs (options mémorisées) : 📥 Importer, 📊 Suivi, 🗑 Supprimer.
-- Limites : non testé dans Firefox ni avec un vrai dépôt CI ; la conversion JavaScript couvre les constructions générées par QA Agent (vérifiée par `node --check`).
+- Limites : non testé dans Firefox ni avec un vrai dépôt CI ; la conversion JavaScript couvre les constructions générées par QA007 (vérifiée par `node --check`).
 
 ## 3.150.0
 - Modules Automatisation et Playwright fusionnés (`automate.js`) : ① Importer, ② Qualifier (cas et scénarios), ③ Transformer en Playwright, ④ Exporter / transférer, ⑤ Supprimer.
@@ -567,7 +708,7 @@
 ## 3.103.0
 
 - build.js : fieldset « Créer le scénario à partir de » (sources new / scn / test / free / rec / video, comme vercmp.js) ; `loadSuite`, `genSuite`, `recLive`, `drawTests`, `fillScn` ; `BLD.gen` (suite générée, conservée dans le brouillon) ; le 💾 reprend les métadonnées du cas généré.
-- releases.js (nouveau, chargé avant perimetre.js) : versions Jira par projet (`GET /rest/api/3/project/{clé}/version`, `expand=issuesstatus`), environnement INT / HLM / PROD par mots-clés (`relCfg`), avancement, frise SVG, CSV, cache `relCache` 1 h.
+- releases.js (nouveau, chargé avant perimetre.js) : versions Jira par projet (`GET /rest/api/3/project/{clé}/version`, `expand=issuesstatus`), environnement recette / préproduction / production par mots-clés (`relCfg`), avancement, frise SVG, CSV, cache `relCache` 1 h.
 - jira.js : chemin des versions ajouté à JIRA_READ_PATHS (GET).
 - perimetre.js : l’orchestrateur affiche la section versions web (`relMount`).
 - Test : e2e/v3103-test.js.
@@ -645,7 +786,7 @@
 ## 3.93.0
 
 - 📌 Épinglage de l’agent à un onglet (`pin.js`, `PIN`, stockage `panelPin`, bouton `#pinBtn` et `#pinTab` du popup) ; `getTab()` et `switchSession()` respectent l’onglet épinglé ; mode « seulement sur cet onglet » via `chrome.sidePanel.setOptions` (`applyPanelPin`, background.js).
-- 🚦 Revue du Smoke Runner (content.js) : `render()` utilisait `root` hors de sa portée (ReferenceError → runner figé) ; verrou `busy` posé avant le premier `await` et libéré en `finally` ; marqueur `inFlight` (étape interrompue par un changement de page) ; attente brute pendant la pause ; `findClickable` / `findByText` plus précis ; comptes nommés ; garde `__SMOKE_RUNNER__` et injection `smoke:ensure` pour les sites hors manifeste.
+- 🚦 Revue du QA007 (content.js) : `render()` utilisait `root` hors de sa portée (ReferenceError → runner figé) ; verrou `busy` posé avant le premier `await` et libéré en `finally` ; marqueur `inFlight` (étape interrompue par un changement de page) ; attente brute pendant la pause ; `findClickable` / `findByText` plus précis ; comptes nommés ; garde `__SMOKE_RUNNER__` et injection `smoke:ensure` pour les sites hors manifeste.
 - Popup : validation de l’URL de base, pas de redirection /accueil pour des étapes libres seules, ouverture du panneau dans le geste pour « Lancer un scénario ».
 
 ## 3.92.0
@@ -697,12 +838,12 @@
 - Correctif garde-fou de saisie e-mail / mot de passe : connexion en 2 étapes, blocs sans <form>, libellés configurés ; motif de refus détaillé.
 
 ## 3.81.0
-- Libellés des boutons de connexion / création de compte par type de compte (Options), utilisés par les agents et le Smoke Runner.
+- Libellés des boutons de connexion / création de compte par type de compte (Options), utilisés par les agents et le QA007.
 
 ## 3.80.0
 - Exécution liée à son onglet (changement d'onglet / de page sans arrêt), bandeau de retour.
 - Case 💳 : validation de commande + paiement (carte de test, recette seulement), option dans E2E.
-- Étapes de test plus lisibles (états, progression, motif d'échec) dans tous les modules et le Smoke Runner.
+- Étapes de test plus lisibles (états, progression, motif d'échec) dans tous les modules et le QA007.
 
 ## 3.79.0
 - E2E : aperçu éditable des tests avant exécution ; modifications enregistrées dans le scénario puis exécutées.
@@ -751,11 +892,11 @@
 
 ## 3.67.0
 - Barre d'exécution : Pause, Passer l'étape, Passer le cas, Stop pour tout plan exécuté.
-- Smoke Runner : Stop/Passer interrompent l'étape en cours.
+- QA007 : Stop/Passer interrompent l'étape en cours.
 
 ## 3.66.0
 - Édition des étapes : champs saisis toujours affichés (étapes IA incluses).
-- Smoke Runner toujours déployé en exécution + bouton 📋 Copier le blocage.
+- QA007 toujours déployé en exécution + bouton 📋 Copier le blocage.
 - Panneau latéral ouvert automatiquement uniquement sur lancement manuel, dans la fenêtre active.
 
 ## 3.65.0
@@ -763,12 +904,12 @@
 - Navigateur sans panneau latéral : module ouvert dans un onglet.
 
 ## 3.64.0
-- Smoke Runner : la fenêtre d’exécution se déplace (barre rouge) et se redimensionne (coin bas-droit) ; position, taille et état réduit sont mémorisés d’une page à l’autre pendant le parcours ; double-clic sur la barre pour revenir à la position d’origine.
+- QA007 : la fenêtre d’exécution se déplace (barre rouge) et se redimensionne (coin bas-droit) ; position, taille et état réduit sont mémorisés d’une page à l’autre pendant le parcours ; double-clic sur la barre pour revenir à la position d’origine.
 
 ## 3.63.0
 - Popup : sections repliables (scénario sauvegardé, parcours smoke, scénario libre, étapes, lancement), état mémorisé, bouton tout replier / déplier.
 - Options : icône ℹ sur chaque module expliquant à quoi il sert, sur quoi il compare et raisonne, et ses limites.
-- Options → Icônes des modules : emoji ou image importée pour le logo QA Agent (panneau, popup, barre d’outils) et pour chaque module ; retour à l’icône d’origine en un clic.
+- Options → Icônes des modules : emoji ou image importée pour le logo QA007 (panneau, popup, barre d’outils) et pour chaque module ; retour à l’icône d’origine en un clic.
 
 ## 3.62.0
 - Test IHM : images et captures de la maquette (bouton, glisser-déposer, Ctrl+V) dans le champ données de la maquette, comparées à la page.
@@ -803,7 +944,7 @@
 - 🐞 Audit : bouton « Créer le bug » par type de constat et « Créer les N bug(s) de l’audit » (QA-ALM, sans doublon), plus « Copier pour Jira » (Jira reste en lecture seule).
 - 📧 Création de compte : choix du type (particulier, professionnel, Google, Apple). Google / Apple : l’agent s’arrête à l’authentification du fournisseur (need_human).
 
-# QA Agent — v3.8
+# QA007 — v3.8
 
 ## ❓ Guide intégré
 Bouton **❓** dans l'en-tête (ouvre la rubrique liée à l'onglet en cours), lien dans la fenêtre de l'extension, les Options et la page Agents ; ouvert automatiquement à la première installation. Recherche plein texte, checklist de démarrage mémorisée, impression PDF.
@@ -973,7 +1114,7 @@ Le brouillon du jeu de cas est gardé dans le navigateur : à la réouverture du
 
 ## 💬 Chat de test (nouveau)
 1. Options de l'extension → choisir **Claude** ou **Gemini**, coller la clé API, (optionnel) le modèle, et le compte de test.
-2. Icône de l'extension → **💬 Ouvrir le chat de test** (ou menu Panneau latéral de Chrome → QA Agent).
+2. Icône de l'extension → **💬 Ouvrir le chat de test** (ou menu Panneau latéral de Chrome → QA007).
 3. Écrire le besoin, une US ou un cas de test (`{{email}}` / `{{password}}` pour les identifiants).
 4. L'IA propose un plan *action → attendu* ; le corriger en langage naturel si besoin.
 5. **▶ Valider et exécuter** : l'agent lit la page, encadre en violet chaque élément avant d'agir, vérifie chaque attendu par une assertion.
@@ -990,12 +1131,12 @@ Le brouillon du jeu de cas est gardé dans le navigateur : à la réouverture du
 - **Dans un plan** : écrire par ex. « vérifier les contrastes et les labels du formulaire de connexion » → l'agent utilise l'action `a11y_audit` comme preuve ; FAIL si violation critique ou grave.
 - Non automatisable : parcours lecteur d'écran, pertinence des alternatives textuelles → signalés comme tests manuels.
 
-Garde-fous : identifiants jamais envoyés à l'IA, navigation limitée aux domaines autorisés dans les Options, confirmation demandée avant tout clic « payer / valider la commande / supprimer le compte », 20 actions max par étape, bouton Stop.
+Garde-fous : identifiants jamais envoyés à l'IA, navigation limitée à `les domaines autorisés dans les Options`, confirmation demandée avant tout clic « payer / valider la commande / supprimer le compte », 20 actions max par étape, bouton Stop.
 
 ---
 
 
-Extension Chrome (Manifest V3) qui exécute **en mode visible** un parcours smoke sur le site de ton choix.
+Extension Chrome (Manifest V3) qui exécute **en mode visible** un parcours smoke sur `test.monsite.com`.
 
 ## Installation
 1. `chrome://extensions` → activer **Mode développeur**

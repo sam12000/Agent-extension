@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>agent samQA extension — Agents des squads</title>
+<title>QA007 — Agents des squads</title>
 <style>
   :root{--red:#e31e24;--violet:#7c3aed;--ink:#1d1d1d;--mut:#6b6b6b;--bd:#e3e3e6;--bg:#f6f6f7}
   *{box-sizing:border-box}
@@ -36,10 +36,11 @@
   #toast{position:fixed;bottom:16px;right:16px;background:#1d1d1d;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s}
   #toast.on{opacity:1}
 </style>
+<script src="i18n-data.js"></script><script src="i18n-samqa.js"></script><script src="i18n.js"></script>
 </head>
 <body>
 <header>
-  <h1>🤖 Agents des squads — agent samQA extension</h1>
+  <h1>🤖 Agents des squads — QA007</h1>
   <a href="guide.html#agents" target="_blank" style="margin-right:8px">❓ Aide</a><button id="export">⬇ Exporter la config</button> <button id="qaMd" title="Fichier Markdown décrivant tout l’agent QA : règles, comportement d’exécution, modules, tous les agents, sites, limites (sans mot de passe)">⬇ Fichier .md de tout l’agent QA</button>
   <button id="importBtn">⬆ Importer</button><input id="import" type="file" accept=".json,application/json" hidden>
   <button id="reset">↺ Valeurs d’origine</button>
@@ -98,12 +99,12 @@
 <script src="kb.js"></script>
 <script src="step-recover.js"></script>
 <script src="agents-page.js"></script>
-<script src="profile.js"></script><script src="llm.js"></script>
+<script src="llm.js"></script>
 <script src="bug-html.js"></script>
 <script src="anomaly-html.js"></script>
 <script src="mechanic.js"></script>
 <script src="agrandir.js"></script>
 <script src="need-info.js"></script>
-<script src="i18n-en.js"></script><script src="i18n.js"></script>
+<script src="zoom.js"></script>
 </body>
 </html>

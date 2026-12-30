@@ -51,7 +51,7 @@ async function openLegalCard() {
       <div data-lc="pout" class="meta"></div>
     </fieldset></div>`, true);
   const q = (k) => card.querySelector(`[data-lc=${k}]`);
-  const saved = (t) => { q('saved').textContent = t; setTimeout(() => { if (q('saved').textContent === t) q('saved').textContent = ''; }, 2500); };
+  const saved = (t) => { q('saved').textContent = t; setTimeout(() => { q('saved').textContent = ''; }, 2500); };
   const saveRefs = async () => { await legalSaveCfg({ refs: [...card.querySelectorAll('[data-lcref]')].filter(c => c.checked).map(c => c.dataset.lcref) }); saved('✔ Référentiel enregistré.'); };
   card.querySelectorAll('[data-lcref]').forEach(c => c.addEventListener('change', saveRefs));
   // 🔗 Pages / parcours liés à chaque référentiel (enregistrés aussitôt)

@@ -56,6 +56,11 @@ function ihmOpen() {
         <div class="acts" style="margin:4px 0 0"><button type="button" id="ihmCopyPage" title="Enregistre la page affichée (textes, styles, capture) pour la comparer plus tard">📸 Copier la page affichée</button><button type="button" id="ihmLibDel" title="Supprimer la page copiée sélectionnée" hidden>🗑</button></div>
         <div class="meta" id="ihmSrcInfo">Source : onglet actif.</div>
       </fieldset>
+      <fieldset class="ihm-src"><legend><b>③ 🎯 Focus sur un bloc de la page</b> <span class="meta">(facultatif)</span></legend>
+        <div class="meta">Compare <b>un seul bloc</b> (carte produit, en-tête, bandeau…) à la maquette de ce bloc : donne le <b>lien Figma du bloc</b> (node-id du cadre ou du composant) <b>ou colle son image</b> en ①. Seuls les éléments du bloc sont lus et la capture est recadrée sur lui. Onglet actif uniquement.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0"><input id="ihmFocusSel" placeholder="Sélecteur CSS du bloc (ex. .product-card, #header)" style="flex:1;min-width:160px" aria-label="Sélecteur CSS du bloc à comparer"><button type="button" id="ihmFocusPick" title="Clique ensuite sur le bloc dans la page testée (Échap pour annuler)">🎯 Choisir le bloc sur la page</button><button type="button" id="ihmFocusClear" title="Retire le focus : toute la page est comparée">✖</button></div>
+        <div class="meta" id="ihmFocusInfo">Aucun focus : toute la page est comparée.</div>
+      </fieldset>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><label class="meta" style="display:flex;gap:6px;align-items:center;margin:0">Précision
         <select id="ihmPrec" style="font-size:12px;width:auto"><option value="souple">Souple</option><option value="standard">Standard</option><option value="eleve">Élevée</option><option value="strict">Stricte</option></select></label>
         <span class="meta">(défaut : Options → Figma)</span></div>
@@ -137,7 +142,7 @@ function ihmOpen() {
   const srcVal = () => (el.querySelector('input[name=ihmSrc]:checked') || {}).value || 'tab';
   const drawLib = async (selectId) => {
     const lib = await ihmLibLoad();
-    libSel.innerHTML = lib.length ? lib.map(x => `<option value="${esc(x.id)}">${esc(String(x.title || x.url).slice(0, 50))} — ${esc(new Date(x.at).toLocaleString('fr-FR'))}</option>`).join('') : '<option value="">(aucune page copiée)</option>';
+    libSel.innerHTML = lib.length ? lib.map(x => `<option value="${esc(x.id)}">${esc(String(x.title || x.url).slice(0, 50))} — ${esc(new Date(x.at).toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}</option>`).join('') : '<option value="">(aucune page copiée)</option>';
     if (selectId) libSel.value = selectId;
     el.querySelector('#ihmLibDel').hidden = !lib.length;
     return lib;
@@ -162,8 +167,27 @@ function ihmOpen() {
     if (!libSel.value) return;
     await ihmLibSave((await ihmLibLoad()).filter(x => x.id !== libSel.value)); await drawLib();
   };
+  const fsel = el.querySelector('#ihmFocusSel'), finfo = el.querySelector('#ihmFocusInfo');
+  const fsync = () => { finfo.textContent = fsel.value.trim() ? '🎯 Focus : « ' + fsel.value.trim() + ' » — seul ce bloc est comparé (lien Figma ou image du bloc en ①).' : 'Aucun focus : toute la page est comparée.'; };
+  fsel.addEventListener('input', fsync);
+  el.querySelector('#ihmFocusClear').onclick = () => { fsel.value = ''; fsync(); };
+  el.querySelector('#ihmFocusPick').onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    try {
+      const tab = await getTab(); if (!tab || !/^https?:/.test(tab.url || '')) throw new Error('l’onglet actif n’est pas une page web');
+      try { await chrome.tabs.update(tab.id, { active: true }); } catch (_) { /* meilleur effort */ }
+      add('sys', '🎯 Clique sur le bloc à comparer dans la page testée (Échap pour annuler).');
+      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ihmPickBlock });
+      const v = r && r.result; if (!v) { add('sys', '🎯 Choix du bloc annulé.'); return; }
+      fsel.value = v.sel; fsync(); add('sys', `🎯 Bloc choisi : ${v.sel} (${v.w}×${v.h} px).`);
+    } catch (e) { add('err', 'Choix du bloc impossible : ' + e.message); }
+    finally { b.disabled = false; }
+  };
   el.querySelector('#ihmDetail').onclick = async () => {
     const mode = srcVal();
+    // 🧩 Lien Figma renseigné mais pas encore importé : l'écran / le bloc est importé automatiquement
+    const fl = el.querySelector('#ihmFigImgLink').value.trim();
+    if (fl && !imgs.some(i => i.figma) && imgs.length < 4 && parseFigmaLinks(fl)[0]) { const bt = el.querySelector('#ihmFigImgAdd'); await bt.onclick({ currentTarget: bt }); if (!imgs.some(i => i.figma)) return; }
     if (mode !== 'tab') {
       let copied;
       try { if (mode === 'img') { if (!pageImg) throw new Error('colle d’abord l’image de la page (clique dans la zone puis Ctrl+V).'); copied = { id: 'img', url: '(image collée)', title: 'Image de la page', snap: [], shot: `data:${pageImg.mime};base64,${pageImg.data}`, shotOnly: true, count: 0 }; } else if (mode === 'url') { const u = el.querySelector('#ihmSiteUrl').value.trim(); if (!u) throw new Error('colle le lien du site.'); const t = await getTab().catch(() => null); const url = /^https?:\/\//i.test(u) ? u : new URL(u, (t && t.url) || 'https://x.invalid').href; add('sys', '🌐 Lecture de la page : ' + url); copied = await ihmReadUrl(url); } }
@@ -273,14 +297,16 @@ function ihmWithinTolerance(c, prec) {
 /** Instantané exécuté dans l’onglet audité : éléments visibles, styles calculés, position. Doit rester autonome. */
 function ihmSnapshot(opts) {
   opts = opts || {};
+  const R = opts.root ? document.querySelector(opts.root) : document;
+  if (!R) return [];
   const CSS_KEYS = ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'background-color', 'padding', 'margin', 'border-radius', 'display', 'width', 'height'];
   const sel = (e) => { if (e.id) return '#' + CSS.escape(e.id); let p = e.tagName.toLowerCase(); if (typeof e.className === 'string' && e.className.trim()) p += '.' + e.className.trim().split(/\s+/).slice(0, 2).map(c => CSS.escape(c)).join('.'); return p; };
-  const picks = [...document.querySelectorAll('h1,h2,h3,h4,p,a,button,input,textarea,select,img,label,nav,header,footer,section,li')]
+  const picks = [...(R !== document ? [R] : []), ...R.querySelectorAll('h1,h2,h3,h4,p,a,button,input,textarea,select,img,label,nav,header,footer,section,li')]
     .filter(e => e.getClientRects().length && !e.closest('#meca-host,#smoke-host,#qa-sel-host'));
   const extra = [];
   const hex0 = (v) => { const m = String(v).match(/rgba?\(([^)]+)\)/); if (!m) return v; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); if (p.length > 3 && p[3] === 0) return 'transparent'; return '#' + p.slice(0, 3).map(n => Math.round(n).toString(16).padStart(2, '0')).join(''); };
   if (opts.icons) {
-    const cand = [...document.querySelectorAll('svg,i,img,[class*="icon" i],[class*="picto" i],[class*="ico-" i],button > span:empty,[role="img"]')]
+    const cand = [...R.querySelectorAll('svg,i,img,[class*="icon" i],[class*="picto" i],[class*="ico-" i],button > span:empty,[role="img"]')]
       .filter(e => e.getClientRects().length && !e.closest('#meca-host,#smoke-host,#qa-sel-host'));
     const seen = new Set();
     cand.forEach(e => {
@@ -295,7 +321,7 @@ function ihmSnapshot(opts) {
   }
   if (opts.prices) {
     const re = /(\d[\d\s]*[.,]\d{1,2}\s?€|€\s?\d+[.,]?\d*|\d+\s?€)/;
-    const nodes = [...document.querySelectorAll('span,p,div,strong,b,del,s,ins,li,td')].filter(e => e.children.length <= 2 && e.getClientRects().length && !e.closest('#meca-host,#smoke-host,#qa-sel-host'));
+    const nodes = [...R.querySelectorAll('span,p,div,strong,b,del,s,ins,li,td')].filter(e => e.children.length <= 2 && e.getClientRects().length && !e.closest('#meca-host,#smoke-host,#qa-sel-host'));
     const seen = new Set();
     nodes.forEach(e => {
       const t = String(e.innerText || '').trim(); if (!t || t.length > 60 || !re.test(t)) return;
@@ -313,6 +339,39 @@ function ihmSnapshot(opts) {
       attrs: { alt: e.alt || undefined, placeholder: e.placeholder || undefined, href: e.getAttribute('href') || undefined }, css, box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] };
   });
   return base.concat(extra.slice(0, 120));
+}
+
+/** Sélecteur de bloc : survol surligné, clic = choisit, Échap = annule (exécuté dans la page, rien n'est modifié durablement). */
+function ihmPickBlock() {
+  return new Promise((resolve) => {
+    const box = document.createElement('div'); box.id = 'qa-focus-box'; box.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #e31e24;background:rgba(227,30,36,.12);transition:all .05s';
+    const tip = document.createElement('div'); tip.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;background:#111;color:#fff;font:12px sans-serif;padding:2px 6px;border-radius:4px;top:6px;left:6px'; tip.textContent = '🎯 Clique sur le bloc à comparer — Échap pour annuler';
+    document.documentElement.append(box, tip);
+    let cur = null;
+    const path = (e) => { if (e.id && document.querySelectorAll('#' + CSS.escape(e.id)).length === 1) return '#' + CSS.escape(e.id); const parts = []; let n = e; while (n && n.nodeType === 1 && n !== document.body && parts.length < 5) { let p = n.tagName.toLowerCase(); if (n.id && document.querySelectorAll('#' + CSS.escape(n.id)).length === 1) { parts.unshift('#' + CSS.escape(n.id)); break; } const cls = typeof n.className === 'string' ? n.className.trim().split(/\s+/).filter(c => c && !/^(is-|has-|js-|active|open|hover|focus)/.test(c) && !/[0-9]{3,}/.test(c)).slice(0, 2) : []; if (cls.length) p += '.' + cls.map(c => CSS.escape(c)).join('.'); const sib = n.parentElement ? [...n.parentElement.children].filter(x => x.tagName === n.tagName) : []; if (sib.length > 1 && !cls.length) p += `:nth-of-type(${sib.indexOf(n) + 1})`; parts.unshift(p); try { if (document.querySelectorAll(parts.join(' > ')).length === 1) break; } catch (_) { /* suite */ } n = n.parentElement; } return parts.join(' > '); };
+    const move = (ev) => { const t = document.elementFromPoint(ev.clientX, ev.clientY); if (!t || t === box || t === tip) return; cur = t; const r = t.getBoundingClientRect(); box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px'; };
+    const end = (v) => { document.removeEventListener('mousemove', move, true); document.removeEventListener('click', click, true); document.removeEventListener('keydown', key, true); box.remove(); tip.remove(); resolve(v); };
+    const click = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!cur) return end(null); const r = cur.getBoundingClientRect(); end({ sel: path(cur), w: Math.round(r.width), h: Math.round(r.height) }); };
+    const key = (ev) => { if (ev.key === 'Escape') end(null); };
+    document.addEventListener('mousemove', move, true); document.addEventListener('click', click, true); document.addEventListener('keydown', key, true);
+  });
+}
+/** Amène le bloc à l'écran et rend son rectangle (px CSS, repère de la fenêtre visible). */
+function ihmFocusRect(sel, noScroll) {
+  const e = document.querySelector(sel); if (!e) return null;
+  if (!noScroll) e.scrollIntoView({ block: 'center', inline: 'nearest' });
+  const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, dpr: window.devicePixelRatio || 1, vw: window.innerWidth, vh: window.innerHeight };
+}
+/** Recadre une capture d'onglet sur le rectangle du bloc. */
+async function ihmCropShot(dataUrl, r) {
+  if (!dataUrl || !r) return dataUrl;
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('capture illisible')); i.src = dataUrl; });
+  const k = img.width / (r.vw || img.width);
+  const x = Math.max(0, Math.round(r.x * k)), y = Math.max(0, Math.round(r.y * k));
+  const w = Math.min(img.width - x, Math.round(r.w * k)), h = Math.min(img.height - y, Math.round(r.h * k));
+  if (w < 8 || h < 8) return dataUrl;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+  return c.toDataURL('image/png');
 }
 
 // ---------- 📸 Pages copiées (bibliothèque locale) : la comparaison s'appuie sur des données enregistrées, pas sur l'onglet affiché ----------
@@ -406,17 +465,26 @@ async function ihmDetailCompare(fig, link, out, imgs = [], level, opt = {}) {
     const details = Array.isArray(opt.details) ? opt.details : cfg.details, notes = opt.notes != null ? opt.notes : cfg.detailNotes;
     if (!details.length) throw new Error('aucun détail à comparer : coche au moins un élément (🔧 Détails à comparer).');
     let snap, shot;
+    const fq = ((document.querySelector('#ihmFocusSel') || {}).value || '').trim();
+    const focus = !cp && fq ? fq : '';
     if (cp) { snap = cp.snap; shot = cp.shot || null; }
     else {
-      const [inj] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ihmSnapshot, args: [{ icons: details.includes('icone') || details.includes('badge'), prices: details.includes('montant') }] });
+      let rect = null;
+      if (focus) {
+        try { const [fr] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ihmFocusRect, args: [focus] }); rect = fr && fr.result; } catch (_) { /* sélecteur invalide */ }
+        if (!rect) throw new Error(`bloc introuvable sur la page : « ${focus} ». Vérifie le sélecteur ou re-choisis le bloc avec 🎯.`);
+        await new Promise(r => setTimeout(r, 250));
+      }
+      const [inj] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ihmSnapshot, args: [{ icons: details.includes('icone') || details.includes('badge'), prices: details.includes('montant'), root: focus || undefined }] });
       snap = inj && inj.result;
       shot = await captureTab(tab.windowId);
+      if (focus && shot) { try { shot = await ihmCropShot(shot, rect); } catch (_) { /* capture entière */ } }
     }
     const shotOnly = !!(cp && cp.shotOnly);
     if (!shotOnly && (!Array.isArray(snap) || !snap.length)) throw new Error('aucun élément lisible sur la page');
     snap = snap || [];
     const pg = _b64(shot);
-    const parts = [{ type: 'text', text: [`## Page testée : ${tab.title || ''} (${tab.url})`, shotOnly ? '## Page testée fournie uniquement comme IMAGE collée : aucun DOM ni style calculé. Compare visuellement la capture à la maquette ; estime couleurs et tailles d’après l’image (écarts de style non mesurables = à signaler comme estimés).' : `## Instantané DOM et styles calculés (${snap.length} éléments)`, shotOnly ? '' : JSON.stringify(snap).slice(0, 55000),
+    const parts = [{ type: 'text', text: [`## Page testée : ${tab.title || ''} (${tab.url})`, focus ? `## FOCUS SUR UN BLOC : la maquette fournie est celle du bloc « ${focus} » uniquement. Les éléments et la capture de la page ci-dessous sont limités à ce bloc : compare ce bloc à la maquette (présence, textes, ordre, styles, espacements) sans signaler ce qui est hors bloc.` : '', shotOnly ? '## Page testée fournie uniquement comme IMAGE collée : aucun DOM ni style calculé. Compare visuellement la capture à la maquette ; estime couleurs et tailles d’après l’image (écarts de style non mesurables = à signaler comme estimés).' : `## Instantané DOM et styles calculés (${snap.length} éléments)`, shotOnly ? '' : JSON.stringify(snap).slice(0, 55000),
       fig ? `## Données de la maquette${link ? ' (lien de référence : ' + link + ')' : ''}\n` + fig.slice(0, 20000) : '## Données de la maquette : aucune (voir les images)', `## Précision demandée : ${prec.label}`].join('\n\n') }];
     imgs.forEach((im, i) => { parts.push({ type: 'text', text: `IMAGE ${i + 1} = MAQUETTE (${im.name}) :` }, { type: 'image', mime: im.mime, data: im.data }); });
     if (pg) parts.push({ type: 'text', text: 'CAPTURE DE LA PAGE TESTÉE :' }, { type: 'image', mime: pg.mime, data: pg.data });
@@ -432,7 +500,21 @@ async function ihmDetailCompare(fig, link, out, imgs = [], level, opt = {}) {
     res.ignores = all.length - kept.length;
     res.locaux = local.length;
     res.details = details;
-    res.prec = prec.label;
+    // 🎯 Preuve cadrée : chaque écart localisable est encadré sur la capture de la page (numéro = ordre de localisation)
+    if (!cp && !shotOnly && res.constats.length && typeof qaProofShot === 'function') {
+      try {
+        const specs = res.constats.slice(0, 8).map(c => ({ text: String(c.page || '').replace(/^—.*$/, '').trim().slice(0, 80) || String(c.element || '').slice(0, 60) })).filter(x => x.text.length >= 2);
+        if (specs.length) {
+          const pr = await qaProofShot({ id: tab.id, windowId: tab.windowId }, specs, `Écart(s) de design encadré(s) : ${String(res.constats[0].constat || '').replace(/\s+/g, ' ').slice(0, 90)}`);
+          if (pr.framed && pr.shot) {
+            shot = pr.shot;
+            if (focus) { try { const [fr2] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ihmFocusRect, args: [focus, true] }); shot = await ihmCropShot(shot, fr2 && fr2.result); } catch (_) { /* non recadrée */ } }
+            res.cadre = true; res.reponse = (res.reponse ? res.reponse + ' ' : '') + '📍 Les éléments en écart sont encadrés en rouge sur la capture de la page.';
+          }
+        }
+      } catch (_) { /* preuve non cadrée */ }
+    }
+    res.prec = prec.label; if (focus) res.reponse = (res.reponse ? res.reponse + ' ' : '') + `🎯 Comparaison limitée au bloc « ${focus} ».`;
     const fimg = imgs.find(i => i.figma) || imgs[0];
     ihmRenderDetail(res, out, tab, shot, imgs.length, { maq: fimg ? `data:${fimg.mime};base64,${fimg.data}` : null, page: shot, frame: fimg && fimg.figma ? fimg.figma : '', figmaUrl: fimg && fimg.figmaUrl ? fimg.figmaUrl : '' });
   } catch (e) { wait.remove(); out.innerHTML = '<div class="meta">⚠️ Comparaison impossible : ' + trkEsc(e.message) + '</div>'; }
@@ -453,7 +535,7 @@ function ihmAnomalyFrom(c, tab, shot, nImgs, proof = {}) {
     preuves: [c.element ? `Élément : ${c.element}` : 'Élément non localisé', proof.frame ? `Maquette Figma : ${proof.frame}${proof.figmaUrl ? ' — ' + proof.figmaUrl : ''}` : `Maquette de référence : ${nImgs ? nImgs + ' image(s) fournie(s)' : 'données collées'}`, shot ? (proof.maq ? 'Capture jointe : maquette (gauche) et page testée (droite)' : 'Capture jointe : page testée') : 'Pas de capture (onglet non visible)'],
     screenshot: shot || null,
     etape: 0,
-    env: { date: new Date().toLocaleString('fr-FR'), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: tab.url }
+    env: { date: new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')), navigateur: 'Chrome', os: navigator.platform || '', resolution: '', compte: 'n/a', url: tab.url }
   };
 }
 
@@ -469,7 +551,7 @@ function ihmRenderDetail(res, out, tab, shot, nImgs, proof = {}) {
   if (!list.length) { out.innerHTML = html + '<div class="meta">✅ Aucun écart de design vérifiable relevé entre la maquette et la page.</div>'; ihmBindImgs(out); return; }
   html += `<table class="ihm"><thead><tr><th></th><th>Gravité</th><th>Catégorie</th><th>Élément</th><th>Maquette</th><th>Page</th><th>Constat</th><th></th></tr></thead><tbody>` +
     list.map((c, i) => `<tr><td><input type="checkbox" data-ihmck="${i}" checked></td><td style="color:${col[c.gravite] || '#6b6b6b'};font-weight:600">${trkEsc(c.gravite || 'Info')}</td><td>${trkEsc(c.categorie || 'design')}</td><td>${trkEsc(c.element || '—')}</td><td>${sw(c.figma)}${trkEsc(c.figma || '')}</td><td>${sw(c.page)}${trkEsc(c.page || '')}</td><td>${trkEsc(c.constat || '')}</td><td>${c.element ? `<button data-ihmloc="${i}" title="Surligner sur la page">📍</button> ` : ''}<button data-ihmbug="${i}" title="Créer le bug dans QA-ALM">🐞</button></td></tr>`).join('') +
-    `</tbody></table><div class="acts"><button class="primary" data-ihmall>🐞 Créer les bugs cochés dans QA-ALM</button><button data-ihmcp>📋 Copier pour Jira</button><button data-ihmcsv>⬇ Tableau CSV</button><button data-ihmhtml>🌐 Rapport d’exécution (HTML)</button></div>`;
+    `</tbody></table><div class="acts"><button class="primary" data-ihmall>🐞 Créer les bugs cochés dans QA-ALM</button><button data-ihmrecap title="Tableau d’exécution : localiser, rejouer, confirmer, valider et déclarer le bug de chaque écart">📋 Tableau d’exécution</button><button data-ihmcp>📋 Copier pour Jira</button><button data-ihmcsv>⬇ Tableau CSV</button><button data-ihmhtml>🌐 Rapport d’exécution (HTML)</button></div>`;
   out.innerHTML = html;
   ihmBindImgs(out);
   // Capture jointe aux bugs : maquette et page côte à côte (sinon la capture de la page)
@@ -482,6 +564,11 @@ function ihmRenderDetail(res, out, tab, shot, nImgs, proof = {}) {
     try { const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: trackingHighlightInPage, args: [c.element] }); add('sys', r && r.result && r.result.ok ? '📍 Constat surligné sur la page' : '📍 ' + ((r && r.result && r.result.msg) || 'élément introuvable')); }
     catch (e) { add('err', 'Surlignage impossible : ' + e.message); }
   }; });
+  const rcb = out.querySelector('[data-ihmrecap]'); if (rcb) rcb.onclick = () => {
+    modRecapCard({ title: '📋 Tableau d’exécution — IHM', ctx: { module: 'IHM', title: 'IHM — maquette / page — ' + (tab.url || ''), url: tab.url || '' }, tab: tab.id != null ? tab : null,
+      list: list.map(c => ({ source: '🎨 IHM › ' + (c.categorie || 'design'), gravite: c.gravite || 'Info', titre: (c.element || 'Élément') + ' — ' + String(c.constat || '').slice(0, 100), attendu: 'Conforme à la maquette' + (c.figma ? ' : ' + c.figma : ''), obtenu: String(c.constat || '') + (c.page ? ' (page : ' + c.page + ')' : ''), sel: c.selector || '', img: (proof && proof.page) || shot || '', details: [c.element ? 'Élément : ' + c.element : '', c.figma ? 'Maquette : ' + c.figma : '', c.page ? 'Page : ' + c.page : ''].filter(Boolean), _c: c })),
+      replay: async (f, t2) => { if (t2.id == null) return { state: 'unknown', why: 'onglet réel requis' }; const [r] = await chrome.scripting.executeScript({ target: { tabId: t2.id }, func: trackingHighlightInPage, args: [f._c.element] }); return { state: 'unknown', why: r && r.result && r.result.ok ? 'élément retrouvé et surligné ; compare-le à la maquette (la comparaison complète se relance depuis le module)' : 'élément introuvable dans la page', via: 'repérage de l’élément' }; } });
+  };
   const mark = (b, r) => { b.disabled = true; b.textContent = r.dup ? `✔ ${r.id} existe déjà` : `✔ ${r.id} créé`; if (typeof bugHtmlButton === 'function') bugHtmlButton(b, [r.id]); };
   // Tableau global de la page (tous les écarts relevés) joint à chaque bug HTML
   const globalTable = () => `<p class="meta">Précision : ${trkEsc(res.prec || '')} · ${list.length} écart(s) relevé(s)</p><table><tr><th>N°</th><th>Gravité</th><th>Catégorie</th><th>Élément</th><th>Maquette</th><th>Page</th><th>Constat</th></tr>` + list.map((c, i) => `<tr><td>${i + 1}</td><td style="color:${col[c.gravite] || '#6b6b6b'};font-weight:600">${trkEsc(c.gravite || 'Info')}</td><td>${trkEsc(c.categorie || 'design')}</td><td>${trkEsc(c.element || '—')}</td><td>${trkEsc(c.figma || '—')}</td><td>${trkEsc(c.page || '—')}</td><td>${trkEsc(c.constat || '')}</td></tr>`).join('') + '</table>';

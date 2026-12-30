@@ -9,7 +9,7 @@ img.shot{max-width:100%;border:1px solid #ccc}a:focus,button:focus{outline:3px s
 function rhShell(title, icon, meta, body) {
   const ver = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) ? chrome.runtime.getManifest().version : '';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${rhE(title)}</title><style>${RH_CSS}</style></head><body><main>
-<h1>${icon} ${rhE(title)}</h1><p class="mut">${meta.map(([k, v]) => `<b>${rhE(k)} :</b> ${rhE(v)}`).join('<br>')}<br><b>Généré le :</b> ${rhE(new Date().toLocaleString('fr-FR'))}${ver ? ' · QA Agent ' + rhE(ver) : ''}</p>
+<h1>${icon} ${rhE(title)}</h1><p class="mut">${meta.map(([k, v]) => `<b>${rhE(k)} :</b> ${rhE(v)}`).join('<br>')}<br><b>Généré le :</b> ${rhE(new Date().toLocaleString((self.qaLoc ? self.qaLoc() : 'fr-FR')))}${ver ? ' · QA007 ' + rhE(ver) : ''}</p>
 ${body}<p class="mut" style="margin-top:24px">Rapport automatique : à relire et valider par une personne avant diffusion.</p></main></body></html>`;
 }
 const rhTable = (cap, head, rows, cls) => rows.length ? `<table><caption>${rhE(cap)}</caption><tr>${head.map(h => `<th scope="col">${rhE(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td${cls && cls[i] ? ` class="${cls[i](c)}"` : ''}>${c && c.__raw ? c.__raw : rhE(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';

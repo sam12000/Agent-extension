@@ -25,7 +25,7 @@ function tokens(text) {
 /** Résumé texte d'une exécution (sans capture ni identifiant). */
 function summarizeRun(r) {
   const lines = [
-    `Cas : ${r.plan.title} — ${r.verdict} — ${new Date(r.startedAt).toLocaleDateString('fr-FR')}${r.plan.jiraKey ? ' — ' + r.plan.jiraKey : ''}`
+    `Cas : ${r.plan.title} — ${r.verdict} — ${new Date(r.startedAt).toLocaleDateString((self.qaLoc ? self.qaLoc() : 'fr-FR'))}${r.plan.jiraKey ? ' — ' + r.plan.jiraKey : ''}`
   ];
   r.steps.forEach((s, i) => {
     const ok = s.actions.filter(a => a.ok && a.locator);

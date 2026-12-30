@@ -51,7 +51,7 @@ async function pinDraw() {
   const here = active && active.id === PIN.tabId;
   const canOnly = !!(chrome.sidePanel && chrome.sidePanel.setOptions);
   const btn2 = 'border:1px solid #a78bfa;background:#fff;border-radius:6px;padding:2px 7px;cursor:pointer;font-size:12px';
-  bar.innerHTML = `<span>📌 Épinglé à <b>« ${esc(String(PIN.title || 'onglet').slice(0, 45))} »</b>${here ? ' (onglet affiché)' : ' — l’agent y travaille ; <b>cet onglet-ci n’a pas d’agent</b> tant que l’épinglage est actif (« 📌 Épingler celui-ci » ou « ✕ Désépingler » pour le retrouver)'}${PIN.only ? ' · panneau masqué sur les autres onglets' : ''}</span>`
+  bar.innerHTML = `<span>📌 Épinglé à <b>« ${esc(String(PIN.title || 'onglet').slice(0, 45))} »</b>${here ? ' (onglet affiché)' : ' — l’agent y travaille ; <b>cet onglet-ci n’a pas d’agent</b> tant que l’épinglage est actif (« 📌 Épingler celui-ci » ou « ✕ Désépingler » pour le retrouver). <b>Pas de capture d’écran</b> tant que l’onglet épinglé n’est pas affiché (« ↩ Aller à l’onglet épinglé »)'}${PIN.only ? ' · panneau masqué sur les autres onglets' : ''}</span>`
     + `<button type="button" data-pin="go" style="${btn2}" ${here ? 'disabled' : ''}>↩ Aller à l’onglet épinglé</button>`
     + `<button type="button" data-pin="here" style="${btn2}" ${here || !active ? 'disabled' : ''} title="Épingler l’agent à l’onglet que tu regardes">📌 Épingler celui-ci</button>`
     + (canOnly ? `<label style="display:flex;gap:4px;align-items:center" title="Chrome / Edge : le panneau n’apparaît que sur l’onglet épinglé"><input type="checkbox" data-pin="only" ${PIN.only ? 'checked' : ''}> panneau seulement sur cet onglet</label>` : '')

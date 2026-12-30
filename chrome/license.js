@@ -4,7 +4,7 @@
 // une vérification côté serveur. Les blocs hors offre sont masqués (non affichés, non utilisables), sans en révéler le nom.
 (() => {
   if (typeof document === 'undefined' || window.__QA_LIC__) return; window.__QA_LIC__ = true;
-  const CFG = window.QA_LICENCE_CFG || (window.QA_LICENCE_CFG = { trialDays: 3, prices: { pro: 5, full: 10 }, blocks: { trial: 1, proShare: 0.5 }, checkout: {}, pubkey: null });
+  const CFG = window.QA_LICENCE_CFG || (window.QA_LICENCE_CFG = { trialDays: 3, prices: { pro: 5, full: 10 }, blocks: { trial: 1, pro: 2 }, paidOnly: ['pageCtlBtn', 'almBtn'], checkout: {}, pubkey: null });
   const DAY = 864e5, HOUR = 36e5;
   const IS_PANEL = !!document.getElementById('modeBar');
   const dec = (s) => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -49,8 +49,8 @@
     await chrome.storage.local.set({ licence: { ...l, key: String(key).trim() } }); cache = null; await refresh(); return v;
   }
   async function deactivate() { let l = {}; try { l = (await chrome.storage.local.get('licence')).licence || {}; } catch (_) {} delete l.key; await chrome.storage.local.set({ licence: l }); cache = null; await refresh(); }
-  /** Nombre de blocs utilisables sur n blocs : essai = quelques-uns, Pro = la moitié, Complète = tous. Les autres sont grisés. */
-  const limitOf = (tier, n) => tier === 'full' ? n : tier === 'pro' ? Math.max(1, Math.ceil(n * (((CFG.blocks || {}).proShare) || 0.5))) : tier === 'trial' ? Math.min(n, Math.max(0, ((CFG.blocks || {}).trial) == null ? 1 : CFG.blocks.trial)) : 0;
+  /** Nombre de blocs utilisables sur n blocs : essai = 1, Pro = 2 au plus, Complète = tous. Les autres sont grisés. */
+  const limitOf = (tier, n) => tier === 'full' ? n : tier === 'pro' ? Math.min(n, Math.max(1, ((CFG.blocks || {}).pro) || 2)) : tier === 'trial' ? Math.min(n, Math.max(0, ((CFG.blocks || {}).trial) == null ? 1 : CFG.blocks.trial)) : 0;
   /** Explorateur : types de phases autorisés par l'offre (null = tous). Pro : contrôles automatiques et scénarios enregistrés ; Complète : tout, dont les parcours libres de l'agent. */
   const SCOUT_LABELS = { qa: 'test libre par l’agent sur le site', scenario: 'scénario enregistré', a11y: 'audit accessibilité', legal: 'audit juridique', cyber: 'analyse cyber', perf: 'mesure de performance' };
   async function scoutAllowed() { const st = await state(); if (st.tier !== 'pro') return null; const l = (CFG.scout || {}).pro; return Array.isArray(l) ? l : ['scenario', 'a11y', 'perf']; }
@@ -82,8 +82,8 @@
       return b;
     };
     const cur = (t) => st.tier === t ? ' qa-lic-cur' : '';
-    grid.appendChild(card('free' + cur('trial'), 'Essai gratuit', '0 ' + (CFG.currency || '€'), (CFG.trialDays || 3) + ' jours', ['Modules sans IA', 'Quelques blocs par module', 'Aucune carte bancaire'], null));
-    grid.appendChild(card('pro' + cur('pro'), 'Pro', priceTxt(CFG.prices.pro), 'par mois', ['Tous les modules, avec ou sans IA', 'Plus de blocs par module', 'Résiliable à tout moment'], buy('pro')));
+    grid.appendChild(card('free' + cur('trial'), 'Essai gratuit', '0 ' + (CFG.currency || '€'), (CFG.trialDays || 3) + ' jours', ['Modules sans IA', 'Un bloc par module', 'Aucune carte bancaire'], null));
+    grid.appendChild(card('pro' + cur('pro'), 'Pro', priceTxt(CFG.prices.pro), 'par mois', ['Tous les modules, avec ou sans IA', '2 blocs au maximum par module', 'Résiliable à tout moment'], buy('pro')));
     grid.appendChild(card('full' + cur('full'), 'Complète', priceTxt(CFG.prices.full), 'par mois', ['Tous les blocs de tous les modules', 'Toutes les mises à jour', 'Résiliable à tout moment'], buy('full')));
     const kb = mk('div', 'qa-lic-key'); kb.appendChild(mk('label', '', 'J’ai une clé d’activation'));
     const inp = mk('input'); inp.type = 'text'; inp.placeholder = 'Coller la clé ici'; inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false;
@@ -123,7 +123,7 @@
     else bar.append(span(st.subExpired ? 'Abonnement expiré : renouvelez pour continuer ' : 'Essai terminé : choisissez une offre pour continuer '), btn);
   }
 
-  // Blocs : ceux qui ne sont pas inclus dans l'offre restent visibles mais GRISÉS et verrouillés (essai : presque tous ; Pro : la moitié ; Complète : aucun).
+  // Blocs : ceux qui ne sont pas inclus dans l'offre restent visibles mais GRISÉS et verrouillés (essai : presque tous ; Pro : 2 au plus ; Complète : aucun).
   function gateBlocks(st) {
     if (!IS_PANEL) return;
     document.querySelectorAll('.card-in, .plan, .m').forEach(card => {
@@ -148,24 +148,25 @@
 
   // Modules : essai = sans IA seulement ; essai terminé = tout verrouillé (Options, guide et offres restent ouverts).
   const AI_IDS = () => window.QA_AI_ONLY_IDS || [];
+  const PAID_IDS = () => (CFG.paidOnly || []);   // modules « page complète » : offres payantes seulement
   function lockedIds(st) {
     if (st.tier === 'expired') return new Set([...(typeof ACT_IDS !== 'undefined' ? ACT_IDS : []), ...[...document.querySelectorAll('#modeBar .mode')].map(b => b.id).filter(Boolean)]);
-    if (st.tier === 'trial') return new Set(AI_IDS());
+    if (st.tier === 'trial') return new Set([...AI_IDS(), ...PAID_IDS()]);
     return new Set();
   }
   let curState = null;
   function paintLocks(st) {
     if (!IS_PANEL) return; const L = lockedIds(st);
-    const all = new Set([...AI_IDS(), ...(typeof ACT_IDS !== 'undefined' ? ACT_IDS : []), ...[...document.querySelectorAll('#modeBar .mode')].map(b => b.id)]);
+    const all = new Set([...AI_IDS(), ...PAID_IDS(), ...(typeof ACT_IDS !== 'undefined' ? ACT_IDS : []), ...[...document.querySelectorAll('#modeBar .mode')].map(b => b.id)]);
     all.forEach(id => { const b = id && document.getElementById(id); if (!b) return; const on = L.has(id);
       b.classList.toggle('qa-lic-off', on); const it = b.closest('.hl-item'); if (it) it.classList.toggle('qa-lic-off-item', on);
-      if (on && !b.dataset.licTitle) { b.dataset.licTitle = b.title || ''; b.title = st.tier === 'expired' ? 'Essai terminé : choisissez une offre.' : 'Réservé aux offres Pro et Complète (utilise l’IA).'; }
+      if (on && !b.dataset.licTitle) { b.dataset.licTitle = b.title || ''; b.title = st.tier === 'expired' ? 'Essai terminé : choisissez une offre.' : (PAID_IDS().includes(b.id) && !AI_IDS().includes(b.id) ? 'Réservé aux offres payantes (Pro et Complète).' : 'Réservé aux offres Pro et Complète (utilise l’IA).'); }
       if (!on && b.dataset.licTitle !== undefined) { b.title = b.dataset.licTitle; delete b.dataset.licTitle; } });
   }
   window.addEventListener('click', (e) => {   // fenêtre : passe avant les gestionnaires du document (réaffichage d'un module déjà ouvert, module IA)
     if (!curState || !IS_PANEL) return;
     const b = e.target.closest && e.target.closest('button'); if (!b || !b.id || b.closest('.qa-lic-ov')) return;
-    if (lockedIds(curState).has(b.id)) { e.preventDefault(); e.stopImmediatePropagation(); openOffers(curState.tier === 'expired' ? 'Votre essai gratuit est terminé.' : 'Ce module utilise l’IA : il est réservé aux offres Pro et Complète. L’essai gratuit couvre les modules sans IA.'); }
+    if (lockedIds(curState).has(b.id)) { e.preventDefault(); e.stopImmediatePropagation(); openOffers(curState.tier === 'expired' ? 'Votre essai gratuit est terminé.' : (AI_IDS().includes(b.id) ? 'Ce module utilise l’IA : il est réservé aux offres Pro et Complète. L’essai gratuit couvre les modules sans IA.' : 'Ce module (page complète) est réservé aux offres payantes, Pro et Complète.')); }
   }, true);
 
   async function refresh() { const st = await state(); curState = st; document.documentElement.dataset.qaTier = st.tier; paintBar(st); paintLocks(st); gateBlocks(st); }

@@ -171,12 +171,12 @@ function tcMount(card, helpers) {
   const { q, keysOf } = helpers;
   const box = document.createElement('fieldset');
   box.style.cssText = 'border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0';
-  box.innerHTML = `<legend><b>🔍 Détecter les cas à tester</b></legend>
+  box.innerHTML = `<legend><b>② 🔍 Détecter les cas à tester</b></legend>
     <div class="meta">Pour un ticket qui n’est pas (ou pas seulement) un ticket de test — US, bug, ticket de recette — l’outil repère <b>ce qui est écrit</b> : tickets de test liés, scénarios Gherkin, rubriques « cas à tester », étapes pour reproduire, critères d’acceptation. Rien n’est inventé, rien n’est écrit dans Jira.</div>
     <label style="display:block;margin:4px 0"><input type="checkbox" data-tc="auto" checked> 🔍 Détecter automatiquement les cas quand un ticket n’a pas d’étapes, avant de proposer le découpage IA</label>
     <div class="acts"><button data-tc="detect">🔍 Détecter dans les tickets saisis</button><button class="primary" data-tc="run" disabled>▶ Exécuter les cas cochés</button><button data-tc="csv" disabled>⬇ Liste (.csv)</button></div>
     <div class="meta" data-tc="msg"></div><div data-tc="res"></div>`;
-  const msgEl = card.querySelector('[data-jx=msg]');
+  const msgEl = card.querySelector('[data-jx=slot]') || card.querySelector('[data-jx=msg]');
   msgEl.parentNode.insertBefore(box, msgEl);
   const t = (k) => box.querySelector(`[data-tc=${k}]`);
   let found = [];

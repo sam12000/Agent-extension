@@ -217,10 +217,10 @@ async function epFramesNote(t, tab) {
 function epMount(card) {
   const box = document.createElement('fieldset');
   box.style.cssText = 'border:1px solid var(--bd);border-radius:8px;padding:6px 10px;margin:8px 0';
-  box.innerHTML = `<legend><b>🧭 Pages à tester</b></legend>
+  box.innerHTML = `<legend><b>④ 🧭 Pages à tester</b></legend>
     <div class="meta">Avant l’exécution, l’outil détecte les <b>pages et frames</b> écrits dans les cas, te les montre avec les <b>conditions de test</b>, puis vérifie à chaque cas que la page est affichée (sinon il la cherche ou te demande de t’y placer). Tu peux aussi <b>📌 épingler</b> l’onglet d’exécution.</div>
     <label style="display:block;margin:4px 0"><input type="checkbox" data-ep="on" checked> 🧭 Valider les pages, frames et conditions avant chaque exécution</label>`;
-  const msgEl = card.querySelector('[data-jx=msg]'); msgEl.parentNode.insertBefore(box, msgEl);
+  const msgEl = card.querySelector('[data-jx=slot]') || card.querySelector('[data-jx=msg]'); msgEl.parentNode.insertBefore(box, msgEl);
   const c = box.querySelector('[data-ep=on]');
   epOn().then(v => { c.checked = v; });
   c.onchange = () => chrome.storage.local.set({ jiraPageReview: c.checked });

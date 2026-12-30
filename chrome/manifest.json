@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "agent samQA extension",
-  "version": "3.192.2",
+  "name": "QA007",
+  "version": "3.221.0",
   "description": "Agents de test par squad + orchestrateur E2E : lecture Jira et Figma (lecture seule), contrôle IHM et wording, comptes yopmail, apprentissage par démonstration, scénarios programmables, automatisation n8n, exécution visible ou sans Chrome.",
   "permissions": [
     "storage",
@@ -14,13 +14,15 @@
     "webNavigation",
     "tabCapture"
   ],
-  "optional_permissions": ["debugger"],
+  "optional_permissions": [
+    "debugger"
+  ],
   "host_permissions": [
     "<all_urls>"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "agent samQA extension"
+    "default_title": "QA007"
   },
   "background": {
     "service_worker": "background.js"
